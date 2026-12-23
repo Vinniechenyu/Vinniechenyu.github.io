@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Vinnie’s UX Design Library</title>
-<link rel="preload" href="assets/fonts/caveat-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -24,7 +23,6 @@
   const buildVersion = readVersion()
 </script>
 <style>
-  @font-face{font-family:Caveat;src:url("assets/fonts/caveat-latin-400.woff2") format("woff2");font-weight:400;font-display:swap}
   :root{
     --page-width:1440px;
     --gutter:clamp(20px,3.4vw,46px);
@@ -121,9 +119,6 @@
   .hero #hero-dots{bottom:auto;height:calc(100% + 110px);
     mask-image:linear-gradient(transparent,#000 15%,#000 calc(100% - 132px),transparent)}
   .hero h1{margin:0;font-family:"Inter",-apple-system,Arial,sans-serif;font-size:clamp(46px,4.9vw,66px);font-weight:600;letter-spacing:-.048em;line-height:1.16;text-wrap:balance}
-  .signature{color:#b69aff;vertical-align:.08em;
-    font:400 .74em/1 Caveat,"Snell Roundhand",cursive;letter-spacing:-.025em}
-  [data-theme="light"] .signature{color:#7040cb}
   @media (prefers-reduced-motion:no-preference) and (forced-colors:none){
     @supports (background-clip:text) or (-webkit-background-clip:text){
       .title-sheen{
@@ -343,7 +338,7 @@
     .search input{font-size:16px;width:clamp(110px,25vw,160px)}
     .tools,.actions{gap:10px}
     .actions{font-size:12px}
-    .hero h1{font-size:min(8.6vw,46px)}
+    .hero h1{font-size:min(7.6vw,46px)}
     .hero{padding:40px 16px 38px}
     .hero .lead{font-size:14px;line-height:1.7;margin-top:14px}
     .tool-logos{margin-top:24px}
@@ -413,7 +408,7 @@
 <header class="hero" id="projects">
   <canvas id="blueprint" aria-hidden="true"></canvas>
   <canvas id="hero-dots" aria-hidden="true"></canvas>
-  <h1 lang="en"><span class="signature">Vinnie’s</span> <span class="title-sheen">UX Design Library</span></h1>
+  <h1 lang="en">Vinnie’s <span class="title-sheen">UX Design Library</span></h1>
   <p class="lead">我是 Vinnie，<b>专注AI Agent 与开发者产品体验设计</b></p>
   <div class="tool-logos" role="group" aria-label="设计工具">
     <span data-name="Codex"><img data-icon="codex.png" alt="Codex"></span>
