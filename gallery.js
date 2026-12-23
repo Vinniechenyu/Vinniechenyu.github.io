@@ -6,7 +6,6 @@ const searchClose = document.querySelector('#search-close')
 const searchCount = document.querySelector('#search-count')
 const empty = document.querySelector('.empty')
 const primary = document.querySelector('.primary')
-const hero = document.querySelector('.hero')
 const filters = document.querySelector('.filters')
 const projectFilter = document.querySelector('#project')
 const typeFilter = document.querySelector('#type')
@@ -234,7 +233,6 @@ function switchView(nextArea, category = '', keepType = false) {
   closeFilter()
   collapseSearch()
   area = nextArea
-  hero.dataset.area = area
   selected = category
   projectPicker.select(selected)
   const items = selected ? portfolio.filter(({work}) => work.project === selected) : portfolio

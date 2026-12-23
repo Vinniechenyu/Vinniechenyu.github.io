@@ -42,7 +42,6 @@
     --badge-bg:#ffffffc9;--badge-ink:#17191c;
     --glass-bg:rgba(255,255,255,.55);--glass-brd:rgba(255,255,255,.7);
     --glass-hi:rgba(255,255,255,.9);--glass-sh:0 8px 24px -10px rgba(17,18,20,.2);
-    --violet-deep:#50219d;--violet-light:#9962df;
   }
   /* dark — near-black */
   :root[data-theme="dark"]{
@@ -56,7 +55,6 @@
     --badge-bg:rgba(14,15,19,.64);--badge-ink:#f1f3f7;
     --glass-bg:rgba(38,40,46,.5);--glass-brd:rgba(255,255,255,.14);
     --glass-hi:rgba(255,255,255,.22);--glass-sh:0 8px 26px -12px rgba(0,0,0,.7);
-    --violet-deep:#8050ed;--violet-light:#e0ccff;
   }
   *{box-sizing:border-box}
   html{--top-offset:72px;scroll-behavior:smooth;scroll-padding-top:var(--top-offset)}
@@ -113,29 +111,16 @@
   .toggle .ico.s{left:var(--inset)}.toggle .ico.m{right:var(--inset)}
 
   /* ---- hero ---- */
-  .hero{position:relative;isolation:isolate;text-align:center;padding:clamp(64px,7.2vw,104px) 20px 40px}
+  .hero{position:relative;isolation:isolate;text-align:center;padding:clamp(60px,6.4vw,92px) 20px 44px}
   .hero canvas{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;pointer-events:none}
   .hero h1{margin:0;font-family:"Inter",-apple-system,Arial,sans-serif;font-size:clamp(46px,4.9vw,66px);font-weight:600;letter-spacing:-.048em;line-height:1.16;text-wrap:balance}
   .hero .lead{margin:21px auto 0;max-width:36em;color:var(--ink2);font-size:17px;line-height:1.7;text-wrap:balance}
   .hero .lead b{font-weight:600}
-  @property --title-start{syntax:"<color>";inherits:false;initial-value:#8050ed}
-  @property --title-end{syntax:"<color>";inherits:false;initial-value:#e0ccff}
-  .ux{--title-start:var(--violet-deep);--title-end:var(--violet-light);
-    display:inline-block;background:linear-gradient(104deg,var(--title-start),var(--title-end));
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  /* Preserve the cover hues while keeping the title legible on either background. */
-  .hero[data-area]:not([data-area="Works"]) .ux{
-    --title-start:color-mix(in srgb,var(--from) 88%,var(--ink));
-    --title-end:var(--to)}
-  [data-theme="light"] .hero:is([data-area="Patterns"],[data-area="Skills"]) .ux{
-    --title-start:color-mix(in srgb,var(--from) 69%,#111827);
-    --title-end:color-mix(in srgb,var(--to) 55%,#111827)}
-  [data-theme="light"] .hero[data-area="Methodology"] .ux{
-    --title-start:#2877ff;--title-end:#f55700;
-    background-image:linear-gradient(104deg,var(--title-start) 18%,var(--title-end) 86%)}
-  @media(prefers-reduced-motion:no-preference){
-    .ux{transition:--title-start .32s var(--ease),--title-end .32s var(--ease)}
-  }
+  .tool-logos{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:22px}
+  .tool-logos img{width:28px;height:28px;border-radius:7px;box-shadow:0 1px 4px #0001}
+  .tool-logos .claude{padding:5px;background:#f7f1e8}
+  /* The macOS icons include a transparent inset around the artwork. */
+  .tool-logos .mac-icon{transform:scale(1.24);box-shadow:none}
   /* Category switcher */
   .layout{scroll-margin-top:12px;overflow-anchor:none}
   .toolbar{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:32px}
@@ -187,13 +172,13 @@
     border-radius:21px;overflow:hidden;box-shadow:0 12px 26px -18px var(--card-shadow);
     animation:cardin .3s var(--ease)}
   /* The cover and hover light share the project palette. */
-  .card[data-project="AgentSpace"]{--from:#528fff;--to:#b18af9}
+  .card[data-project="AgentSpace"]{--from:#5565c9;--to:#c5e4ff;--angle:65deg}
   .card[data-project="CodeAgent"]{--from:#9498f5;--to:#ffcecf}
   .card[data-project="AI Infra"]{--from:#61aaff;--to:#91eff4}
   .card[data-project="CodeArts Agent"]{--from:#ac93f5 32%;--to:#f4d9f6;--angle:64deg;--hover-opacity:.23}
-  .card[data-project="Patterns"],.hero[data-area="Patterns"]{--from:#3265eb;--to:#88caff}
-  .card[data-project="Skills"],.hero[data-area="Skills"]{--from:#249a6c;--to:#aceab7}
-  .card[data-project="Methodology"],.hero[data-area="Methodology"]{--from:#699ff6;--to:#ffa563}
+  .card[data-project="Patterns"]{--from:#3265eb;--to:#88caff}
+  .card[data-project="Skills"]{--from:#249a6c;--to:#aceab7}
+  .card[data-project="Methodology"]{--from:#699ff6;--to:#ffa563}
   .card::before{content:"";position:absolute;inset:0 0 0 24%;z-index:-1;pointer-events:none;opacity:0;
     background:var(--palette);
     mask-image:radial-gradient(ellipse 94% 39% at 95% 105%,#000,transparent);
@@ -308,7 +293,7 @@
 
     .grid{gap:24px 20px}
     .card{border-radius:20px}
-    .hero{padding:52px 20px 36px}
+    .hero{padding-top:52px}
     #gallery{gap:44px}
   }
   @media(max-width:780px){
@@ -320,8 +305,9 @@
     .tools,.actions{gap:10px}
     .actions{font-size:12px}
     .hero h1{font-size:clamp(min(34px,9.9vw),8.6vw,46px);text-wrap:wrap}
-    .hero{padding:32px 20px 30px}
+    .hero{padding:32px 20px 38px}
     .hero .lead{font-size:14px;line-height:1.7;margin-top:14px}
+    .tool-logos{margin-top:18px}
     .navitem{font-size:12px;padding:8px 10px}
     .navitem .n{font-size:10px}
     #gallery h2{font-size:19px;margin-bottom:16px}
@@ -387,8 +373,14 @@
 <main>
 <header class="hero" id="projects">
   <canvas id="blueprint" aria-hidden="true"></canvas>
-  <h1 lang="en">Vinnie’s UX Design <span class="ux">Library</span></h1>
+  <h1 lang="en">Vinnie’s UX Design Library</h1>
   <p class="lead">我是 Vinnie，<b>专注AI Agent 与开发者产品体验设计</b></p>
+  <div class="tool-logos" role="group" aria-label="设计工具">
+    <img data-icon="codex.png" alt="Codex">
+    <img data-icon="claude.svg" alt="Claude" class="claude">
+    <img data-icon="antigravity.png" alt="Google Antigravity" class="mac-icon">
+    <img data-icon="muse.png" alt="Muse" class="mac-icon">
+  </div>
 </header>
 <div class="wrap layout" id="works">
   <div class="toolbar">
@@ -446,10 +438,14 @@ buildVersion.then(version => {
     location.replace(url.href)
     return
   }
+  const suffix = version ? '?v=' + version : ''
+  for (const icon of document.querySelectorAll('.tool-logos img')) {
+    icon.src = 'assets/tools/' + icon.dataset.icon + suffix
+  }
   for (const name of ['works.js', 'gallery.js', 'scenery.js']) {
     const script = document.createElement('script')
     script.async = false
-    script.src = name + (version ? '?v=' + version : '')
+    script.src = name + suffix
     document.body.append(script)
   }
 })
