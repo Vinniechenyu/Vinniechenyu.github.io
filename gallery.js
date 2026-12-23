@@ -98,11 +98,14 @@ function countsFor(key, items) {
 }
 const projectCounts = countsFor('project', portfolio)
 
-function showResults() {
+function showResults(alignToTabs = false) {
   const layout = document.querySelector('#works')
-  if (layout.getBoundingClientRect().top < document.querySelector('.topbar').getBoundingClientRect().bottom) {
+  if (alignToTabs || layout.getBoundingClientRect().top < document.querySelector('.topbar').getBoundingClientRect().bottom) {
     layout.scrollIntoView({behavior:'instant'})
   }
+  // A short result list can bring the footer into view after a jump or filter change.
+  const gap = document.querySelector('.footer').getBoundingClientRect().top - window.innerHeight
+  if (gap < 0) window.scrollBy({top:Math.floor(gap), behavior:'instant'})
 }
 
 function closeFilter(restoreFocus = false) {
@@ -278,7 +281,7 @@ search.onkeydown = event => {
     searchClose.click()
   } else if (event.key === 'Enter' && search.value.trim()) {
     event.preventDefault()
-    document.querySelector('#works').scrollIntoView({behavior:'instant'})
+    showResults(true)
     gallery.querySelector('.direct')?.focus({preventScroll:true})
   }
 }
@@ -297,7 +300,7 @@ for (const list of document.querySelectorAll('.footer-links')) {
       else switchView('Works', name)
       const target = isArea ? primary.querySelector('[aria-pressed=true]') : projectFilter
       target.focus({preventScroll:true})
-      document.querySelector('#works').scrollIntoView({behavior:'instant'})
+      showResults(true)
     }
     list.append(button)
   }

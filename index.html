@@ -47,12 +47,14 @@
     --shine:#b48cfa;--blue:#7999ff;
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
+  html{--top-offset:72px;scroll-behavior:smooth;scroll-padding-top:var(--top-offset)}
   body{margin:0;background-color:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;
     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
     transition:background-color .4s var(--ease),color .4s var(--ease)}
   a{color:inherit;text-decoration:none}
   button{font:inherit;cursor:pointer;color:inherit}
+  /* Short collections still fill the first screen below the sticky header. */
+  main{min-height:calc(100vh - var(--top-offset));min-height:calc(100dvh - var(--top-offset))}
   .wrap{max-width:var(--page-width);margin:auto;padding:0 var(--gutter) 90px}
 
   /* ---- liquid-glass helper ---- */
@@ -124,7 +126,6 @@
   }
   /* Category switcher */
   .layout{scroll-margin-top:12px;overflow-anchor:none}
-  html{scroll-padding-top:72px}
   .toolbar{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:32px}
   .primary{display:flex;align-items:center;padding:4px;gap:2px;border-radius:999px;background:var(--panel)}
   .filters{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,288px);gap:8px}
@@ -291,7 +292,7 @@
   }
   @media(max-width:940px){
     .topbar{grid-template-columns:auto 1fr;gap:12px;padding-block:12px}
-    html{scroll-padding-top:62px}
+    html{--top-offset:62px}
 
     .grid{gap:24px 20px}
     .card{border-radius:20px}
@@ -371,6 +372,7 @@
     </div>
     </div>
   </header>
+<main>
 <header class="hero" id="projects">
   <canvas id="blueprint" aria-hidden="true"></canvas>
   <h1 lang="en">Vinnie’s Design <span class="ux">Portfolio</span></h1>
@@ -394,11 +396,11 @@
       </div>
     </div>
   </div>
-  <main>
 <p id="search-count" role="status" hidden></p>
 <div id="gallery"></div>
 <div class="empty" hidden><h3>没有匹配的内容</h3><button class="clear glass">清空搜索</button></div>
-</main></div>
+</div>
+</main>
 <footer class="footer">
   <div class="footer-top">
     <div class="footer-brand">
