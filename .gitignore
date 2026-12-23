@@ -1,4 +1,6 @@
 # Keep these project directories preview-only.
 /agentspace/*
 !/agentspace/design-system.html
+!/agentspace/team-agent-research.html
+!/agentspace/team-agent-research-text.html
 /codeagent*/
