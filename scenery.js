@@ -90,24 +90,86 @@
   }
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  // The grid extends below the hero so the last rows can fade past the tabs.
   const hero = banner.parentElement
-  function revealTexture(event) {
-    if (reduced.matches || event.pointerType === 'touch') return
-    const bounds = hero.getBoundingClientRect()
-    const x = event.clientX - bounds.left
-    const y = event.clientY - bounds.top
-    hero.style.setProperty('--spot', (x - 180) + 'px ' + (y - 180) + 'px')
-    hero.classList.add('tracing')
+  const texture = document.querySelector('#hero-dots')
+  const points = []
+  let cursor = null, waves = [], trailFrame = 0, lastTime = 0
+
+  function resetTexture(ctx, w, h) {
+    cancelAnimationFrame(trailFrame)
+    trailFrame = lastTime = 0
+    cursor = null
+    waves = []
+    points.length = 0
+    if (reduced.matches) return
+    for (let y = 10; y < h; y += 20) {
+      for (let x = w / 2 % 20; x < w; x += 20) {
+        points.push({x, y, dx:0, dy:0, glow:0})
+      }
+    }
   }
-  function hideTexture() {
-    hero.classList.remove('tracing')
+
+  function drawTexture(now) {
+    const ctx = texture.getContext('2d')
+    const dt = lastTime ? Math.min(64, now - lastTime) : 16
+    const follow = 1 - Math.exp(-dt / 65)
+    const decay = Math.exp(-dt / 145)
+    const strength = cursor ? .32 + .68 * Math.exp(-Math.max(0, now - cursor.time) / 390) : 0
+    let moving = cursor && strength > .325
+    lastTime = now
+    waves = waves.filter(w => now - w.time < 540)
+    ctx.clearRect(0, 0, texture.clientWidth, texture.clientHeight)
+    for (const dot of points) {
+      const dx = cursor ? cursor.x - dot.x : 0, dy = cursor ? cursor.y - dot.y : 0
+      const distance = dx * dx + dy * dy
+      const influence = cursor && distance < 32000 ? Math.exp(-distance / 5700) : 0
+      dot.dx += (dx * influence * .32 - dot.dx) * follow
+      dot.dy += (dy * influence * .32 - dot.dy) * follow
+      const target = influence * strength
+      dot.glow = Math.max(target, dot.glow * decay)
+      if (dot.glow > target + .005) moving = true
+
+      // Each click sends a short outward pulse through the same grid.
+      let pulse = 0
+      for (const wave of waves) {
+        const t = Math.max(0, (now - wave.time) / 540)
+        const d = Math.hypot(wave.x - dot.x, wave.y - dot.y) - 122 * t * (2 - t)
+        pulse = Math.max(pulse, Math.exp(-d * d / 520) * (1 - t))
+      }
+      const level = Math.min(1, dot.glow + pulse)
+      if (level < .01) continue
+      ctx.globalAlpha = level * .43
+      ctx.beginPath()
+      ctx.arc(dot.x + dot.dx, dot.y + dot.dy, .75 + .35 * level + pulse * .7, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    trailFrame = moving || waves.length ? requestAnimationFrame(drawTexture) : 0
+    if (!trailFrame) lastTime = 0
   }
-  hero.addEventListener('pointerenter', revealTexture)
-  hero.addEventListener('pointermove', revealTexture)
-  hero.addEventListener('pointerleave', hideTexture)
-  hero.addEventListener('pointercancel', hideTexture)
-  window.addEventListener('blur', hideTexture)
-  reduced.addEventListener('change', hideTexture)
+
+  function trackHero(event) {
+    const click = event.type === 'click'
+    if (reduced.matches || (!click && event.pointerType === 'touch')) return
+    if (click && (!event.detail || !window.getSelection()?.isCollapsed)) return
+    const rect = texture.getBoundingClientRect()
+    const point = {x:event.clientX - rect.left, y:event.clientY - rect.top, time:performance.now()}
+    if (click) waves.push(point)
+    else cursor = point
+    if (!trailFrame) trailFrame = requestAnimationFrame(drawTexture)
+  }
+  function leaveHero() {
+    if (!cursor) return
+    cursor = null
+    if (!trailFrame) trailFrame = requestAnimationFrame(drawTexture)
+  }
+  hero.addEventListener('pointerenter', trackHero)
+  hero.addEventListener('pointermove', trackHero)
+  hero.addEventListener('click', trackHero)
+  hero.addEventListener('pointerleave', leaveHero)
+  hero.addEventListener('pointercancel', leaveHero)
+  window.addEventListener('blur', leaveHero)
+  reduced.addEventListener('change', () => paint(texture, resetTexture))
 
   const glyphs = '.:-=+*#%@'
   const dots = []
@@ -208,6 +270,7 @@
 
   function redraw() {
     paint(banner, blueprint)
+    paint(texture, resetTexture)
     paint(footer, letters)
   }
   const resize = new ResizeObserver(redraw)
