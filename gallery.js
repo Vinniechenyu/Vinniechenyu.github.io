@@ -25,12 +25,8 @@ function element(tag, className, text) {
 function directLink(url, label, className) {
   const link = element('a', className, label)
   link.href = url
-  if (url.endsWith('.zip')) {
-    link.download = ''
-  } else {
-    link.target = '_blank'
-    link.rel = 'noopener'
-  }
+  link.target = '_blank'
+  link.rel = 'noopener'
   return link
 }
 
