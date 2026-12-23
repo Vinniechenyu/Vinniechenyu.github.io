@@ -1,4 +1,5 @@
 const gallery = document.querySelector('#gallery')
+const heroNote = document.querySelector('.hero-note')
 const coverVersion = new URL(document.currentScript.src).search
 const search = document.querySelector('#q')
 const searchOpen = document.querySelector('#search-open')
@@ -215,6 +216,8 @@ function render() {
     if (!groups.has(work.project)) groups.set(work.project, [])
     groups.get(work.project).push(node)
   }
+  // Works can contain several projects. Match the first visible group and keep its color during search.
+  if (heroNote && !query && groups.size) heroNote.dataset.project = groups.keys().next().value
   const content = document.createDocumentFragment()
   for (const [heading, cards] of groups) {
     const section = element('section', 'collection')

@@ -122,9 +122,16 @@
     mask-image:linear-gradient(transparent,#000 15%,#000 calc(100% - 132px),transparent)}
   .hero-title{position:relative;width:fit-content;margin-inline:auto}
   .hero h1{margin:0;font-family:"Inter",-apple-system,Arial,sans-serif;font-size:clamp(46px,4.9vw,66px);font-weight:600;letter-spacing:-.048em;line-height:1.16;text-wrap:balance}
-  .hero-note{position:absolute;right:max(-18px,-1.6vw);bottom:calc(100% - .3em);color:#b69aff;
+  .hero-note{position:absolute;right:max(-18px,-1.6vw);bottom:calc(100% - .3em);
     font:400 clamp(16px,1.7vw,24px)/1 Caveat,"Snell Roundhand",cursive;transform:rotate(-6deg)}
-  [data-theme="light"] .hero-note{color:#7040cb}
+  @media (forced-colors:none){
+    @supports (background-clip:text) or (-webkit-background-clip:text){
+      .hero-note[data-project]{background-image:var(--palette);-webkit-background-clip:text;background-clip:text;
+        color:transparent;filter:brightness(1.2)}
+      [data-theme="light"] .hero-note{filter:brightness(.58) saturate(1.65)}
+      .hero-note::selection{color:var(--bg);background:var(--ink)}
+    }
+  }
   @media (prefers-reduced-motion:no-preference) and (forced-colors:none){
     @supports (background-clip:text) or (-webkit-background-clip:text){
       .title-sheen{
@@ -208,18 +215,18 @@
   .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:28px}
   .card{position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;
     --pad:clamp(16px,1.6vw,21px);
-    --palette:linear-gradient(var(--angle,110deg),var(--from),var(--to));
     color:var(--card-ink);background:var(--card-bg);
     border-radius:21px;overflow:hidden;box-shadow:0 12px 26px -18px var(--card-shadow);
     animation:cardin .3s var(--ease)}
-  /* The cover and hover light share the project palette. */
-  .card[data-project="AgentSpace"]{--from:#5565c9;--to:#c5e4ff;--angle:65deg}
-  .card[data-project="CodeAgent"]{--from:#9498f5;--to:#ffcecf}
-  .card[data-project="AI Infra"]{--from:#61aaff;--to:#91eff4}
-  .card[data-project="CodeArts Agent"]{--from:#ac93f5 32%;--to:#f4d9f6;--angle:64deg;--hover-opacity:.23}
-  .card[data-project="Patterns"]{--from:#3265eb;--to:#88caff}
-  .card[data-project="Skills"]{--from:#249a6c;--to:#aceab7}
-  .card[data-project="Methodology"]{--from:#699ff6;--to:#ffa563}
+  /* Covers, hover highlights and the handwritten note share each project palette. */
+  [data-project]{--palette:linear-gradient(var(--angle,110deg),var(--from),var(--to))}
+  [data-project="AgentSpace"]{--from:#5565c9;--to:#c5e4ff;--angle:65deg}
+  [data-project="CodeAgent"]{--from:#9498f5;--to:#ffcecf}
+  [data-project="AI Infra"]{--from:#61aaff;--to:#91eff4}
+  [data-project="CodeArts Agent"]{--from:#ac93f5 32%;--to:#f4d9f6;--angle:64deg;--hover-opacity:.23}
+  [data-project="Patterns"]{--from:#3265eb;--to:#88caff}
+  [data-project="Skills"]{--from:#249a6c;--to:#aceab7}
+  [data-project="Methodology"]{--from:#699ff6;--to:#ffa563}
   .card::before{content:"";position:absolute;inset:0 0 0 24%;z-index:-1;pointer-events:none;opacity:0;
     background:var(--palette);
     mask-image:radial-gradient(ellipse 94% 39% at 95% 105%,#000,transparent);
