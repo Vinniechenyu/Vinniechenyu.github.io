@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f2ff">
+<title>码道 IP 设计 · CodeArts Agent</title>
+<meta name="description" content="码道独角兽的造型、配色和动作设计，以及它在产品海报与品牌周边中的应用。">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="images/white.webp">
+<script src="gallery.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="back" href="https://vinniechenyu.github.io/#works"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>作品集</a>
+      <nav aria-label="码道 IP 设计">
+        <a href="#character" aria-current="location">形象设计</a>
+        <a href="#poses">动作表情</a>
+        <a href="#posters">主题海报</a>
+        <a href="#merch">品牌周边</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section id="character" aria-labelledby="title">
+      <div class="hero">
+        <div class="wrap stage">
+          <div class="intro">
+            <div class="brand"><svg width="31" height="23" viewBox="0 0 32 24" aria-hidden="true"><path d="m8 6-6 6 6 6m16-12 6 6-6 6M19 3l-6 18"/></svg>CodeArts Agent</div>
+            <h1 id="title">码道 <span>IP</span> 设计</h1>
+            <p>把代码里的尖括号变成独角兽的眼睛，<br>给开发者一个毛茸茸的编程搭档。</p>
+          </div>
+          <div class="art">
+            <svg class="brackets" viewBox="0 0 660 520" aria-hidden="true">
+              <defs>
+                <linearGradient id="shimmer" x1="0" y1="0" x2=".7" y2="1">
+                  <stop stop-color="#fff" stop-opacity=".97"/><stop offset="1" stop-color="#f2ebff" stop-opacity=".43"/>
+                </linearGradient>
+                <path id="pair" d="m141 176-94 89 94 89m376-178 94 89-94 89"/>
+              </defs>
+              <g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="47">
+                <use href="#pair" stroke="#a290f0" opacity=".24" transform="translate(0 6)"/>
+                <use href="#pair" stroke="url(#shimmer)"/>
+              </g>
+            </svg>
+            <button class="portrait" aria-label="放大查看白色独角兽"><img src="images/white.webp" alt="白色独角兽，紫色独角和鬃毛，眼睛形似左尖括号" fetchpriority="high" width="1024" height="1536"></button>
+          </div>
+          <div class="choices" role="group" aria-label="选择形象配色">
+            <button data-tone="white" aria-pressed="true"><i></i>白色</button>
+            <button data-tone="lilac" aria-pressed="false"><i></i>浅紫</button>
+            <button data-tone="black" aria-pressed="false"><i></i>黑色</button>
+          </div>
+        </div>
+      </div>
+      <div class="wrap block views">
+        <div class="info">
+          <h2>造型与比例</h2>
+          <p>保留方块马头，放大头部，收小身体和鬃毛。转到另一侧，眼睛从 <b>&lt;</b> 变成 <b>&gt;</b>，正好凑成一对尖括号。</p>
+        </div>
+        <div class="grid" id="angles"></div>
+      </div>
+    </section>
+    <section id="poses" class="block" aria-labelledby="poses-title">
+      <div class="wrap">
+        <div class="info">
+          <div><h2 id="poses-title">动作表情</h2><p>眼睛始终保持尖括号的形状，靠姿势和道具表达状态。</p></div>
+          <div class="choices" role="group" aria-label="选择动作配色"></div>
+        </div>
+        <div id="actions" class="grid"></div>
+        <button class="more" aria-expanded="false" aria-controls="actions">查看其余 8 个动作</button>
+      </div>
+    </section>
+    <section id="posters" class="block reel" aria-labelledby="posters-title">
+      <div class="wrap">
+        <div class="info">
+          <div><h2 id="posters-title">主题海报</h2><p>写网页时抱着电脑，管项目时举起清单。用道具和动作讲清码道能做什么。</p></div>
+        </div>
+        <div class="strip"></div>
+      </div>
+    </section>
+    <section id="merch" class="block reel" aria-labelledby="merch-title">
+      <div class="wrap">
+        <div class="info">
+          <div><h2 id="merch-title">品牌周边</h2><p>背包挂件和桌面摆件保留毛绒质感，贴纸和帆布袋用侧影突出尖括号眼睛。</p></div>
+        </div>
+        <div class="strip"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>© Vinnie</span><span>角色造型与方案筛选 · Vinnie　/　AI 辅助生成图像</span><a href="#character">回到顶部 ↑</a>
+  </footer>
+  <template id="arrows">
+    <div class="arrows">
+      <button aria-label="上一张"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+      <button aria-label="下一张"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </template>
+  <dialog aria-labelledby="caption">
+    <button class="close" aria-label="关闭大图" autofocus><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    <figure><img alt=""><figcaption id="caption"></figcaption></figure>
+  </dialog>
+</body>
+</html>

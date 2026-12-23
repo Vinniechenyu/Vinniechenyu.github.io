@@ -55,13 +55,19 @@ function project(work, mode) {
   shot.append(img, element('span', 'cover-mode', mode))
   link.append(shot)
   const body = element('div', 'body')
-  body.append(element('h3', '', work.title))
+  const title = element('h3', '', work.title)
+  if (work.highlight) {
+    const heading = element('div', 'tagged-title')
+    heading.append(title, element('span', 'highlight-tag', work.highlight))
+    body.append(heading)
+  } else {
+    body.append(title)
+  }
   if (work.desc) body.append(element('p', 'desc', work.desc))
   // Keep the text outside the link so dragging and long-pressing select it.
   card.append(link, body)
   const meta = element('div', 'meta')
   meta.append(element('span', 'type-tag', work.type))
-  if (work.highlight) meta.append(element('span', 'highlight-tag', work.highlight))
   if (work.links?.length) {
     const links = element('div', 'versions')
     for (const [label, url] of work.links) {
