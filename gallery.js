@@ -1,4 +1,5 @@
 const gallery = document.querySelector('#gallery')
+const coverVersion = new URL(document.currentScript.src).search
 const search = document.querySelector('#q')
 const searchOpen = document.querySelector('#search-open')
 const searchClose = document.querySelector('#search-close')
@@ -46,7 +47,7 @@ function project(work, mode) {
   const img = element('img', 'screen')
   img.loading = 'lazy'
   img.decoding = 'async'
-  img.src = 'assets/screens/' + work.cover
+  img.src = 'assets/screens/' + work.cover + coverVersion
   img.alt = ''
   shot.append(img, element('span', 'cover-mode', mode))
   link.append(shot)

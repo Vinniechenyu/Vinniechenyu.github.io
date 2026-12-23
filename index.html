@@ -3,12 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vinnie’s Design Portfolio</title>
+<title>Vinnie’s UX Design Library</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
   (function(){try{var t=localStorage.getItem('vinnie-theme-v2');if(!t)t='dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
+  // Only the small build marker needs a fresh URL on every visit.
+  async function readVersion() {
+    if (location.protocol === 'file:') return ''
+    try {
+      const response = await fetch('version.txt?t=' + Date.now(), {
+        cache: 'no-store', signal: AbortSignal.timeout(3000)
+      })
+      const version = (await response.text()).trim()
+      return response.ok && /^\d{10}$/.test(version) ? version : ''
+    } catch { return '' }
+  }
+  const buildVersion = readVersion()
 </script>
 <style>
   :root{
@@ -30,7 +42,7 @@
     --badge-bg:#ffffffc9;--badge-ink:#17191c;
     --glass-bg:rgba(255,255,255,.55);--glass-brd:rgba(255,255,255,.7);
     --glass-hi:rgba(255,255,255,.9);--glass-sh:0 8px 24px -10px rgba(17,18,20,.2);
-    --shine:#7a43d5;--blue:#3457d6;
+    --violet-deep:#50219d;--violet-light:#9962df;
   }
   /* dark — near-black */
   :root[data-theme="dark"]{
@@ -44,7 +56,7 @@
     --badge-bg:rgba(14,15,19,.64);--badge-ink:#f1f3f7;
     --glass-bg:rgba(38,40,46,.5);--glass-brd:rgba(255,255,255,.14);
     --glass-hi:rgba(255,255,255,.22);--glass-sh:0 8px 26px -12px rgba(0,0,0,.7);
-    --shine:#b48cfa;--blue:#7999ff;
+    --violet-deep:#8050ed;--violet-light:#e0ccff;
   }
   *{box-sizing:border-box}
   html{--top-offset:72px;scroll-behavior:smooth;scroll-padding-top:var(--top-offset)}
@@ -106,9 +118,9 @@
   .hero h1{margin:0;font-family:"Inter",-apple-system,Arial,sans-serif;font-size:clamp(46px,4.9vw,66px);font-weight:600;letter-spacing:-.048em;line-height:1.16;text-wrap:balance}
   .hero .lead{margin:21px auto 0;max-width:36em;color:var(--ink2);font-size:17px;line-height:1.7;text-wrap:balance}
   .hero .lead b{font-weight:600}
-  @property --title-start{syntax:"<color>";inherits:false;initial-value:#b48cfa}
-  @property --title-end{syntax:"<color>";inherits:false;initial-value:#7999ff}
-  .ux{--title-start:var(--shine);--title-end:var(--blue);
+  @property --title-start{syntax:"<color>";inherits:false;initial-value:#8050ed}
+  @property --title-end{syntax:"<color>";inherits:false;initial-value:#e0ccff}
+  .ux{--title-start:var(--violet-deep);--title-end:var(--violet-light);
     display:inline-block;background:linear-gradient(104deg,var(--title-start),var(--title-end));
     -webkit-background-clip:text;background-clip:text;color:transparent}
   /* Preserve the cover hues while keeping the title legible on either background. */
@@ -178,7 +190,7 @@
   .card[data-project="AgentSpace"]{--from:#528fff;--to:#b18af9}
   .card[data-project="CodeAgent"]{--from:#9498f5;--to:#ffcecf}
   .card[data-project="AI Infra"]{--from:#61aaff;--to:#91eff4}
-  .card[data-project="CodeArts Agent"]{--from:#b39af6 20%;--to:#f9dcef;--angle:64deg;--hover-opacity:.23}
+  .card[data-project="CodeArts Agent"]{--from:#ac93f5 32%;--to:#f4d9f6;--angle:64deg;--hover-opacity:.23}
   .card[data-project="Patterns"],.hero[data-area="Patterns"]{--from:#3265eb;--to:#88caff}
   .card[data-project="Skills"],.hero[data-area="Skills"]{--from:#249a6c;--to:#aceab7}
   .card[data-project="Methodology"],.hero[data-area="Methodology"]{--from:#699ff6;--to:#ffa563}
@@ -210,12 +222,12 @@
     text-decoration-color:var(--card-underline);text-underline-offset:4px;padding:5px;margin:-5px 0 -5px 3px}
   .versions a:hover,.versions a:focus-visible{color:var(--ink);text-decoration-color:currentColor;outline-color:currentColor}
   .card ::selection{background:var(--card-ink);color:var(--card-bg)}
-  /* Leave space above the full preview for the badge, even on narrow cards. */
-  .shot{position:relative;display:grid;place-items:center;aspect-ratio:3/2;background:var(--palette)}
-  .screen{display:block;width:min(88%,calc((100cqw * 2 / 3 - 64px) * 16 / 9));aspect-ratio:16/9;
-    object-fit:contain;object-position:center;background:#f1f2fa;border-radius:1.5cqw;
+  /* Keep the top of the UI clear of the badge and crop at the card body. */
+  .shot{--inset:clamp(32px,8cqw,44px);position:relative;overflow:hidden;aspect-ratio:16/9;background:var(--palette)}
+  .screen{position:absolute;top:var(--inset);left:3.5%;width:93%;height:calc(100% - var(--inset));
+    object-fit:cover;object-position:top center;background:#f1f2fa;border-radius:1.8cqw 1.8cqw 0 0;
     box-shadow:0 0 0 1px #17243b0d,0 2px 6px #17243b0a,0 10px 24px -8px #16214138}
-  [data-project="Skills"] .screen{background:#0d1117;padding:0 4%}
+  [data-project="Skills"] .screen{background:#0d1117;object-fit:contain;object-position:center;padding:0 2%}
   .cover-mode{position:absolute;z-index:1;top:clamp(9px,2cqw,11px);left:clamp(10px,2.3cqw,14px);
     padding:4px 10px;border-radius:999px;
     color:var(--badge-ink);background:var(--badge-bg);box-shadow:inset 0 0 0 1px #ffffff2b;
@@ -307,7 +319,7 @@
     .search input{font-size:16px;width:clamp(110px,25vw,160px)}
     .tools,.actions{gap:10px}
     .actions{font-size:12px}
-    .hero h1{font-size:clamp(34px,8.6vw,46px)}
+    .hero h1{font-size:clamp(min(34px,9.9vw),8.6vw,46px);text-wrap:wrap}
     .hero{padding:32px 20px 30px}
     .hero .lead{font-size:14px;line-height:1.7;margin-top:14px}
     .navitem{font-size:12px;padding:8px 10px}
@@ -375,7 +387,7 @@
 <main>
 <header class="hero" id="projects">
   <canvas id="blueprint" aria-hidden="true"></canvas>
-  <h1 lang="en">Vinnie’s Design <span class="ux">Portfolio</span></h1>
+  <h1 lang="en">Vinnie’s UX Design <span class="ux">Library</span></h1>
   <p class="lead">我是 Vinnie，<b>专注AI Agent 与开发者产品体验设计</b></p>
 </header>
 <div class="wrap layout" id="works">
@@ -426,8 +438,20 @@ document.querySelector('#themeBtn').onclick=()=>{
   root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
   try{localStorage.setItem('vinnie-theme-v2',root.dataset.theme)}catch{}
 }
+buildVersion.then(version => {
+  const url = new URL(location.href)
+  // Refresh cached HTML once when its inline styles predate this build.
+  if (version && Number(version) * 1000 > Date.parse(document.lastModified) && url.searchParams.get('v') !== version) {
+    url.searchParams.set('v', version)
+    location.replace(url.href)
+    return
+  }
+  for (const name of ['works.js', 'gallery.js', 'scenery.js']) {
+    const script = document.createElement('script')
+    script.async = false
+    script.src = name + (version ? '?v=' + version : '')
+    document.body.append(script)
+  }
+})
 </script>
-<script src="works.js?v=35a79da"></script>
-<script src="gallery.js"></script>
-<script src="scenery.js"></script>
 </body></html>
