@@ -61,6 +61,7 @@ function project(work, mode) {
   card.append(link, body)
   const meta = element('div', 'meta')
   meta.append(element('span', 'type-tag', work.type))
+  if (work.highlight) meta.append(element('span', 'highlight-tag', work.highlight))
   if (work.links?.length) {
     const links = element('div', 'versions')
     for (const [label, url] of work.links) {
@@ -82,7 +83,7 @@ function normalize(text) {
 const entries = works.map(work => {
   const group = areas.includes(work.project) ? work.project : 'Works'
   const mode = coverMode(work)
-  const terms = [group, group === 'Methodology' ? '方法论' : '', work.project, work.type, mode, work.title, work.desc, work.keywords,
+  const terms = [group, group === 'Methodology' ? '方法论' : '', work.project, work.type, work.highlight, mode, work.title, work.desc, work.keywords,
     ...(work.links || []).map(([label]) => label)]
   return {work, group, mode, node:project(work, mode), text:normalize(terms.join(' '))}
 })
