@@ -114,13 +114,42 @@
   .hero{position:relative;isolation:isolate;text-align:center;padding:clamp(60px,6.4vw,92px) 20px 44px}
   .hero canvas{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;pointer-events:none}
   .hero h1{margin:0;font-family:"Inter",-apple-system,Arial,sans-serif;font-size:clamp(46px,4.9vw,66px);font-weight:600;letter-spacing:-.048em;line-height:1.16;text-wrap:balance}
+  @media (prefers-reduced-motion:no-preference) and (forced-colors:none){
+    @supports (background-clip:text) or (-webkit-background-clip:text){
+      .title-sheen{
+        --edge:#a5a5a5;--glint:#fff;
+        background:linear-gradient(105deg,var(--edge) 39%,var(--glint) 50%,var(--edge) 61%) 100% 0 / 250% 100% no-repeat;
+        -webkit-background-clip:text;background-clip:text;
+        animation:sweep 8s linear .45s infinite;
+      }
+      [data-theme="light"] .title-sheen{--edge:#111;--glint:#868686}
+      .title-sheen::selection{color:var(--bg);background:var(--ink)}
+    }
+  }
+  @keyframes sweep{
+    0%{background-position:100% 0;color:var(--ink)}
+    5%,25%{color:transparent}
+    30%,100%{background-position:0 0;color:var(--ink)}
+  }
   .hero .lead{margin:21px auto 0;max-width:36em;color:var(--ink2);font-size:17px;line-height:1.7;text-wrap:balance}
   .hero .lead b{font-weight:600}
-  .tool-logos{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:22px}
+  .tool-logos{display:flex;justify-content:center;align-items:center;margin-top:22px}
+  .tool-logos span{display:grid;place-items:center;width:36px;height:28px}
   .tool-logos img{width:28px;height:28px;border-radius:7px;box-shadow:0 1px 4px #0001}
-  .tool-logos .claude{padding:5px;background:#f7f1e8}
   /* The macOS icons include a transparent inset around the artwork. */
-  .tool-logos .mac-icon{transform:scale(1.24);box-shadow:none}
+  .tool-logos .mac-icon{scale:1.24;box-shadow:none}
+  @media (hover:hover) and (prefers-reduced-motion:no-preference){
+    .tool-logos img{pointer-events:none;transition:transform .32s cubic-bezier(.2,.95,.3,1.38)}
+    .tool-logos span:hover img{transform:translateY(-6px) scale(1.22)}
+    .tool-logos span:hover + span img,.tool-logos span:has(+ span:hover) img{transform:translateY(-2px) scale(1.06)}
+    .hero::after{
+      content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+      background:radial-gradient(circle,currentColor 1px,transparent 1.4px) center / 18px 18px;
+      mask:radial-gradient(closest-side,#000,transparent) var(--spot,center) / 360px 360px no-repeat;
+      opacity:0;transition:opacity .4s ease-out;
+    }
+    .hero.tracing::after{opacity:.27;transition:opacity .2s,mask-position .12s ease-out}
+  }
   /* Category switcher */
   .layout{scroll-margin-top:12px;overflow-anchor:none}
   .toolbar{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:32px}
@@ -208,8 +237,8 @@
   .versions a:hover,.versions a:focus-visible{color:var(--ink);text-decoration-color:currentColor;outline-color:currentColor}
   .card ::selection{background:var(--card-ink);color:var(--card-bg)}
   /* Keep the top of the UI clear of the badge and crop at the card body. */
-  .shot{--inset:clamp(32px,8cqw,44px);position:relative;overflow:hidden;aspect-ratio:16/9;background:var(--palette)}
-  .screen{position:absolute;top:var(--inset);left:3.5%;width:93%;height:calc(100% - var(--inset));
+  .shot{--inset:clamp(32px,8cqw,44px);position:relative;overflow:hidden;aspect-ratio:11/6;background:var(--palette)}
+  .screen{position:absolute;top:var(--inset);left:5%;width:90%;height:calc(100% - var(--inset));
     object-fit:cover;object-position:top center;background:#f1f2fa;border-radius:1.8cqw 1.8cqw 0 0;
     box-shadow:0 0 0 1px #17243b0d,0 2px 6px #17243b0a,0 10px 24px -8px #16214138}
   [data-project="Skills"] .screen{background:#0d1117;object-fit:contain;object-position:center;padding:0 2%}
@@ -373,13 +402,13 @@
 <main>
 <header class="hero" id="projects">
   <canvas id="blueprint" aria-hidden="true"></canvas>
-  <h1 lang="en">Vinnie’s UX Design Library</h1>
+  <h1 lang="en">Vinnie’s <span class="title-sheen">UX Design Library</span></h1>
   <p class="lead">我是 Vinnie，<b>专注AI Agent 与开发者产品体验设计</b></p>
   <div class="tool-logos" role="group" aria-label="设计工具">
-    <img data-icon="codex.png" alt="Codex">
-    <img data-icon="claude.svg" alt="Claude" class="claude">
-    <img data-icon="antigravity.png" alt="Google Antigravity" class="mac-icon">
-    <img data-icon="muse.png" alt="Muse" class="mac-icon">
+    <span><img data-icon="codex.png" alt="Codex"></span>
+    <span><img data-icon="claude.png" alt="Claude" class="mac-icon"></span>
+    <span><img data-icon="antigravity.png" alt="Google Antigravity" class="mac-icon"></span>
+    <span><img data-icon="muse.png" alt="Muse" class="mac-icon"></span>
   </div>
 </header>
 <div class="wrap layout" id="works">

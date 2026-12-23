@@ -90,6 +90,25 @@
   }
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const hero = banner.parentElement
+  function revealTexture(event) {
+    if (reduced.matches || event.pointerType === 'touch') return
+    const bounds = hero.getBoundingClientRect()
+    const x = event.clientX - bounds.left
+    const y = event.clientY - bounds.top
+    hero.style.setProperty('--spot', (x - 180) + 'px ' + (y - 180) + 'px')
+    hero.classList.add('tracing')
+  }
+  function hideTexture() {
+    hero.classList.remove('tracing')
+  }
+  hero.addEventListener('pointerenter', revealTexture)
+  hero.addEventListener('pointermove', revealTexture)
+  hero.addEventListener('pointerleave', hideTexture)
+  hero.addEventListener('pointercancel', hideTexture)
+  window.addEventListener('blur', hideTexture)
+  reduced.addEventListener('change', hideTexture)
+
   const glyphs = '.:-=+*#%@'
   const dots = []
   let pointer = null, radius = 0, frame = 0
