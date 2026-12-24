@@ -218,18 +218,19 @@
     color:var(--card-ink);background:var(--card-bg);
     border-radius:21px;overflow:hidden;box-shadow:0 12px 26px -18px var(--card-shadow);
     animation:cardin .3s var(--ease)}
-  /* Covers, hover highlights and the handwritten note share each project palette. */
-  [data-project]{--palette:linear-gradient(var(--angle,110deg),var(--from),var(--to))}
-  [data-project="AgentSpace"]{--from:#5565c9;--to:#c5e4ff;--angle:65deg}
-  [data-project="CodeAgent"]{--from:#9498f5;--to:#ffcecf}
-  [data-project="AI Infra"]{--from:#61aaff;--to:#91eff4}
-  [data-project="CodeArts Agent"]{--from:#ac93f5 32%;--to:#f4d9f6;--angle:64deg;--hover-opacity:.23}
-  [data-project="Patterns"]{--from:#3265eb;--to:#88caff}
-  [data-project="Skills"]{--from:#249a6c;--to:#aceab7}
-  [data-project="Methodology"]{--from:#699ff6;--to:#ffa563}
+  /* Keep the saturated part of the gradient visible just above the screenshot. */
+  [data-project]{--palette:radial-gradient(ellipse 60% 104% at 42% 18%,var(--from),58%,var(--to))}
+  [data-project="AgentSpace"]{--from:#4055e5;--to:#c6c8ff}
+  [data-project="CodeAgent"]{--from:#e54b94;--to:#ffc29d}
+  [data-project="AI Infra"]{--from:#1c8ded;--to:#8aedea}
+  [data-project="CodeArts Agent"]{--from:#8851ea;--to:#efc1f5;--hover-opacity:.23}
+  [data-project="Patterns"]{--from:#285ee8;--to:#9cd9ff}
+  [data-project="Skills"]{--from:#10aa7d;--to:#b4efb1}
+  [data-project="Methodology"]{--from:#f46038;--to:#ffd296}
   .card::before{content:"";position:absolute;inset:0 0 0 24%;z-index:-1;pointer-events:none;opacity:0;
-    background:var(--palette);
-    mask-image:radial-gradient(ellipse 94% 39% at 95% 105%,#000,transparent);
+    --glow-shape:ellipse 94% 39% at 95% 105%;
+    background:radial-gradient(var(--glow-shape),var(--from),var(--to));
+    mask-image:radial-gradient(var(--glow-shape),#000,transparent);
     transition:opacity .3s ease}
   @keyframes cardin{from{opacity:0;transform:translateY(6px)}}
   .direct{display:block;border-radius:inherit}
