@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>hw-native-sys 调试调优开发者体验报告</title>
+<style>
+
+
+:root{
+  --bg:#f4f4f8; --paper:#ffffff; --well:#fafafd; --ink-block:#15151f;
+  --ink:#13131b; --ink-2:#3e3e4c; --ink-3:#6c6c7e; --ink-4:#9d9dae; --ink-5:#c4c4d2;
+  --line:#eaeaf2; --line-2:#dadae7;
+  --accent:#5b4ee0; --accent-700:#4a3ecb; --accent-soft:#e9e6ff; --accent-50:#f7f6ff;
+  --c-isa:#7a4bd0; --c-compile:#2b7fd4; --c-rt:#0f8f86; --c-fw:#5b4ee0;
+  --c-lib:#c2571f; --c-serv:#b03a6e; --c-sup:#6b7280;
+  --hi:#cf3b3b; --mid:#cf7a1c; --lo:#3a8a48;
+  --hi-bg:#fdefef; --mid-bg:#fdf5e9; --lo-bg:#eef7f0;
+  /* 数据可视化色板（经 validate_palette 全对比校验：CVD ΔE 9.2 / 常视 ΔE 24.0，PASS） */
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s-solo:#5b4ee0;
+  --grid:#eeeef6;
+  --r:16px; --r-sm:10px;
+  --shadow:0 1px 2px rgba(18,18,40,.04), 0 12px 32px -18px rgba(18,18,40,.22);
+  --shadow-lift:0 2px 5px rgba(18,18,40,.05), 0 22px 46px -24px rgba(18,18,40,.3);
+  --ease:cubic-bezier(.22,.8,.3,1);
+  --mono:"JetBrains Mono","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:78px}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"HarmonyOS Sans SC","PingFang SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:15px; line-height:1.78; letter-spacing:.002em; -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body{overflow-x:clip}
+::selection{background:rgba(91,78,224,.2)}
+h1,h2,h3,h4{margin:0; font-weight:650; letter-spacing:-.022em}
+p{margin:0}
+a{color:var(--accent); text-decoration:none}
+code,.mono{font-family:var(--mono); font-size:.86em; letter-spacing:-.01em}
+code{background:#f1f0f9; padding:1.5px 5px; border-radius:5px; color:#4a3ecb}
+table,.num,.stat b{font-variant-numeric:tabular-nums}
+
+nav{position:sticky; top:0; z-index:50; background:rgba(244,244,248,.82); backdrop-filter:saturate(1.7) blur(16px); border-bottom:1px solid var(--line)}
+.nav-in{max-width:1240px; margin:0 auto; padding:0 28px; display:flex; align-items:center; gap:18px; height:58px}
+.nav-brand{font-size:13px; font-weight:700; white-space:nowrap; letter-spacing:-.01em}
+.nav-brand span{color:var(--ink-4); font-weight:500}
+.nav-links{display:flex; gap:1px; overflow-x:auto; scrollbar-width:none; margin-left:auto}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{font-size:12.5px; color:var(--ink-3); padding:5px 10px; border-radius:8px; white-space:nowrap; transition:.18s var(--ease)}
+.nav-links a:hover{background:#fff; color:var(--ink)}
+.nav-links a.on{background:var(--accent-soft); color:var(--accent-700); font-weight:600}
+#prog{position:absolute; left:0; bottom:-1px; height:2px; width:0;
+  background:linear-gradient(90deg,var(--accent),#8b7dff); border-radius:0 2px 2px 0; transition:width .08s linear}
+
+.wrap{max-width:1240px; margin:0 auto; padding:0 28px; position:relative; z-index:1}
+section{padding:64px 0 16px}
+section + section{border-top:1px solid var(--line)}
+.sec-head{display:block; margin-bottom:6px}
+.sec-num{display:inline-flex; align-items:center; gap:11px; font-family:var(--mono); font-size:11px;
+  color:var(--accent); font-weight:600; letter-spacing:.18em; margin-bottom:13px}
+.sec-num::after{content:""; width:32px; height:1px; background:var(--accent); opacity:.4}
+.sec-head h2{font-size:30px; line-height:1.3; max-width:42ch; text-wrap:balance}
+.sec-sub{color:var(--ink-3); font-size:14.5px; margin:14px 0 30px; max-width:78ch}
+.part{margin:78px 0 -4px; padding:24px 30px; background:var(--ink-block); color:#fff;
+  border-radius:var(--r); display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  box-shadow:0 18px 40px -26px rgba(18,18,40,.6)}
+.part b{font-size:21px; color:#fff; letter-spacing:-.02em}
+.part span{font-family:var(--mono); font-size:10.5px; color:#a49bf5; letter-spacing:.14em; text-transform:uppercase}
+
+header.hero{padding:74px 0 12px}
+.eyebrow{font-family:var(--mono); font-size:11px; color:var(--ink-4); letter-spacing:.17em; text-transform:uppercase; margin-bottom:22px}
+.hero h1{font-size:clamp(30px,3.5vw,42px); line-height:1.24; letter-spacing:-.032em; font-weight:680;
+  max-width:46ch; margin-bottom:24px}
+.hero h1 em{font-style:normal; color:var(--accent)}
+.hero-lead{font-size:16.5px; line-height:1.82; color:var(--ink-2); max-width:74ch; margin-bottom:14px}
+.hero-meta{margin-top:26px; display:flex; flex-wrap:wrap; gap:7px}
+.chip{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--ink-3); background:transparent; border:1px solid var(--line-2); border-radius:99px; padding:5px 12px}
+.stat-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(158px,1fr)); gap:12px; margin-top:36px}
+.stat{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px 17px;
+  transition:border-color .22s var(--ease), box-shadow .22s var(--ease)}
+.stat:hover{border-color:var(--accent-soft); box-shadow:var(--shadow)}
+.stat b{display:block; font-size:33px; font-weight:670; letter-spacing:-.038em; line-height:1.08; margin-bottom:8px}
+.stat span{font-size:12.5px; color:var(--ink-2); display:block; line-height:1.5}
+.stat i{font-style:normal; color:var(--ink-4); font-size:10.5px; font-family:var(--mono); display:block; margin-top:2px}
+
+.card{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:22px 24px;
+  transition:border-color .22s var(--ease), box-shadow .22s var(--ease)}
+.card:hover{border-color:var(--line-2); box-shadow:var(--shadow)}
+.grid{display:grid; gap:14px; align-content:start}
+.g2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+
+/* ── 判断卡 ── */
+.finding{display:grid; grid-template-columns:42px 1fr; background:var(--paper); border:1px solid var(--line);
+  border-radius:var(--r); overflow:hidden; transition:border-color .22s var(--ease), box-shadow .22s var(--ease)}
+.finding:hover{border-color:var(--line-2); box-shadow:var(--shadow)}
+.finding .i{background:linear-gradient(170deg,#6b5ee8,#4f42d4); color:#fff; font-family:var(--mono); font-size:13px;
+  font-weight:600; display:flex; align-items:flex-start; justify-content:center; padding-top:18px; letter-spacing:.02em}
+.finding.warn .i{background:linear-gradient(170deg,#dc5252,#c23232)}
+.finding .b{padding:18px 21px 19px}
+.finding h4{font-size:15.5px; line-height:1.5; margin-bottom:7px}
+.finding p{font-size:13.2px; color:var(--ink-2); line-height:1.72}
+.finding .d{margin-top:12px; font-family:var(--mono); font-size:10.5px; color:var(--ink-4); display:flex; flex-wrap:wrap; gap:5px}
+.finding .d span{background:var(--well); border:1px solid var(--line); padding:2.5px 8px; border-radius:6px}
+
+/* ── 图表 ── */
+figure{margin:0; background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:24px 26px 18px;
+  transition:border-color .22s var(--ease), box-shadow .22s var(--ease)}
+figure:hover{border-color:var(--line-2); box-shadow:var(--shadow)}
+figcaption{font-size:12.5px; line-height:1.7; color:var(--ink-3); margin-top:16px; padding-top:13px; border-top:1px solid var(--line)}
+.fig-t{font-size:15.5px; font-weight:650; margin-bottom:4px; letter-spacing:-.015em}
+.fig-s{font-size:12.5px; color:var(--ink-3); margin-bottom:18px}
+.chart svg{display:block; width:100%; height:auto; overflow:visible}
+.legend-row{display:flex; flex-wrap:wrap; gap:14px; margin-bottom:12px; font-size:12px; color:var(--ink-2)}
+.legend-row i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px}
+#tip{position:fixed; z-index:99; pointer-events:none; opacity:0; transition:opacity .1s;
+  background:#1c1c26; color:#fff; font-size:12px; line-height:1.5; padding:7px 10px; border-radius:8px;
+  font-family:var(--mono); box-shadow:0 8px 24px -8px rgba(0,0,0,.4); max-width:280px}
+#tip b{color:#c9c3ff}
+
+/* ── 表 ── */
+table{width:100%; border-collapse:collapse; font-size:13px; background:var(--paper)}
+.tbl{border:1px solid var(--line); border-radius:var(--r); overflow:hidden}
+th{text-align:left; font-family:var(--mono); font-weight:600; font-size:10.5px; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--ink-4); padding:13px 16px; background:var(--well); border-bottom:1px solid var(--line); white-space:nowrap}
+td{padding:12px 16px; border-bottom:1px solid var(--line); color:var(--ink-2); vertical-align:middle; line-height:1.66}
+tr:last-child td{border-bottom:0}
+tbody tr{transition:background .16s var(--ease)}
+tbody tr:hover{background:var(--accent-50)}
+td.num{text-align:right; font-family:var(--mono); font-size:12.5px; white-space:nowrap}
+.bar{height:6px; border-radius:3px; background:#eeeef6; overflow:hidden; min-width:56px; margin-top:5px}
+.bar i{display:block; height:100%; border-radius:3px; background:var(--accent)}
+.bar i.warn{background:var(--mid)} .bar i.bad{background:var(--hi)}
+.minibar{display:flex; align-items:center; gap:8px}
+.minibar .t{height:9px; border-radius:3px; min-width:2px}
+.mstate{display:inline-flex; gap:3px; align-items:center; flex-wrap:nowrap}
+td code{white-space:nowrap}
+.mstate i{width:9px; height:9px; border-radius:2.5px; background:#e6e6ef; display:block}
+.mstate i.on{background:var(--accent)} .mstate i.part{background:#a094ea; opacity:.72}
+
+/* ── stack ── */
+.stack{display:flex; flex-direction:column; gap:9px}
+.layer{display:grid; grid-template-columns:96px 1.15fr 1.5fr 1.15fr 92px;
+  background:var(--paper); border:1px solid var(--line); border-left:4px solid var(--lc,var(--c-sup)); border-radius:11px; overflow:hidden; transition:.18s}
+.layer:hover{border-color:var(--line-2); transform:translateX(2px); box-shadow:var(--shadow)}
+.layer > div{padding:13px 16px; border-right:1px solid var(--line); min-width:0}
+.layer > div:last-child{border-right:0}
+.ly-role{font-size:11.5px; color:var(--ink-4); font-family:var(--mono); display:flex; align-items:center}
+.ly-name{font-weight:640; font-size:14.5px; color:var(--lc); font-family:var(--mono); display:flex; flex-direction:column; justify-content:center}
+.ly-name small{font-weight:400; font-size:11.5px; color:var(--ink-4)}
+.ly-what{font-size:13px; color:var(--ink-2); display:flex; align-items:center}
+.ly-who{font-size:12.5px; color:var(--ink-3); display:flex; align-items:center}
+.ly-m{display:flex; align-items:center; justify-content:center; gap:3px}
+.dot{width:8px; height:8px; border-radius:50%; background:#e2e2ec}
+.dot.f{background:var(--lc)}
+.legend{display:flex; flex-wrap:wrap; gap:16px; margin-top:14px; font-size:12px; color:var(--ink-3)}
+.legend b{font-weight:600; color:var(--ink-2)}
+
+/* ── persona ── */
+.tabs{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px}
+.tab{font-size:13px; padding:7px 14px; border-radius:9px; border:1px solid var(--line); background:var(--paper); color:var(--ink-3); cursor:pointer; transition:.16s; font-family:inherit}
+.tab:hover{border-color:var(--line-2); color:var(--ink)}
+.tab.on{background:var(--ink); border-color:var(--ink); color:#fff; font-weight:600}
+.pane{display:none}
+.pane.on{display:block; animation:fade .22s ease}
+@keyframes fade{from{opacity:0; transform:translateY(4px)}to{opacity:1; transform:none}}
+.persona{display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--paper); box-shadow:var(--shadow)}
+.persona > div{padding:22px 24px}
+.persona > div:first-child{border-right:1px solid var(--line); background:#fcfcff}
+.p-k{font-family:var(--mono); font-size:11px; color:var(--ink-4); letter-spacing:.06em; text-transform:uppercase; margin-bottom:6px}
+.p-v{font-size:13.5px; color:var(--ink-2); margin-bottom:16px}
+.p-v:last-child{margin-bottom:0}
+.p-v ul{margin:6px 0 0; padding-left:17px}
+.pain{border-left:3px solid var(--hi); background:var(--hi-bg); padding:11px 14px; border-radius:0 9px 9px 0; font-size:13px; color:#7a2020}
+.pain b{color:var(--hi)}
+.ev{display:flex; flex-wrap:wrap; gap:5px}
+.ev span{font-family:var(--mono); font-size:10.5px; background:#f2f2f9; color:var(--ink-3); padding:2px 7px; border-radius:5px; border:1px solid #eaeaf4}
+
+/* ── journey ── */
+.journey{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:6px}
+.jstep{background:var(--paper); border:1px solid var(--line); border-radius:11px; padding:14px 13px; transition:.18s}
+.jstep:hover{box-shadow:var(--shadow); border-color:var(--line-2)}
+.jstep .n{font-family:var(--mono); font-size:10.5px; color:var(--ink-4)}
+.jstep h4{font-size:13.5px; margin:3px 0 7px}
+.jstep p{font-size:11.8px; color:var(--ink-3); line-height:1.6}
+.jstep .out{margin-top:9px; padding-top:9px; border-top:1px dashed var(--line-2); font-family:var(--mono); font-size:10.5px; color:var(--ink-4)}
+.jcurve{height:118px; margin:4px 0 10px}
+.jcurve svg{width:100%; height:100%; display:block; overflow:visible}
+.jrisk{display:grid; grid-template-columns:repeat(6,1fr); gap:8px}
+.jr{font-size:11.5px; padding:9px 11px; border-radius:9px; line-height:1.55}
+.jr.hi{background:var(--hi-bg); color:#7c2222; border:1px solid #f6d5d5}
+.jr.mid{background:var(--mid-bg); color:#7d4b12; border:1px solid #f5e2c4}
+.jr.lo{background:var(--lo-bg); color:#2d5c35; border:1px solid #d5e8d8}
+
+/* ── friction ── */
+.fr{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; box-shadow:var(--shadow); display:flex; flex-direction:column}
+.fr-top{padding:17px 20px 15px; border-bottom:1px solid var(--line)}
+.fr-sev{font-family:var(--mono); font-size:10px; letter-spacing:.08em; padding:2px 7px; border-radius:5px; font-weight:600}
+.fr-sev.hi{background:var(--hi-bg); color:var(--hi)}
+.fr-sev.mid{background:var(--mid-bg); color:var(--mid)}
+.fr-top h4{font-size:15.5px; margin:9px 0 6px}
+.fr-top p{font-size:13px; color:var(--ink-2)}
+.fr-body{padding:15px 20px; display:flex; flex-direction:column; gap:13px; flex:1}
+.fr-row{display:grid; grid-template-columns:56px 1fr; gap:12px; align-items:start}
+.fr-lab{font-family:var(--mono); font-size:10.5px; color:var(--ink-4); padding-top:2px}
+.fr-txt{font-size:12.8px; color:var(--ink-2)}
+.fr-op{background:#faf9ff; border-top:1px solid var(--line); padding:14px 20px; font-size:12.8px; color:#3b3391}
+.fr-op b{color:var(--accent); font-family:var(--mono); font-size:10.5px; display:block; margin-bottom:4px; font-weight:600}
+
+/* ── trust ── */
+.trust{display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:var(--paper); box-shadow:var(--shadow)}
+.trust > div{padding:20px 22px; border-right:1px solid var(--line)}
+.trust > div:last-child{border-right:0}
+.trust h4{font-size:14.5px; margin-bottom:4px}
+.trust .lv{font-family:var(--mono); font-size:10.5px; color:var(--ink-4); margin-bottom:9px}
+.trust p{font-size:12.8px; color:var(--ink-3)}
+.trust ul{margin:9px 0 0; padding-left:16px; font-size:12.5px; color:var(--ink-2)}
+
+/* ── theme lines ── */
+.theme{display:grid; grid-template-columns:34px 1fr; background:var(--paper); border:1px solid var(--line); border-radius:12px; overflow:hidden; transition:.16s}
+.theme:hover{border-color:var(--line-2); box-shadow:var(--shadow)}
+.theme .idx{background:var(--tc,var(--c-sup)); color:#fff; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:13px; font-weight:600}
+.theme .bd{padding:14px 17px}
+.theme h4{font-size:14px; margin-bottom:3px}
+.theme .own{font-family:var(--mono); font-size:11px; color:var(--tc); margin-bottom:7px}
+.theme p{font-size:12.8px; color:var(--ink-3)}
+.theme .ux{margin-top:9px; padding-top:9px; border-top:1px dashed var(--line-2); font-size:12.5px; color:var(--ink-2)}
+.theme .ux b{color:var(--accent); font-size:11px; font-family:var(--mono)}
+
+/* ── opportunity ── */
+.opp{background:var(--paper); border:1px solid var(--line); border-radius:var(--r); padding:20px 22px; box-shadow:var(--shadow); position:relative; overflow:hidden}
+.opp::before{content:""; position:absolute; inset:0 auto 0 0; width:3px; background:var(--accent)}
+.opp .oid{font-family:var(--mono); font-size:11px; color:var(--accent); font-weight:600}
+.opp h4{font-size:15.5px; margin:6px 0 8px}
+.opp p{font-size:13px; color:var(--ink-2); margin-bottom:10px}
+.opp .kpi{font-size:12.3px; color:#3f6b45; background:#eef7ef; border:1px solid #d5e8d8; border-radius:8px; padding:8px 11px; margin-bottom:11px}
+.opp .kpi b{font-family:var(--mono); font-size:10.5px; color:#2d5c35; display:block; margin-bottom:2px}
+.opp .meta{display:flex; flex-wrap:wrap; gap:6px}
+.opp .meta span{font-family:var(--mono); font-size:10.5px; padding:3px 8px; border-radius:6px; background:#f4f3fd; color:#4a41ad; border:1px solid #e8e6fa}
+
+.note{background:#fffdf7; border:1px solid #f0e6cd; border-radius:var(--r); padding:18px 22px}
+.note h4{font-size:13.5px; color:#8a6a1f; margin-bottom:8px}
+.note ul{margin:0; padding-left:18px; font-size:12.8px; color:#6b5a30}
+.note li{margin-bottom:5px}
+footer{padding:44px 0 60px; color:var(--ink-4); font-size:12px; border-top:1px solid var(--line); margin-top:52px}
+
+@media (max-width:1080px){
+  .layer{grid-template-columns:86px 1fr 1.3fr}
+  .layer .ly-who,.layer .ly-m{display:none}
+  .journey,.jrisk{grid-template-columns:repeat(3,1fr)}
+  .jcurve{display:none}
+  .trust{grid-template-columns:1fr}
+  .trust > div{border-right:0; border-bottom:1px solid var(--line)}
+  .persona{grid-template-columns:1fr}
+  .persona > div:first-child{border-right:0; border-bottom:1px solid var(--line)}
+}
+@media (max-width:640px){
+  .wrap,.nav-in{padding:0 16px}
+  .hero h1{font-size:28px}
+  .journey,.jrisk{grid-template-columns:1fr}
+  .layer{grid-template-columns:1fr}
+  .layer > div{border-right:0; border-bottom:1px solid var(--line)}
+  .tbl{overflow-x:auto}
+}
+
+/* ══════ 视觉系统 v2 · 表面层次与节奏 ══════ */
+.fr,.persona,.trust,.tbl,.theme,.opp,.layer,.note{box-shadow:none;
+  transition:border-color .22s var(--ease), box-shadow .22s var(--ease), transform .22s var(--ease)}
+.fr:hover,.persona:hover,.tbl:hover,.opp:hover{border-color:var(--line-2); box-shadow:var(--shadow)}
+.fr,.opp,.persona,.trust,.theme,.note{border-radius:var(--r)}
+.layer{border-radius:12px}
+.layer:hover{box-shadow:var(--shadow); border-color:var(--line-2)}
+.jstep,.jr{border-radius:12px}
+.jstep{transition:border-color .2s var(--ease), box-shadow .2s var(--ease)}
+.fr-top h4{letter-spacing:-.018em}
+.fr-op,.opp .kpi{border-radius:0 0 var(--r) var(--r)}
+.opp .kpi{border-radius:10px}
+.theme .idx{font-size:12.5px; letter-spacing:.02em}
+.trust .lv{letter-spacing:.14em; text-transform:uppercase}
+.p-k{letter-spacing:.11em}
+.ev span,.finding .d span{font-variant-numeric:tabular-nums}
+.bar{height:5px; background:#eeeef7}
+.minibar .t{height:8px}
+.legend{color:var(--ink-4); font-size:11.5px}
+footer{color:var(--ink-4); font-size:11.5px; line-height:1.85}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+  html{scroll-behavior:auto}
+}
+
+/* ══════ 深色封面 ══════ */
+nav{background:rgba(15,15,23,.84); border-bottom:1px solid rgba(255,255,255,.09)}
+.nav-brand{color:#fff}
+.nav-brand span{color:#8080a0}
+.nav-links a{color:#9797b4}
+.nav-links a:hover{background:rgba(255,255,255,.08); color:#fff}
+.nav-links a.on{background:rgba(157,146,255,.19); color:#c6bfff}
+
+header.hero{position:relative; isolation:isolate; color:#fff; padding:84px 0 64px; margin-bottom:6px}
+header.hero::before{content:""; position:absolute; left:50%; margin-left:-50vw; width:100vw; top:-59px; bottom:0; z-index:-1;
+  background:
+    radial-gradient(880px 400px at 16% 6%, rgba(104,88,255,.30), transparent 62%),
+    radial-gradient(680px 340px at 88% -4%, rgba(43,127,212,.20), transparent 60%),
+    linear-gradient(180deg,#111119 0%,#14141e 58%,#171724 100%)}
+header.hero::after{content:""; position:absolute; left:50%; margin-left:-50vw; width:100vw; bottom:0; height:1px; z-index:-1;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.13),transparent)}
+.hero .eyebrow{color:#8b8bab}
+.hero h1{color:#fff; font-weight:660}
+.hero h1 em{color:#a99dff}
+.hero-lead{color:#b2b2c8}
+.hero-lead strong{color:#eeeef6; font-weight:600}
+.hero-lead code{background:rgba(255,255,255,.1); color:#c6bfff}
+.hero .chip{color:#a3a3c0; border-color:rgba(255,255,255,.16)}
+.hero .stat{background:rgba(255,255,255,.045); border-color:rgba(255,255,255,.1)}
+.hero .stat:hover{background:rgba(255,255,255,.075); border-color:rgba(157,146,255,.42); box-shadow:none}
+.hero .stat b{color:#fff}
+.hero .stat span{color:#b2b2c8}
+.hero .stat i{color:#8080a0}
+
+/* 焦点可见性 */
+a:focus-visible,.tab:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:6px}
+
+/* 打印 */
+@media print{
+  nav,#tip{display:none!important}
+  body{background:#fff; font-size:11pt}
+  .wrap{max-width:none; padding:0}
+  section{padding:18px 0 8px; break-inside:auto}
+  header.hero{color:#000; padding:0 0 20px}
+  header.hero::before,header.hero::after{display:none}
+  .hero h1,.hero .stat b{color:#000}
+  .hero h1 em{color:#333}
+  .hero-lead,.hero .stat span{color:#333}
+  .hero .stat{background:#fff; border-color:#ccc}
+  .hero .chip{color:#555; border-color:#bbb}
+  .card,figure,.tbl,.fr,.opp,.finding,.persona,.trust,.note{break-inside:avoid; box-shadow:none!important}
+  .part{background:#fff!important; color:#000!important; border:1.5px solid #000; box-shadow:none!important}
+  .part b{color:#000!important} .part span{color:#555!important}
+}
+
+
+/* ══════ 调试调优报告 · 增补组件 ══════ */
+.voice{background:var(--well); border:1px solid var(--line); border-left:3px solid var(--c-rt);
+  border-radius:0 10px 10px 0; padding:10px 14px; font-size:12.2px; color:var(--ink-2);
+  font-family:var(--mono); line-height:1.7}
+.voice b{color:var(--c-rt); font-family:"HarmonyOS Sans SC","PingFang SC",sans-serif; font-weight:650}
+.voice code{background:#eceaf7; font-size:.95em}
+
+.flow{display:grid; grid-template-columns:repeat(4,1fr); gap:9px; align-items:stretch}
+.fstep{background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 15px;
+  position:relative; overflow:hidden; transition:border-color .2s var(--ease), box-shadow .2s var(--ease)}
+.fstep:hover{border-color:var(--line-2); box-shadow:var(--shadow)}
+.fstep::before{content:""; position:absolute; inset:0 auto 0 0; width:3px; background:var(--ink-5)}
+.fstep.has::before{background:var(--lo)}
+.fstep.part::before{background:var(--mid)}
+.fstep.miss::before{background:var(--hi)}
+.fstep .n{font-family:var(--mono); font-size:10.5px; color:var(--ink-4); letter-spacing:.08em}
+.fstep h4{font-size:13.5px; margin:4px 0 7px; line-height:1.45}
+.fstep p{font-size:11.8px; color:var(--ink-3); line-height:1.6}
+.fstep.has p{color:#3a6b43} .fstep.part p{color:#7d5a1c} .fstep.miss p{color:#8a3535}
+
+.journey{grid-template-columns:repeat(7,1fr)}
+.jrisk{grid-template-columns:repeat(7,1fr)}
+.stat-row{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+#t-mat td:nth-child(3){white-space:nowrap}
+.sec-sub strong{color:var(--ink); font-weight:640}
+.finding p code{font-size:.9em}
+
+@media (max-width:1080px){
+  .flow{grid-template-columns:repeat(2,1fr)}
+  .journey,.jrisk{grid-template-columns:repeat(3,1fr)!important}
+}
+@media (max-width:640px){
+  .flow{grid-template-columns:1fr}
+  .journey,.jrisk{grid-template-columns:1fr!important}
+}
+@media print{ .fstep,.voice{break-inside:avoid} }
+
+/* ══════════════ 左侧目录导航 ══════════════ */
+:root{--side:238px}
+html{scroll-padding-top:28px}
+body{padding-left:var(--side)}
+
+nav#side{
+  position:fixed; inset:0 auto 0 0; width:var(--side); z-index:60;
+  background:var(--paper); border-bottom:0; border-right:1px solid var(--line);
+  backdrop-filter:none; display:flex; flex-direction:column;
+  padding:26px 0 18px; overflow-y:auto; overscroll-behavior:contain}
+nav#side::-webkit-scrollbar{width:6px}
+nav#side::-webkit-scrollbar-thumb{background:#e2e2ee; border-radius:3px}
+
+.side-brand{display:block; padding:0 20px 20px; margin-bottom:16px; border-bottom:1px solid var(--line);
+  font-size:13.5px; font-weight:700; color:var(--ink); letter-spacing:-.015em; line-height:1.4}
+.side-brand span{display:block; font-size:11px; font-weight:500; color:var(--ink-4); margin-top:5px; letter-spacing:0}
+.side-brand:hover{color:var(--accent)}
+
+.side-links{display:flex; flex-direction:column; gap:1px; padding:0 12px; flex:1}
+.side-grp{font-family:var(--mono); font-size:9.5px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--ink-4); font-weight:600; padding:17px 8px 7px}
+.side-grp:first-child{padding-top:0}
+
+nav#side .side-links a{display:flex; align-items:baseline; gap:9px; padding:6.5px 9px; border-radius:8px;
+  font-size:12.8px; color:var(--ink-3); line-height:1.45; white-space:normal;
+  transition:background .16s var(--ease), color .16s var(--ease)}
+nav#side .side-links a i{font-style:normal; font-family:var(--mono); font-size:10px; color:var(--ink-5);
+  flex:none; width:15px; font-variant-numeric:tabular-nums}
+nav#side .side-links a:hover{background:var(--well); color:var(--ink)}
+nav#side .side-links a.on{background:var(--accent-soft); color:var(--accent-700); font-weight:600}
+nav#side .side-links a.on i{color:var(--accent)}
+
+.side-foot{padding:18px 20px 0; margin-top:14px; border-top:1px solid var(--line);
+  font-family:var(--mono); font-size:9.5px; line-height:1.75; color:var(--ink-5)}
+
+/* 阅读进度：贴在侧栏右缘的竖条 */
+nav#side #prog{position:absolute; left:auto; right:-1px; top:0; bottom:auto;
+  width:2px; height:var(--p,0); border-radius:0 0 2px 2px;
+  background:linear-gradient(180deg,var(--accent),#8b7dff); transition:height .08s linear}
+
+/* 深色封面在侧栏右侧起始 */
+header.hero::before,header.hero::after{margin-left:calc(-50vw - var(--side)/2)}
+
+@media (max-width:1100px){
+  :root{--side:0px}
+  body{padding-left:0}
+  nav#side{position:sticky; inset:auto; width:auto; flex-direction:row; align-items:center; gap:14px;
+    padding:0 16px; height:56px; overflow:visible;
+    background:rgba(255,255,255,.9); backdrop-filter:saturate(1.7) blur(16px);
+    border-right:0; border-bottom:1px solid var(--line)}
+  .side-brand{padding:0; margin:0; border-bottom:0; font-size:12.5px; white-space:nowrap}
+  .side-brand span{display:none}
+  .side-grp,.side-foot{display:none}
+  .side-links{flex-direction:row; gap:1px; padding:0; overflow-x:auto; scrollbar-width:none; flex:1}
+  .side-links::-webkit-scrollbar{display:none}
+  nav#side .side-links a{white-space:nowrap; padding:5px 10px; font-size:12.5px}
+  nav#side .side-links a i{display:none}
+  nav#side #prog{right:auto; left:0; top:auto; bottom:-1px; width:var(--p,0); height:2px;
+    border-radius:0 2px 2px 0}
+  html{scroll-padding-top:72px}
+}
+
+@media print{
+  nav#side{display:none!important}
+  body{padding-left:0}
+  header.hero::before,header.hero::after{margin-left:0}
+}
+
+/* ══════════════ 浅色封面（覆盖基础样式里的深色封面） ══════════════ */
+header.hero{color:var(--ink); padding:76px 0 56px}
+header.hero::before{
+  background:
+    radial-gradient(900px 420px at 12% -4%, rgba(91,78,224,.11), transparent 62%),
+    radial-gradient(700px 360px at 94% -8%, rgba(43,127,212,.085), transparent 60%),
+    linear-gradient(180deg,#fbfbff 0%,#f8f8fd 62%,var(--bg) 100%)}
+header.hero::after{background:linear-gradient(90deg,transparent,var(--line-2),transparent)}
+.hero .eyebrow{color:var(--ink-4)}
+.hero h1{color:var(--ink); font-weight:670}
+.hero h1 em{color:var(--accent)}
+.hero-lead{color:var(--ink-2)}
+.hero-lead strong{color:var(--ink); font-weight:640}
+.hero-lead code{background:#f1f0f9; color:var(--accent-700)}
+.hero .chip{color:var(--ink-3); border-color:var(--line-2); background:rgba(255,255,255,.6)}
+.hero .stat{background:var(--paper); border-color:var(--line)}
+.hero .stat:hover{background:var(--paper); border-color:var(--accent-soft); box-shadow:var(--shadow)}
+.hero .stat b{color:var(--ink)}
+.hero .stat span{color:var(--ink-2)}
+.hero .stat i{color:var(--ink-4)}
+
+/* ══════════════ 判断卡 / 主题卡：去掉左侧实心色块，改为标号标签 ══════════════ */
+.finding{display:block; padding:18px 22px 19px}
+.finding .i{background:none!important; color:var(--accent); display:block; padding:0;
+  font-family:var(--mono); font-size:10.5px; font-weight:600; letter-spacing:.1em; margin-bottom:7px}
+.finding.warn .i{color:var(--hi)}
+.finding .b{padding:0}
+.finding .i::before{content:"FINDING "}
+
+.theme{display:block; padding:15px 18px}
+.theme .idx{background:none; color:var(--tc,var(--accent)); display:block; padding:0;
+  font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.1em; margin-bottom:5px;
+  justify-content:flex-start}
+.theme .bd{padding:0}
+
+</style>
+</head>
+<body>
+<div id="tip"></div>
+
+<nav id="side" aria-label="目录">
+  <a class="side-brand" href="#top">hw-native-sys<span>调试调优开发者体验报告</span></a>
+  <div class="side-links" id="navlinks">
+    <div class="side-grp">A · 现状</div>
+    <a href="#s1"><i>01</i>规模与走势</a>
+    <a href="#s2"><i>02</i>垂直链路</a>
+    <div class="side-grp">B · 旅程与摩擦</div>
+    <a href="#s3"><i>03</i>SOP 与摩擦</a>
+    <a href="#s4"><i>04</i>证据漏斗</a>
+    <a href="#s5"><i>05</i>工具全景</a>
+    <a href="#s6"><i>06</i>话语分布</a>
+    <a href="#s7"><i>07</i>观测层自伤</a>
+    <div class="side-grp">C · 数据体征</div>
+    <a href="#s8"><i>08</i>缺陷分层</a>
+    <a href="#s9"><i>09</i>沉默与停滞</a>
+    <div class="side-grp">D · 断点与机会</div>
+    <a href="#s10"><i>10</i>六大断点</a>
+    <a href="#s11"><i>11</i>认知陷阱</a>
+    <a href="#s12"><i>12</i>成熟度</a>
+    <a href="#s13"><i>13</i>产品机会</a>
+    <a href="#s14"><i>14</i>体验原则</a>
+    <a href="#s15"><i>15</i>边界与下一步</a>
+  </div>
+  <div class="side-foot">源码快照 2026-08-11<br>6,681 Issue+PR 全量</div>
+  <div id="prog"></div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="eyebrow">Developer Experience · Debug &amp; Tune · 2026-08-11 快照</div>
+    <h1>调试工具已成体系，<br><em>调查闭环尚未形成</em></h1>
+    <p class="hero-lead">这是对 <strong>hw-native-sys</strong> 组织「调试调优」子领域的一次开发者体验审计。素材有两层：<strong>debug-tuning 子 Wiki 的 11 篇源码提取文档</strong>（跨 8 个仓的调试链路、SOP、工具命令与产物字典），以及 <strong>6,681 条 Issue + PR 的全量协作快照</strong>（2026-01-05 起 7 个月）。前者告诉我们「系统提供了什么能力」，后者告诉我们「开发者实际卡在哪里」。</p>
+    <p class="hero-lead">两者叠起来的结论很一致：这套体系已经拥有相当完整的采集能力——<code>golden</code>、<code>passes_dump</code>、IR Trace、Memory Map、五类 Runtime DFX 开关、PMU、In-Core 模拟器、Serving 多进程 Trace。缺的不是第 N 个 profiler，而是<strong>把这些产物组织成一次可理解、可复现、可交接的调查</strong>的那一层。</p>
+    <div class="hero-meta">
+      <span class="chip">源码快照 2026-08-11</span>
+      <span class="chip">8 仓 · 11 篇子 Wiki</span>
+      <span class="chip">6,681 Issue+PR 全量</span>
+      <span class="chip">标题匹配口径</span>
+      <span class="chip">未做 NPU 实跑验证</span>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><b>35.0%</b><span>Issue 标题命中调试调优体征</span><i>489 / 1,398</i></div>
+      <div class="stat"><b>8.8%</b><span>PR 在建设可观测能力本身</span><i>463 / 5,283</i></div>
+      <div class="stat"><b>53.2%</b><span>调试调优 Issue 零评论</span><i>260 / 489</i></div>
+      <div class="stat"><b>12×</b><span>体验型缺陷的开放率是确定性缺陷的</span><i>40.0% ↔ 3.3%</i></div>
+      <div class="stat"><b>35.9%</b><span>可观测工具相关条目是修缺陷</span><i>111 / 309</i></div>
+      <div class="stat"><b>154 天</b><span>停滞最久的调试调优 Issue</span><i>PTOAS #226</i></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<div class="part"><b>A · 现状</b><span>Scale &amp; Terrain</span></div>
+
+<!-- ══════ 01 ══════ -->
+<section id="s1">
+  <div class="sec-head"><div class="sec-num">01</div><h2>调试调优不是周边工作，它已经是这个组织一半的日常</h2></div>
+  <p class="sec-sub">把 1,398 条 Issue 的标题按六类调试调优体征匹配（精度、性能、调试工具、运行时错误、分布式、Serving 端到端），命中 489 条，占 35.0%。更值得注意的是走势：这个占比从 2 月的 13.2% 一路升到 6 月的 51.8%。同期，专门用来建设可观测能力的 PR 从 2.7% 升到稳定的 11%。</p>
+
+  <div class="grid g2" style="margin-bottom:14px">
+    <figure>
+      <div class="fig-t">调试调优在协作中的占比走势</div>
+      <div class="fig-s">左轴：当月 Issue 中命中调试调优体征的比例 ／ 当月 PR 中建设可观测能力的比例</div>
+      <div class="legend-row"><span><i style="background:var(--s2)"></i>调试调优 Issue 占比</span><span><i style="background:var(--s1)"></i>可观测建设 PR 占比</span></div>
+      <div class="chart" id="c-share"></div>
+      <figcaption>系统刚起步时大家在写功能；三个月后，一半的问题单在谈「为什么不对 / 为什么慢 / 怎么看得见」。8 月为不完整月（11 天），仅作趋势参考。</figcaption>
+    </figure>
+    <figure>
+      <div class="fig-t">六类调试调优体征的体量与开放率</div>
+      <div class="fig-s">条长 = Issue 条数；右侧数字 = 至今仍开放的比例（标题可多重命中）</div>
+      <div class="chart" id="c-cat"></div>
+      <figcaption>「运行时错误 / 挂死」体量最大（161 条）但闭环最快（中位 2 天）；「性能 / 调优」体量次之却积压最重（26.2% 仍开放，中位 5 天）。</figcaption>
+    </figure>
+  </div>
+
+  <div class="grid g3">
+    <div class="finding"><div class="i">01</div><div class="b">
+      <h4>调试能力的建设投入是持续的，不是一次性的</h4>
+      <p>463 条 PR 在写 swimlane、dep_gen、DFX 缓冲、deps_viewer、IR Trace、Golden harness 本身。这个比例从 1 月的 2.7% 爬到 5–7 月稳定 11%，说明它不是「先把功能做完再补工具」，而是与主线并行的常态开销。</p>
+      <div class="d"><span>463 PR</span><span>8.8%</span><span>peak 11.8% @2026-05</span></div>
+    </div></div>
+    <div class="finding"><div class="i">02</div><div class="b">
+      <h4>问题主要落在编译器与运行时两端</h4>
+      <p><code>pypto</code> 162 条、<code>simpler</code> 159 条，两者占调试调优 Issue 的 65.6%。这也正是证据产物最密集的两层——采集能力越强的地方，被讨论的问题越多，不是因为它更差，而是因为它<strong>可见</strong>。</p>
+      <div class="d"><span>pypto 162</span><span>simpler 159</span><span>PTOAS 73</span></div>
+    </div></div>
+    <div class="finding warn"><div class="i">03</div><div class="b">
+      <h4>越靠近用户的仓，闭环越慢</h4>
+      <p><code>pypto</code> 中位闭环 1 天，<code>pypto-serving</code> 4 天且 17 条里有 13 条仍开放（76.5%）。服务层的问题往往跨层，无法在单仓内被判定，只能挂着。</p>
+      <div class="d"><span>pypto 1.0d</span><span>pypto-lib 4.5d</span><span>serving 4.0d / 76.5% open</span></div>
+    </div></div>
+  </div>
+
+  <figure style="margin-top:14px">
+    <div class="fig-t">调试调优 Issue 的仓库分布与闭环速度</div>
+    <div class="fig-s">条长 = Issue 条数（深色为仍开放部分）；右侧 = 中位闭环天数</div>
+    <div class="chart" id="c-repo"></div>
+    <figcaption>口径：仅匹配标题；一条 Issue 可能同时命中多个体征，但在本图中按仓库去重计数。</figcaption>
+  </figure>
+</section>
+
+<!-- ══════ 02 ══════ -->
+<section id="s2">
+  <div class="sec-head"><div class="sec-num">02</div><h2>一句「结果不对」，要穿过七个仓才能落地成一个责任层</h2></div>
+  <p class="sec-sub">这是调试调优体验的结构性成因：被调试的对象不是一个 Kernel，而是一条垂直链路。一次数值错误的候选来源包括 Golden 本身、dtype、PyPTO Pass、PTOAS 模板展开、生成代码、参数顺序、任务依赖、Kernel 实现——分属七个仓库、七套错误语义、七种产物格式。开发者的第一个动作不该是选 profiler，而是<strong>定位责任层</strong>；但系统并没有为这个动作提供任何入口。</p>
+
+  <div class="stack" id="stack"></div>
+  <div class="legend">
+    <span><b>形态标记</b> CODE 可定位实现 · DOC 有说明待本机验证 · SKILL Agent 执行手册 · DESIGN 设计提案，不等于已上线</span>
+  </div>
+
+  <div class="note" style="margin-top:20px">
+    <h4>四个互相不可替代的调试轴</h4>
+    <ul>
+      <li><b>正确性轴</b>——算的是不是同一件事：固定输入、Golden、dtype/rounding、逐 Pass 对拍、CPU/NPU 对照。</li>
+      <li><b>执行轴</b>——是不是按预期顺序执行：任务依赖、dispatch、core/rank 分布、ring/dep-pool 容量、通信信号。</li>
+      <li><b>性能轴</b>——时间花在哪里：端到端基线、L2 调度泳道、PMU、In-Core pipeline、服务层分段。</li>
+      <li><b>可复现轴</b>——结论能否再次得到：固定输入、同一工作树、同一 build、相同拓扑与轮次、保留原始样本与 manifest。</li>
+      <li>一次 Golden PASS 不证明性能好；一个干净 Trace 不证明数值对；模拟器单核周期不证明整机吞吐；文档里的命令也不证明当前环境可运行。<strong>四轴混淆是最高频的结论错误。</strong></li>
+    </ul>
+  </div>
+</section>
+
+<div class="part"><b>B · 旅程与摩擦</b><span>Journey &amp; Friction</span></div>
+
+<!-- ══════ 03 ══════ -->
+<section id="s3">
+  <div class="sec-head"><div class="sec-num">03</div><h2>标准 SOP 有七步，摩擦集中在第 2、3、5 步</h2></div>
+  <p class="sec-sub">子 Wiki 给出的通用闭环是「定义成功标准 → 保存现场 → 最小复现 → 判定责任层 → 选最轻证据 → 找首个异常点 → 单变量修改与双回归」。这套方法本身是对的，问题在于每一步的成本分布极不均匀：真正高摩擦的三步（保存现场、判定责任层、选证据）恰好都发生在<strong>用户还没有任何证据</strong>的时候。</p>
+
+  <div class="journey" id="journey"></div>
+  <div class="jcurve" id="c-curve"></div>
+  <div class="jrisk" id="jrisk"></div>
+
+  <div class="grid g2" style="margin-top:22px">
+    <div class="card">
+      <h4 style="font-size:15px;margin-bottom:9px">第 2 步的默认值是错的</h4>
+      <p style="font-size:13.2px;color:var(--ink-2)">Golden harness 只有在 <code>save_data=True</code> 时才写 <code>data/in/*.pt</code> 与 <code>data/out/*.pt</code>，而它<strong>默认关闭</strong>。这意味着一次真实失败发生时，失败现场大概率没有被保存下来——下一次复跑用的是新的随机数据，问题本身在变。整条精度调查链路的起点，取决于用户在失败发生<em>之前</em>就已经做对了一件事。</p>
+      <p style="font-size:13.2px;color:var(--ink-2);margin-top:10px">这是「没有复现就没有后续闭环」这条 P0 判断的直接来源。</p>
+    </div>
+    <div class="card">
+      <h4 style="font-size:15px;margin-bottom:9px">第 4 步没有入口，只有一张表</h4>
+      <p style="font-size:13.2px;color:var(--ink-2)">「判定责任层」在文档里是一张症状—归属对照表：parser 报 source span 归前端、某 Pass 后首次偏差归 Pass、<code>skip_ptoas</code> 前后分界归 PTOAS、固定输入下每次结果不同归依赖/race。这些判据都是可自动化的——但当前它们只存在于 Markdown 里，需要用户先读懂、再手动执行。</p>
+      <p style="font-size:13.2px;color:var(--ink-2);margin-top:10px">把这张表变成产品的第一个屏幕，是成本最低、收益最直接的改动。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ 04 ══════ -->
+<section id="s4">
+  <div class="sec-head"><div class="sec-num">04</div><h2>证据漏斗：默认应从上往下，但产品没有强制这个顺序</h2></div>
+  <p class="sec-sub">子 Wiki 明确给出 L0–L4 五级证据阶梯，成本与扰动逐级上升。源码指南里的推荐路径也是一致的：已有报告 → 重复 benchmark / L2 泳道 → PMU / 模拟器 → 板端插桩。但在当前形态下，所有等级的开关是<strong>平铺</strong>的：<code>--enable-pmu</code> 和读一遍报错的成本，在界面上看起来一样低。</p>
+
+  <figure>
+    <div class="fig-t">L0 → L4 证据漏斗</div>
+    <div class="fig-s">横向宽度 = 相对采集成本与对被测系统的扰动；右侧为该层能回答的问题</div>
+    <div class="chart" id="c-funnel"></div>
+    <figcaption>「不要先做『开启全部 DFX』的万能按钮」是子 Wiki 明确列出的反向建议：全量采集会改变时序、产生巨量数据，甚至直接触发超时。</figcaption>
+  </figure>
+
+  <div class="grid g3" style="margin-top:16px">
+    <div class="theme" style="--tc:var(--lo)"><div class="idx">L0</div><div class="bd">
+      <h4>先读完那条错误</h4><div class="own">成本最低 · 零扰动</div>
+      <p>PyPTO 已有 source span、异常分层与 IR verifier，PTOAS 会指出具体 <code>.pto</code> op。第一动作应是完整阅读错误，而不是用重型运行时工具绕过它。</p>
+      <div class="ux"><b>体验缺口</b> 错误知识跨仓分散，同一个 error class 在不同仓有不同解释入口。</div>
+    </div></div>
+    <div class="theme" style="--tc:var(--mid)"><div class="idx">L2</div><div class="bd">
+      <h4>泳道会让 workload 跑两趟</h4><div class="own">中等成本 · 有语义副作用</div>
+      <p>onboard L2 为同时得到干净 timing 与依赖箭头，会透明执行两趟：子进程抓 <code>deps.json</code>，当前进程抓不带 dep-gen 扰动的 timing。</p>
+      <div class="ux"><b>体验缺口</b> 用户看到 workload 执行了两次，会误判为业务重复执行缺陷。</div>
+    </div></div>
+    <div class="theme" style="--tc:var(--hi)"><div class="idx">L3</div><div class="bd">
+      <h4>args dump level 2 会打满收集器</h4><div class="own">高成本 · 可能直接触发超时</div>
+      <p>level 2 抓每个 task 的全部 tensor payload 与 scalar。文档建议精度定位首选 level 1 + <code>pl.dump_tag</code> 精确标记，把采集范围压到最小。</p>
+      <div class="ux"><b>体验缺口</b> level 的代价差异写在文档里，不在开关旁边。</div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ══════ 05 ══════ -->
+<section id="s5">
+  <div class="sec-head"><div class="sec-num">05</div><h2>工具全景：<span style="white-space:nowrap">5 类开关</span>、<span style="white-space:nowrap">18 条命令</span>、<span style="white-space:nowrap">13 类产物</span>，分属 6 套配置面</h2></div>
+  <p class="sec-sub">这是能力盘点，也是断点盘点。用户要完成一次调查，需要先知道某个参数属于 <code>compile_cfg</code>、<code>RunConfig</code>、<code>runtime_cfg</code>、环境变量还是 pytest flag——同一个概念在不同仓有不同命名和版本边界。</p>
+
+  <div class="tbl" style="margin-bottom:18px">
+    <table>
+      <thead><tr><th>Runtime DFX 开关</th><th>产物</th><th>回答的问题</th><th>使用代价</th></tr></thead>
+      <tbody id="t-dfx"></tbody>
+    </table>
+  </div>
+
+  <div class="tbl">
+    <table>
+      <thead><tr><th>产物</th><th>生产层</th><th>主要用途</th><th>常见误读</th></tr></thead>
+      <tbody id="t-art"></tbody>
+    </table>
+  </div>
+  <p style="font-size:12.5px;color:var(--ink-4);margin-top:12px">口径：产物字典整理自 debug-tuning 子 Wiki《工具、命令与证据产物》；命令与路径仍需在实际环境用 <code>--help</code> 和真实产物确认。</p>
+</section>
+
+<!-- ══════ 06 ══════ -->
+<section id="s6">
+  <div class="sec-head"><div class="sec-num">06</div><h2>被建设最多的是采集器，被谈论最少的是解释器</h2></div>
+  <p class="sec-sub">把每一件调试产物的专有名词拿去匹配 6,681 条标题，得到一张能力「话语量」分布图。它揭示了一个清晰的不对称：<strong>重型运行时采集器（泳道、DFX、依赖图）占据了绝大部分对话，而轻量的精定位工具（IR Trace、Memory Map、args dump）几乎不在对话里出现。</strong></p>
+
+  <figure>
+    <div class="fig-t">调试产物在 Issue / PR 标题中的出现次数</div>
+    <div class="fig-s">匹配产物专有名词（如 <code>swimlane</code>、<code>dep_gen</code>、<code>ir_trace</code>），避免与同名的编译期概念混淆</div>
+    <div class="legend-row"><span><i style="background:var(--s1)"></i>Issue</span><span><i style="background:var(--s2)"></i>PR</span><span style="color:var(--ink-4)">★ 首错定位工具　● 重型运行时采集器</span></div>
+    <div class="chart" id="c-tool"></div>
+    <figcaption>IR Trace 与 passes dump 合计仅 3 次，Memory Map 仅 1 次。这不代表它们没用——恰恰相反，它们是逐 Pass 定位「首个异常点」的核心工具，但它们没有进入团队的共同语言。</figcaption>
+  </figure>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="finding"><div class="i">04</div><div class="b">
+      <h4>采集能力的成熟度远高于解释能力</h4>
+      <p>泳道 108 次、DFX 52 次、依赖图 48 次——这三件事有持续的工程投入、明确的所有者、稳定的迭代节奏。而「拿到泳道之后该看什么」「第一个偏差的 Pass 是哪个」这类判断，全部写在 Markdown 与 Skill 里，没有代码承载，因此也不会出现在 Issue 里。</p>
+      <div class="d"><span>采集器 208 次</span><span>解释器 16 次</span><span>13×</span></div>
+    </div></div>
+    <div class="finding warn"><div class="i">05</div><div class="b">
+      <h4>「工具存在」不等于「工具在被用」</h4>
+      <p>Memory Map 有完整实现和详细文档，能展示地址、词法生命周期、high-water mark、tile/view/alias 合并与冲突——但它在 6,681 条协作记录里只出现了 1 次。同一份源码快照中，PyPTO-Lib 的性能文档还在引用一个<strong>已被删除</strong>的旧内存文本报告文件名。</p>
+      <div class="d"><span>memory_map ×1</span><span>文档漂移</span><span>需 capability detection</span></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ══════ 07 ══════ -->
+<section id="s7">
+  <div class="sec-head"><div class="sec-num">07</div><h2>观测层自己也在坏：三分之一的工具相关工作是在修工具</h2></div>
+  <p class="sec-sub">在 309 条命中可观测工具名的 Issue+PR 中，111 条（35.9%）标题里带有 <code>[Bug]</code> / <code>fix</code> / <code>broken</code> / <code>drop</code> / <code>overflow</code> 等修复语义；其中 24 条是独立的缺陷 Issue，内容是<strong>采集器本身破坏了被采集的程序</strong>，或者采集器丢了数据。这构成调试调优体验中最伤信任的一类问题：用户为了看清楚而打开开关，结果开关改变了他要看的东西。</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <div class="p-k">来自 Issue 标题的原声</div>
+      <div class="voice"><b>pypto</b> · [Bug] dep_gen (DFX) instrumentation breaks full-occupancy <code>pl.system.syncall</code> → AICore timeout</div>
+      <div class="voice" style="margin-top:8px"><b>simpler</b> · [Code Health] DFX buffer sizing audit — dep_gen drops on realistic workloads</div>
+      <div class="voice" style="margin-top:8px"><b>simpler</b> · [Performance] L2 swimlane profiling drops under 30GB/s AICPU producer</div>
+      <div class="voice" style="margin-top:8px"><b>pypto</b> · [Bug] L3 swimlane name_map merges func_id namespaces across L2 programs, mislabeling…</div>
+      <div class="voice" style="margin-top:8px"><b>pypto</b> · [Bug] Swimlane diagram not generated when precision comparison fails in run interface</div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="finding warn"><div class="i">06</div><div class="b">
+        <h4>失败时最需要证据，而失败恰恰会让证据消失</h4>
+        <p>「精度比较失败时泳道图不生成」是这类问题的典型形态：观测产物挂在成功路径上。同样的模式还出现在 scope_stats——有一条独立 Issue 专门要求「在异常路径（hang / op-timeout）上恢复 scope_stats 记录」。</p>
+        <div class="d"><span>24 条工具自伤 Issue</span><span>成功路径耦合</span></div>
+      </div></div>
+      <div class="finding warn"><div class="i">07</div><div class="b">
+        <h4>跨 program 的 ID 命名空间会静默标错</h4>
+        <p><code>func_id</code> 只在单个 L2 program 内唯一。跨 program 直接合并 name map 会把 task <strong>静默</strong>标成错误的 kernel——不是报错，是给出一个看起来完全合理但错误的结论。这是所有观测缺陷里最危险的一种。</p>
+        <div class="d"><span>需结合 dispatch_program.json</span><span>静默错误</span></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<div class="part"><b>C · 数据体征</b><span>Signals from 6,681 Records</span></div>
+
+<!-- ══════ 08 ══════ -->
+<section id="s8">
+  <div class="sec-head"><div class="sec-num">08</div><h2>确定性缺陷被秒杀，体验型缺陷在积压——调试调优正好横跨两边</h2></div>
+  <p class="sec-sub">按标题前缀分组后，差异极其干净：<code>[Pass Bug]</code> 开放率 3.3%、中位闭环 1 天；<code>[Bug]</code> 9.7%、1 天；而 <code>[Performance]</code> 开放率 <strong>40.0%</strong>、中位闭环 6.5 天。前者有明确的判据（跑不跑得过），后者需要「多快才算够快」的判断——而这个判断需要基线、口径和跨层归因，也就是这份报告讨论的全部内容。</p>
+
+  <figure>
+    <div class="fig-t">按 Issue 标题前缀看开放率与闭环速度</div>
+    <div class="fig-s">条长 = 至今仍开放的比例；右侧 = 中位闭环天数（已关闭者）</div>
+    <div class="chart" id="c-open"></div>
+    <figcaption>[Tracking] 6 条全部开放（100%），它们是长期跟踪单而非缺陷单，属于口径外。[Performance] 的 40.0% 是所有实质缺陷类前缀中最高的。</figcaption>
+  </figure>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="finding"><div class="i">08</div><div class="b">
+      <h4>精度问题闭环快，是因为它有 Golden 这个裁判</h4>
+      <p>精度 / 正确性类 Issue 89 条，仅 2 条仍开放（2.2%），中位闭环 3 天。这不是因为精度问题简单，而是因为 <code>golden.run</code> 提供了明确的通过条件。<strong>有裁判的问题会被解决，没有裁判的问题会被讨论。</strong></p>
+      <div class="d"><span>89 条</span><span>2.2% open</span><span>中位 3.0d</span></div>
+    </div></div>
+    <div class="finding warn"><div class="i">09</div><div class="b">
+      <h4>性能问题积压，是因为没有共享的口径</h4>
+      <p>性能 / 调优类 107 条，28 条仍开放（26.2%）。子 Wiki 列了六种彼此不能互换的指标：Serving e2e、host union、device effective、task duration、PMU cycles、simulator cycles。跨层比较任意两个，结论都不成立——但这套口径今天靠人记。</p>
+      <div class="d"><span>107 条</span><span>26.2% open</span><span>6 种不可互换指标</span></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ══════ 09 ══════ -->
+<section id="s9">
+  <div class="sec-head"><div class="sec-num">09</div><h2>一半以上的调试调优问题，从提出到关闭没有一个人回复过</h2></div>
+  <p class="sec-sub">489 条调试调优 Issue 中，260 条（53.2%）零评论，另有 174 条（35.6%）只有 1–2 条评论。只有 8 条 Issue 的评论超过 5 条。这不必然是坏事——很多是自提自修——但它意味着<strong>调查过程本身没有被记录下来</strong>：一个人在本地完成了从症状到根因的全部推理，而这条推理链没有任何载体，下一个遇到同类问题的人要重走一遍。</p>
+
+  <div class="grid g2" style="align-items:start">
+    <figure>
+      <div class="fig-t">调试调优 Issue 的评论数分布</div>
+      <div class="fig-s">n = 489</div>
+      <div class="chart" id="c-cmt"></div>
+      <figcaption>协作密度低意味着调查知识留存于个人。子 Wiki 提出的「最小实验记录模板」正是对这个缺口的手工补偿——但模板需要人主动填写。</figcaption>
+    </figure>
+    <div>
+      <div class="p-k" style="margin-bottom:10px">停滞最久的调试调优 Issue（仍开放）</div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>停滞</th><th>仓库</th><th>标题</th><th>评论</th></tr></thead>
+          <tbody id="t-stale"></tbody>
+        </table>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-4);margin-top:11px">停滞 Top 全部是性能与设计类：<code>--enable-insert-sync</code> 生成质量、Mixed kernel Flash attention 性能、Runtime 性能优化跟踪。它们没有明确的失败判据，因此没有关闭条件。</p>
+    </div>
+  </div>
+</section>
+
+<div class="part"><b>D · 断点与机会</b><span>Breakpoints &amp; Opportunity</span></div>
+
+<!-- ══════ 10 ══════ -->
+<section id="s10">
+  <div class="sec-head"><div class="sec-num">10</div><h2>六大体验断点</h2></div>
+  <p class="sec-sub">每一条都同时有源码证据与协作数据支撑。排序按「阻塞一次完整调查的程度」。</p>
+  <div class="grid g2" id="frictions"></div>
+</section>
+
+<!-- ══════ 11 ══════ -->
+<section id="s11">
+  <div class="sec-head"><div class="sec-num">11</div><h2>认知陷阱清单：把产物读错，比没有产物更危险</h2></div>
+  <p class="sec-sub">这些判断今天全部依赖专家知识，散落在多个仓的 Markdown 与 Skill 中。它们是产品化最高杠杆的一批内容——每一条都可以变成产物旁边的一行原地提示。</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>看到</th><th>容易得出的结论</th><th>实际含义</th><th>正确的下一步</th></tr></thead>
+      <tbody id="t-trap"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════ 12 ══════ -->
+<section id="s12">
+  <div class="sec-head"><div class="sec-num">12</div><h2>能力成熟度：采集层已高，关联层与解释层是空的</h2></div>
+  <p class="sec-sub">按当前源码快照可定位到的实现、文档与 Skill 判断，共 16 项能力。判断口径：<strong>高</strong>＝有实现＋文档＋测试且可独立完成任务；<strong>中高</strong>＝有实现但有明显环境或覆盖限制；<strong>中</strong>＝方法完整但成本高或缺统一入口；<strong>设计态</strong>＝仅有设计文档，不能视为已上线。</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>能力</th><th>当前证据</th><th>成熟度</th><th>主要缺口</th></tr></thead>
+      <tbody id="t-mat"></tbody>
+    </table>
+  </div>
+  <div class="legend"><span><b>读法</b> ●●●● 高 · ●●●○ 中高 · ●●○○ 中 · ●○○○ 设计态 / 本仓不可验证</span></div>
+</section>
+
+<!-- ══════ 13 ══════ -->
+<section id="s13">
+  <div class="sec-head"><div class="sec-num">13</div><h2>产品机会：不是再加一个 Viewer，而是让一次调查成为一等对象</h2></div>
+  <p class="sec-sub">现有系统能生成大量产物，但「首个异常点、瓶颈、结论强度、待验证假设」没有统一结构，因此难以交接、比较和沉淀。方向应定义为<strong>「调查工作台 / Evidence-driven Debug &amp; Tune」</strong>，而不是工具按钮集合。</p>
+
+  <div class="fig-t" style="margin:6px 0 4px">最小产品闭环</div>
+  <div class="fig-s" style="margin-bottom:14px">每一步都对应今天已经存在、但需要用户手工串起来的能力</div>
+  <div class="flow" id="flow"></div>
+
+  <div class="grid g2" style="margin-top:26px">
+    <div>
+      <div class="p-k" style="margin-bottom:10px">统一对象模型</div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>对象</th><th>必要字段</th></tr></thead>
+          <tbody id="t-obj"></tbody>
+        </table>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-4);margin-top:11px">今天缺失的关联键：run/session id、request id、model phase、rank/device、orchestration/program、func/task/kernel id、build SHA 与 output directory。Serving profiler 已能统一多进程 Trace，但它与 PyPTO 的 compile / Golden / DFX 还不是同一个调试 session。</p>
+    </div>
+    <div>
+      <div class="p-k" style="margin-bottom:10px">优先级</div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>P</th><th>能力</th><th>为什么是这个顺序</th></tr></thead>
+          <tbody id="t-pri"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g3" style="margin-top:22px" id="opps"></div>
+</section>
+
+<!-- ══════ 14 ══════ -->
+<section id="s14">
+  <div class="sec-head"><div class="sec-num">14</div><h2>体验原则，与明确不该做的六件事</h2></div>
+  <div class="grid g2">
+    <div>
+      <div class="p-k" style="margin-bottom:10px">六条体验原则</div>
+      <div class="grid" id="principles"></div>
+    </div>
+    <div>
+      <div class="p-k" style="margin-bottom:10px">不建议的产品方向</div>
+      <div class="note" style="background:#fdf6f6;border-color:#f2dcdc">
+        <h4 style="color:#8a2f2f">这些方向看起来合理，但会让体验更差</h4>
+        <ul style="color:#6d3a3a">
+          <li><b>「开启全部 DFX」的万能按钮</b>——全量采集会改变时序、产生巨量数据，甚至直接触发超时。</li>
+          <li><b>只做一个 Trace Viewer</b>——核心痛点是跨产物关联与下一步判断，不是渲染。</li>
+          <li><b>用单个红/绿状态替代误差分布</b>——<code>error_distribution()</code> 是测量器，默认始终通过；它不能当门禁。</li>
+          <li><b>把模拟器、文档或设计提案的结果标成已验证实机能力</b>——结论必须带证据强度。</li>
+          <li><b>硬编码已漂移的 flag 与产物路径</b>——应先做 runtime capability detection。</li>
+          <li><b>没有 Golden 回归就推荐性能改动合入</b>——改了 op order / dtype / tiling 必须重跑正确性门禁。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════ 15 ══════ -->
+<section id="s15">
+  <div class="sec-head"><div class="sec-num">15</div><h2>本报告的边界，与下一步该做的一次实跑审计</h2></div>
+  <div class="trust">
+    <div>
+      <h4>源码静态分析</h4><div class="lv">Evidence · Code</div>
+      <p>能力盘点、开关语义、产物字典、误读边界，均来自当前快照可定位的实现、文档与 Skill。</p>
+      <ul><li>不含本机 NPU / 模拟器实跑</li><li>命令与路径需按本机版本用 <code>--help</code> 复核</li></ul>
+    </div>
+    <div>
+      <h4>协作数据全量</h4><div class="lv">Evidence · Data</div>
+      <p>6,681 条 Issue+PR 的本地全量快照，非抽样。分类<strong>只匹配标题</strong>——匹配正文会因模板、日志粘贴而严重失真。</p>
+      <ul><li>一条记录可命中多个体征</li><li>2026-08 仅 11 天，图表已标注</li></ul>
+    </div>
+    <div>
+      <h4>推断部分</h4><div class="lv">Inference</div>
+      <p>「话语量 ≈ 使用度」「零评论 ≈ 调查未留存」是解释性推断，不是测量结果。产品优先级同样是判断。</p>
+      <ul><li>需要真实用户旅程证据来验证</li><li>见右侧建议的实跑审计</li></ul>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:20px">
+    <h4>建议：用一个真实算子完成一轮实跑审计，把「产品机会」从源码推断升级为用户旅程证据</h4>
+    <ul>
+      <li>人为制造或选择一个 Golden mismatch；</li>
+      <li>保存输入并逐 Pass 对拍，记录到「首个偏差 Pass」为止的全部人工操作；</li>
+      <li>用 partial args dump 找首个异常中间量，记录标记—复跑—比对的往返次数；</li>
+      <li>修复后跑 Golden，再开 benchmark 与 L2 swimlane；</li>
+      <li>全程记录：人工操作步数、等待时长、认知断点（「我现在该看哪个文件」）、以及每一处可自动化的位置；</li>
+      <li>产出物应是一条真实的时间线，而不是一份能力清单——它会直接给出 P0 的排序。</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    hw-native-sys · 调试调优开发者体验报告 · 源码快照 2026-08-11<br>
+    素材：<code>hw-native-sys-wiki/debug-tuning/</code> 11 篇子 Wiki（跨 8 仓源码提取）＋ <code>_data/repositories/*/issues-and-pulls.json</code> 全量 6,681 条 Issue/PR。<br>
+    统计口径：标题匹配、可多重命中；2026-08 为不完整月份（11 天）。所有图表数据均可由本地快照复跑复现。
+  </div>
+</footer>
+
+</div>
+
+<script>
+/* ══════════ 数据：全部来自 debug-tuning 子 Wiki 与 6,681 条全量快照 ══════════ */
+const MONTHS = ["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08"];
+/* 当月 Issue 中命中调试调优体征的比例 / 当月 PR 中建设可观测能力的比例 */
+const D_SHARE = {
+  dbg:  [20.0,13.2,22.1,34.8,40.4,51.8,36.2,28.0],
+  tool: [ 2.7, 5.3, 6.3, 7.6,11.8,11.1,11.2, 5.5]
+};
+/* 类别, Issue 数, 开放数, 中位闭环天, 零评论数, 相关 PR 数 */
+const D_CAT = [
+  ["运行时错误 / 挂死",161,12,2.0, 69,161],
+  ["性能 / 调优",     107,28,5.0, 56,482],
+  ["调试工具 / 可观测", 97,14,3.0, 56,307],
+  ["精度 / 正确性",     89, 2,3.0, 56,223],
+  ["Serving / 端到端",  71,19,2.5, 44,226],
+  ["分布式 / 通信",     56,11,6.0, 27,174]
+];
+/* 仓库, 调试调优 Issue 数, 开放数, 中位闭环天 */
+const D_REPO = [
+  ["pypto",162,22,1.0],["simpler",159,15,3.0],["PTOAS",73,9,3.0],
+  ["pypto-lib",50,12,4.5],["pto-isa",28,0,3.5],["pypto-serving",17,13,4.0]
+];
+/* 产物, issue 次数, pr 次数 */
+const D_TOOL = [
+  ["L2 泳道 swimlane",27,81],["Golden 校验",9,59],["Benchmark 基线",7,52],
+  ["DFX 开关体系",12,40],["依赖图 dep_gen / deps_viewer",11,37],
+  ["scope stats",5,10],["args dump / dump_tag",2,10],["PMU 计数器",4,7],
+  ["msprof 单核模拟",0,7],["Chrome / Perfetto trace",1,4],
+  ["IR Trace / passes dump",1,2],["Memory Map",0,1]
+];
+/* 前缀, 总数, 开放数, 开放率, 中位闭环天 */
+const D_PREFIX = [
+  ["[Performance]",30,12,40.0,6.5],["[RFC]",29,8,27.6,3.0],["[Feature]",337,69,20.5,5.0],
+  ["[Docs]",25,3,12.0,1.5],["(无前缀)",236,28,11.9,2.0],["[Bug]",453,44,9.7,1.0],
+  ["[Code Health]",111,8,7.2,1.0],["[Pass Bug]",90,3,3.3,1.0]
+];
+const D_CMT = [["0 条",260],["1–2 条",174],["3–5 条",47],["6–10 条",5],["＞10 条",3]];
+const D_STALE = [
+  [154,"PTOAS","#226","[Performance] `--enable-insert-sync` 在动态 GEMM 上生成质量差",2],
+  [153,"PTOAS","#233","[Performance] `--enable-insert-sync` 在动态 vector kernel 上同样退化",0],
+  [118,"simpler","#545","[Performance] Runtime 性能优化跟踪",3],
+  [116,"PTOAS","#499","[Enhancement] Mixed kernel Flash attention 性能差",9],
+  [105,"pypto","#1189","[Feature] 编排层集合通信算子",5],
+  [96,"pypto","#1270","[Feature] tile.batch_matmul 降为 runtime for-loop",0],
+  [83,"pypto-serving","#7","pypto-serving 与 vLLM 功能支持对比",0]
+];
+
+/* ══════════ 绘图工具 ══════════ */
+const NS="http://www.w3.org/2000/svg";
+const el=(t,a={})=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
+/* 各图 viewBox 宽度不同但都按容器 100% 渲染，字号需按缩放比反向补偿，
+   保证「写 11 就是渲染 11px」，全局字号才一致。SC 由 mk() 按实际渲染宽度算出。 */
+let SC=1;
+const txt=(x,y,s,a={})=>{
+  const at=Object.assign({x,y,"font-size":12,fill:"#6b6b7b",
+    "font-family":"ui-monospace,SF Mono,monospace"},a);
+  at["font-size"]=+( at["font-size"]*SC ).toFixed(2);
+  const n=el("text",at); n.textContent=s; return n;};
+const tip=document.getElementById("tip");
+function hov(node,html){
+  node.style.cursor="default";
+  node.addEventListener("mousemove",e=>{tip.innerHTML=html;tip.style.opacity=1;
+    let x=e.clientX+14,y=e.clientY+14;
+    if(x+280>innerWidth)x=e.clientX-14-Math.min(280,tip.offsetWidth);
+    tip.style.left=x+"px";tip.style.top=y+"px";});
+  node.addEventListener("mouseleave",()=>tip.style.opacity=0);
+}
+/* 取容器实际渲染宽度作为 viewBox 宽度 → 1 单位 = 1 CSS 像素，字号/条高/间距全图一致 */
+const vw=(id,fb)=>Math.round(document.getElementById(id).getBoundingClientRect().width)||fb;
+function mk(id,w,h){
+  const host=document.getElementById(id);
+  const s=el("svg",{viewBox:`0 0 ${w} ${h}`,role:"img"});
+  host.appendChild(s);
+  SC=w/(host.clientWidth||w);      // >1 = 图被压缩显示，字号需放大；<1 反之
+  return s;
+}
+
+/* ── 图1 占比走势 ── */
+(function(){
+  const W=vw("c-share",680),H=248,L=44,R=W-14,T=18,B=H-32, s=mk("c-share",W,H);
+  const max=55, x=i=>L+i*((R-L)/(MONTHS.length-1)), y=v=>B-(v/max)*(B-T);
+  [0,10,20,30,40,50].forEach(v=>{
+    s.appendChild(el("line",{x1:L,y1:y(v),x2:R,y2:y(v),stroke:"var(--grid)"}));
+    s.appendChild(txt(L-8,y(v)+4,v+"%",{"text-anchor":"end","font-size":10.5}));
+  });
+  MONTHS.forEach((m,i)=>s.appendChild(txt(x(i),B+18,m.slice(5),{"text-anchor":"middle","font-size":10.5})));
+  s.appendChild(el("rect",{x:x(6),y:T,width:x(7)-x(6),height:B-T,fill:"#f3f3f9",opacity:.7}));
+  s.appendChild(txt(x(7),T+12,"不完整月",{"text-anchor":"end","font-size":10.5,fill:"#9a9aab"}));
+  [["调试调优 Issue 占比","dbg","var(--s2)"],["可观测建设 PR 占比","tool","var(--s1)"]].forEach(([lab,k,col])=>{
+    const v=D_SHARE[k];
+    s.appendChild(el("path",{d:v.slice(0,7).map((n,i)=>`${i?"L":"M"}${x(i)},${y(n)}`).join(" "),
+      fill:"none",stroke:col,"stroke-width":2,"stroke-linecap":"round","stroke-linejoin":"round"}));
+    s.appendChild(el("path",{d:`M${x(6)},${y(v[6])} L${x(7)},${y(v[7])}`,fill:"none",stroke:col,
+      "stroke-width":2,"stroke-dasharray":"4 4",opacity:.55}));
+    v.forEach((n,i)=>{
+      const c=el("circle",{cx:x(i),cy:y(n),r:4.5,fill:"#fff",stroke:col,"stroke-width":2,opacity:i===7?.5:1});
+      hov(c,`<b>${lab}</b> ${MONTHS[i]}<br>${n}%${i===7?"<br>⚠ 仅 11 天":""}`);
+      s.appendChild(c);
+    });
+  });
+  s.appendChild(txt(x(5),y(51.8)-12,"51.8%",{"text-anchor":"middle","font-size":12,fill:"var(--s2)","font-weight":700}));
+  s.appendChild(txt(x(1),y(13.2)-12,"13.2%",{"text-anchor":"middle","font-size":10.5,fill:"var(--s2)"}));
+})();
+
+/* ── 图2 六类体征 ── */
+(function(){
+  const W=vw("c-cat",560),H=D_CAT.length*34+22,L=128,R=W-72, s=mk("c-cat",W,H);
+  const max=Math.max(...D_CAT.map(d=>d[1]));
+  D_CAT.forEach((d,i)=>{
+    const [name,n,open,med,zero]=d, y=14+i*34, w=Math.max(3,(n/max)*(R-L)), ow=(open/n)*w, rate=100*open/n;
+    s.appendChild(txt(L-10,y+12,name,{"text-anchor":"end","font-size":12,fill:"#3d3d4a"}));
+    const bg=el("rect",{x:L,y:y,width:w,height:16,rx:4,fill:"var(--s-solo)",opacity:.26});
+    const fg=el("rect",{x:L,y:y,width:Math.max(2,ow),height:16,rx:4,fill:rate>24?"var(--s2)":"var(--s1)",opacity:.92});
+    hov(bg,`<b>${name}</b><br>${n} 条 Issue · 开放 ${open} (${rate.toFixed(1)}%)<br>中位闭环 ${med} 天 · 零评论 ${zero} 条`);
+    hov(fg,`<b>${name}</b><br>仍开放 ${open} / ${n} = ${rate.toFixed(1)}%`);
+    s.appendChild(bg); s.appendChild(fg);
+    s.appendChild(txt(L+w+9,y+12,`${n} 条 · ${rate.toFixed(1)}%`,{"font-size":10.5,fill:"#3d3d4a","font-weight":600}));
+  });
+  s.appendChild(el("line",{x1:L,y1:8,x2:L,y2:H-10,stroke:"var(--line-2)"}));
+  s.appendChild(txt(L,H-1,"浅色 = 总量，实色 = 仍开放",{"font-size":10.5,fill:"#9a9aab"}));
+})();
+
+/* ── 图3 仓库分布 ── */
+(function(){
+  const W=vw("c-repo",680),H=D_REPO.length*30+26,L=118,R=W-158, s=mk("c-repo",W,H);
+  const max=Math.max(...D_REPO.map(d=>d[1])), mmax=5;
+  D_REPO.forEach((d,i)=>{
+    const [name,n,open,med]=d, y=14+i*30, w=Math.max(3,(n/max)*(R-L)), ow=(open/n)*w;
+    s.appendChild(txt(L-10,y+12,name,{"text-anchor":"end","font-size":12,fill:"#3d3d4a"}));
+    const bg=el("rect",{x:L,y:y,width:w,height:15,rx:4,fill:"var(--s-solo)",opacity:.28});
+    const fg=el("rect",{x:L,y:y,width:Math.max(2,ow),height:15,rx:4,fill:"var(--s-solo)",opacity:.9});
+    hov(bg,`<b>${name}</b><br>${n} 条调试调优 Issue<br>仍开放 ${open} (${(100*open/n).toFixed(1)}%)<br>中位闭环 ${med} 天`);
+    s.appendChild(bg); s.appendChild(fg);
+    s.appendChild(txt(L+w+8,y+12,String(n),{"font-size":12,fill:"#3d3d4a","font-weight":600}));
+    // 右侧闭环速度
+    const bx=R+52, bw=Math.max(3,(med/mmax)*72);
+    const r2=el("rect",{x:bx,y:y+3,width:bw,height:9,rx:3,fill:med>=4?"var(--mid)":"var(--lo)",opacity:.8});
+    hov(r2,`<b>${name}</b><br>中位闭环 ${med} 天`);
+    s.appendChild(r2);
+    s.appendChild(txt(bx+bw+7,y+12,med+"d",{"font-size":10.5,fill:"#6b6b7b"}));
+  });
+  s.appendChild(el("line",{x1:L,y1:8,x2:L,y2:H-12,stroke:"var(--line-2)"}));
+  s.appendChild(txt(L,H-2,"实色 = 仍开放",{"font-size":10.5,fill:"#9a9aab"}));
+  s.appendChild(txt(R+52,H-2,"中位闭环天数",{"font-size":10.5,fill:"#9a9aab"}));
+})();
+
+/* ── 图4 证据漏斗 ── */
+(function(){
+  const LV=[
+    ["L0","原始报错 · 校验结果 · 已有 compile report",8,"快速分层，排除显式约束错误","var(--lo)"],
+    ["L1","固定输入复跑 · Pass dump · debug runner",24,"建立确定性，区分 compile / runtime","var(--s3)"],
+    ["L2","L2 泳道 · deps · device log · scope stats",48,"定位调度、依赖、容量与跨核问题","var(--s1)"],
+    ["L3","PMU · args dump · In-Core simulator",76,"深入单任务、数值中间量与流水线","var(--mid)"],
+    ["L4","CCE 插桩 · 板端 msprof · 分布式全量实验",100,"验证真实硬件与真实负载假设","var(--hi)"]
+  ];
+  const W=vw("c-funnel",760),H=LV.length*46+30,L=76,
+        MAXW=Math.max(220,Math.min(580,W-L-380)), s=mk("c-funnel",W,H);
+  LV.forEach((d,i)=>{
+    const [lv,what,cost,ans,col]=d, y=16+i*46, w=Math.max(10,(cost/100)*MAXW);
+    s.appendChild(txt(L-12,y+20,lv,{"text-anchor":"end",fill:col,"font-size":13,"font-weight":700}));
+    const r=el("rect",{x:L,y:y,width:w,height:30,rx:6,fill:col,opacity:.86});
+    hov(r,`<b>${lv}</b><br>${what}<br>相对成本 / 扰动 ${cost}%`);
+    s.appendChild(r);
+    s.appendChild(txt(L+w+12,y+13,what,{"font-size":12,fill:"#3d3d4a","font-family":"inherit"}));
+    s.appendChild(txt(L+w+12,y+27,ans,{"font-size":10.5,fill:"#9a9aab","font-family":"inherit"}));
+    if(i<LV.length-1) s.appendChild(el("line",{x1:L+5,y1:y+30,x2:L+5,y2:y+46,stroke:"var(--line-2)","stroke-dasharray":"2 3"}));
+  });
+  s.appendChild(txt(L,H-4,"默认应由上向下；只有当上一层证据不足以定位时，才升级采集等级",{"font-size":10.5,fill:"#9a9aab","font-family":"inherit"}));
+})();
+
+/* ── 图5 工具话语量 ── */
+(function(){
+  const W=vw("c-tool",680),H=D_TOOL.length*26+40,L=190,R=W-72, s=mk("c-tool",W,H);
+  const max=Math.max(...D_TOOL.map(d=>d[1]+d[2]));
+  /* ★ = 用于定位「首个异常点」的精定位工具；● = 重型运行时采集器 */
+  const FINE=["args dump / dump_tag","IR Trace / passes dump","Memory Map"];
+  const COARSE=["L2 泳道 swimlane","DFX 开关体系","依赖图 dep_gen / deps_viewer"];
+  D_TOOL.forEach((d,i)=>{
+    const [name,ni,np]=d, y=14+i*26, tot=ni+np;
+    const wi=(ni/max)*(R-L), wp=(np/max)*(R-L);
+    const mark=FINE.includes(name)?"★ ":COARSE.includes(name)?"● ":"";
+    s.appendChild(txt(L-10,y+11,mark+name,{"text-anchor":"end","font-size":10.5,
+      fill:FINE.includes(name)?"var(--hi)":"#3d3d4a","font-family":"inherit"}));
+    const a=el("rect",{x:L,y:y,width:Math.max(wi?2:0,wi),height:14,rx:3,fill:"var(--s1)",opacity:.9});
+    const b=el("rect",{x:L+wi,y:y,width:Math.max(wp?2:0,wp),height:14,rx:3,fill:"var(--s2)",opacity:.85});
+    hov(a,`<b>${name}</b><br>Issue ${ni} 次`); hov(b,`<b>${name}</b><br>PR ${np} 次`);
+    s.appendChild(a); s.appendChild(b);
+    s.appendChild(txt(L+wi+wp+8,y+11,String(tot),{"font-size":12,fill:tot<20?"#c0392b":"#3d3d4a","font-weight":600}));
+  });
+  s.appendChild(el("line",{x1:L,y1:8,x2:L,y2:H-26,stroke:"var(--line-2)"}));
+  s.appendChild(txt(L-10,H-8,"● 重型运行时采集器 3 件合计 208 次",{"text-anchor":"end","font-size":10.5,
+    fill:"var(--ink-3)","font-family":"inherit"}));
+  s.appendChild(txt(L+8,H-8,"★ 首错定位工具 3 件合计 16 次　—　13 倍差距",{"font-size":10.5,
+    fill:"var(--hi)","font-family":"inherit","font-weight":600}));
+})();
+
+/* ── 图6 前缀开放率 ── */
+(function(){
+  const W=vw("c-open",680),H=D_PREFIX.length*30+26,L=136,R=W-166, s=mk("c-open",W,H);
+  const max=42, mmax=7;
+  D_PREFIX.forEach((d,i)=>{
+    const [name,n,open,rate,med]=d, y=14+i*30, w=Math.max(3,(rate/max)*(R-L));
+    s.appendChild(txt(L-10,y+12,name,{"text-anchor":"end","font-size":12,fill:"#3d3d4a"}));
+    const col=rate>=25?"var(--s2)":rate>=12?"var(--s-solo)":"var(--s1)";
+    const r=el("rect",{x:L,y:y,width:w,height:15,rx:4,fill:col,opacity:.88});
+    hov(r,`<b>${name}</b><br>${n} 条 · 仍开放 ${open} (${rate}%)<br>中位闭环 ${med} 天`);
+    s.appendChild(r);
+    s.appendChild(txt(L+w+8,y+12,rate.toFixed(1)+"%",{"font-size":12,fill:"#3d3d4a","font-weight":600}));
+    const bx=R+56, bw=Math.max(3,(med/mmax)*76);
+    const r2=el("rect",{x:bx,y:y+3,width:bw,height:9,rx:3,fill:med>=5?"var(--mid)":"var(--lo)",opacity:.75});
+    hov(r2,`<b>${name}</b><br>中位闭环 ${med} 天 · n=${n}`);
+    s.appendChild(r2);
+    s.appendChild(txt(bx+bw+7,y+12,med+"d",{"font-size":10.5,fill:"#6b6b7b"}));
+  });
+  s.appendChild(el("line",{x1:L,y1:8,x2:L,y2:H-12,stroke:"var(--line-2)"}));
+  s.appendChild(txt(L,H-2,"开放率",{"font-size":10.5,fill:"#9a9aab"}));
+  s.appendChild(txt(R+56,H-2,"中位闭环天数",{"font-size":10.5,fill:"#9a9aab"}));
+})();
+
+/* ── 图7 评论分布 ── */
+(function(){
+  const W=vw("c-cmt",520),H=132,L=10,R=W-10, s=mk("c-cmt",W,H);
+  const tot=D_CMT.reduce((a,b)=>a+b[1],0);
+  let x=L;
+  D_CMT.forEach((d,i)=>{
+    const [lab,n]=d, w=(n/tot)*(R-L), pct=100*n/tot;
+    const r=el("rect",{x:x,y:26,width:Math.max(2,w-2),height:34,rx:5,fill:"var(--s-solo)",opacity:[.95,.66,.42,.26,.18][i]});
+    hov(r,`<b>${lab}评论</b><br>${n} 条 · ${pct.toFixed(1)}%`);
+    s.appendChild(r);
+    if(pct>7){
+      s.appendChild(txt(x+w/2-1,48,pct.toFixed(1)+"%",{"text-anchor":"middle","font-size":12,
+        fill:i<2?"#fff":"#3d3d4a","font-weight":700}));
+      s.appendChild(txt(x+w/2-1,76,lab,{"text-anchor":"middle","font-size":10.5,fill:"#6b6b7b","font-family":"inherit"}));
+    }
+    x+=w;
+  });
+  s.appendChild(txt(R,104,"88.8% 的调试调优问题，讨论不超过两轮",{"text-anchor":"end","font-size":12,
+    fill:"var(--ink-2)","font-family":"inherit","font-weight":600}));
+  s.appendChild(txt(R,122,"调查推理没有留存下来的载体",{"text-anchor":"end","font-size":10.5,fill:"#9a9aab","font-family":"inherit"}));
+})();
+
+/* ══════════ DOM 注入 ══════════ */
+
+/* 分层 */
+const STACK=[
+  ["框架层","pypto-lib","模型与 Golden 用例","用例能否稳定复现；数值是否正确；模型 Kernel 哪一阶段先偏","Golden snapshot · 校验分布 · benchmark",["CODE","DOC"],50,"var(--c-lib)"],
+  ["前端与 IR","pypto","Python DSL 与多级 IR","前端语义、Pass、内存分配、生成代码、Runtime 参数是否正确","verifier error · passes_dump · IR Trace · Memory Map",["CODE","DOC"],162,"var(--c-fw)"],
+  ["Lowering","PTOAS","PTO Dialect 与模板展开","TileOp 候选、模板展开、VPTO、Emitter 与布局是否正确","after-pass tree · .pto · golden.bin · 模拟器日志",["CODE","DOC","SKILL"],73,"var(--c-compile)"],
+  ["指令层","pto-isa","Tile 指令与通信原语","指令约束、Tile/对齐、内存与通信同步是否正确","static/runtime assert · CPU/NPU ST · msprof · sanitizer",["CODE","DOC","SKILL"],28,"var(--c-isa)"],
+  ["运行时","simpler","任务调度与设备执行","任务何时运行、依赖是否缺失、设备为何超时、资源是否耗尽","host/device log · 泳道 · deps · PMU · args dump",["CODE","DOC"],159,"var(--c-rt)"],
+  ["服务层","pypto-serving","Scheduler 与服务链路","请求、调度、执行器、Worker、Kernel 的端到端耗时","多进程 Chrome Trace fragments · merged trace.json",["CODE","DOC"],17,"var(--c-serv)"],
+  ["外围","pypto-skills / tools","Agent 手册与可视化入口","怎样安全、可复现地调用 IR Trace 与 In-Core profiling","provenance · manifest · Toolkit 文档",["SKILL","DOC"],0,"var(--c-sup)"]
+];
+(function(){
+  const box=document.getElementById("stack");
+  STACK.forEach(([role,name,sub,q,ev,forms,n,col])=>{
+    const d=document.createElement("div");
+    d.className="layer"; d.style.setProperty("--lc",col);
+    d.innerHTML=`<div class="ly-role">${role}</div>
+      <div class="ly-name">${name}<small>${sub}</small></div>
+      <div class="ly-what">${q}</div>
+      <div class="ly-who">${ev}</div>
+      <div class="ly-m" title="${forms.join(" / ")}">${
+        ["CODE","DOC","SKILL","DESIGN"].map(f=>`<span class="dot${forms.includes(f)?" f":""}"></span>`).join("")
+      }<span style="font-family:var(--mono);font-size:10.5px;color:var(--ink-4);margin-left:6px">${n||"—"}</span></div>`;
+    box.appendChild(d);
+  });
+})();
+
+/* 旅程 */
+const JOURNEY=[
+  ["01","定义成功标准","写清目标 case、平台/SoC、device/rank、正确性阈值、性能指标与轮次","缺一项，调优后的「更快」就无法比较","lo"],
+  ["02","保存失败现场","记录 SHA / 版本 / 环境变量，对数值问题启用 save_data","save_data 默认关闭，现场常常已经丢失","hi"],
+  ["03","最小化并固定复现","golden_data 复用完全相同的输入与参考输出；大模型降到单层","多卡问题需按 1rank→2rank→目标规模逐级爬","mid"],
+  ["04","判定责任层","按症状对照表归属到前端 / Pass / PTOAS / runtime / 依赖","这张表只存在于 Markdown，没有产品入口","hi"],
+  ["05","选最轻的充分证据","精度用固定输入+partial dump，race 用 deps，性能用 benchmark→L2","五套配置面、五类开关，选错就要重跑一次","hi"],
+  ["06","找首个异常点","逐 Pass 找首偏差、按依赖序比中间量、泳道上找第一个不该有的 gap","下游误差与等待极易被误当根因","mid"],
+  ["07","单变量修改与双回归","只改一个轴，正确性门禁与性能同口径各跑一遍并归档","归档模板要手工填写，通常不会被填","mid"]
+];
+(function(){
+  const j=document.getElementById("journey"), r=document.getElementById("jrisk");
+  j.style.gridTemplateColumns="repeat(7,1fr)"; r.style.gridTemplateColumns="repeat(7,1fr)";
+  JOURNEY.forEach(([n,t,p,risk,lv])=>{
+    const d=document.createElement("div"); d.className="jstep";
+    d.innerHTML=`<div class="n">STEP ${n}</div><h4>${t}</h4><p>${p}</p>`;
+    j.appendChild(d);
+    const e=document.createElement("div"); e.className="jr "+lv; e.textContent=risk; r.appendChild(e);
+  });
+})();
+/* 摩擦曲线 */
+(function(){
+  const W=vw("c-curve",700),H=118, s=mk("c-curve",W,H);
+  const v=[22,78,52,88,82,55,46];           // 相对摩擦强度
+  /* 与上方 7 张 STEP 卡片列心对齐（.journey gap:8px） */
+  const GAP=8, colW=(W-GAP*(v.length-1))/v.length;
+  const x=i=>colW/2+i*(colW+GAP), y=t=>H-16-(t/100)*(H-44);
+  s.appendChild(el("path",{d:v.map((t,i)=>`${i?"L":"M"}${x(i)},${y(t)}`).join(" "),
+    fill:"none",stroke:"var(--hi)","stroke-width":2.2,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.85}));
+  s.appendChild(el("path",{d:v.map((t,i)=>`${i?"L":"M"}${x(i)},${y(t)}`).join(" ")+`L${x(v.length-1)},${H-16}L${x(0)},${H-16}Z`,
+    fill:"var(--hi)",opacity:.06}));
+  v.forEach((t,i)=>{
+    const c=el("circle",{cx:x(i),cy:y(t),r:5,fill:"#fff",stroke:"var(--hi)","stroke-width":2.2,opacity:t>75?1:.6});
+    hov(c,`<b>STEP 0${i+1}</b> ${JOURNEY[i][1]}<br>相对摩擦 ${t}/100`);
+    s.appendChild(c);
+  });
+  s.appendChild(txt(28,14,"摩擦强度",{"font-size":10.5,fill:"#9a9aab","font-family":"inherit"}));
+  s.appendChild(txt(x(3),y(88)-12,"最高：判定责任层",{"text-anchor":"middle","font-size":10.5,fill:"var(--hi)","font-family":"inherit","font-weight":600}));
+})();
+
+/* DFX 开关表 */
+const DFX=[
+  ["<code>enable_l2_swimlane</code>","<code>l2_swimlane_records.json</code><br>onboard merged trace","task 在哪一个 core、何时运行、哪里有 gap","<b>会实际执行 workload 两趟</b>（抓图趟 + 计时趟）"],
+  ["<code>enable_dump_args</code>","<code>args_dump/{args_dump.json, args.bin}</code>","task 实际收到什么参数、中间量长什么样","level 1 精确标记为宜；<b>level 2 全量 payload 可能打满收集器并超时</b>"],
+  ["<code>enable_pmu</code>","<code>pmu.csv</code>","单 Kernel 的硬件计数器表现","不是端到端 KPI；需与 L2 结论区分层级"],
+  ["<code>enable_dep_gen</code>","<code>deps.json</code>","任务依赖是否完整、关键路径是什么","已知在高吞吐 producer 下会丢边；大图需用 sfdp 离线渲染"],
+  ["<code>enable_scope_stats</code>","<code>scope_stats/scope_stats.jsonl</code>","heap / task_window / tensormap 等资源峰值","异常路径（hang / op-timeout）上的记录恢复仍是待办"]
+];
+(function(){
+  const tb=document.getElementById("t-dfx");
+  DFX.forEach(([a,b,c,d])=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${a}</td><td style="font-size:12.2px">${b}</td><td>${c}</td>
+      <td style="font-size:12.3px;color:var(--ink-3)">${d}</td>`;
+    tb.appendChild(tr);
+  });
+  const note=document.createElement("tr");
+  note.innerHTML=`<td colspan="4" style="background:var(--well);font-size:12.3px;color:var(--ink-3)">
+    任一开关启用后需要有效 <code>output_prefix</code>；PyPTO 统一写入 <code>&lt;work_dir&gt;/dfx_outputs/</code>。
+    这五个开关分属 <code>RunConfig</code> 与 <code>runtime_cfg</code> 两套配置面，与 <code>compile_cfg</code>、环境变量、pytest flag 并存。</td>`;
+  tb.appendChild(note);
+})();
+
+/* 产物字典 */
+const ART=[
+  ["<code>pipeline_profile.*</code>","compile","编译各阶段墙钟耗时","不含设备执行时间；不能用 Runtime 泳道解释编译慢"],
+  ["<code>passes_dump/</code>","compile","Pass 变化与逐 Pass 对拍","<b>文本变化不等于语义变化</b>，no-op 也不证明等价"],
+  ["<code>ir_trace.html</code>","offline","浏览 Pass diff、找 last clean / first bad","这是 IR 打印的文本 diff，不是行为测试"],
+  ["<code>memory_map.html</code>","offline","地址、生命周期、high-water mark、alias 冲突","生命周期是<b>词法近似</b>而非完整 liveness；容量读的是当前代码树"],
+  ["<code>data/in, data/out</code>","Golden","确定性重放的唯一起点","<b>只有 save_data=True 才有</b>，默认关闭"],
+  ["<code>args_dump</code>","Runtime","task 实参与中间量","全量 dump 会扰动甚至超时；tag 按 IR Var 传播，cast/reshape 后需重标"],
+  ["<code>deps.json</code>","Runtime","任务图与关键路径","大图同步渲染很慢；缺边表现为「固定输入下结果随位置变化」"],
+  ["<code>l2_swimlane_records</code>","Runtime","core / task timing","simulator 只保留 raw records，缺 merged metadata"],
+  ["<code>merged_swimlane</code>","offline","timing + dependency arrows","<b>onboard 采集实际跑两趟</b>，不要误判为业务重复执行"],
+  ["<code>pmu.csv</code>","Runtime","硬件计数器","不是端到端 KPI；目标不是所有 pipe 都 100%"],
+  ["<code>scope_stats</code>","Runtime","资源峰值","需离线渲染，不由 runner 自动执行"],
+  ["simulator trace","msprof","单核 pipe / instruction","<b>不代表真实多核 / 多卡</b>；控制输入可能被合成值替代"],
+  ["Serving <code>trace.json</code>","Serving","多进程 e2e / kernel","需确认 fragments 完整与采集 level；profiling 开关 ≠ CLI 的 timing summary 开关"]
+];
+(function(){
+  const tb=document.getElementById("t-art");
+  ART.forEach(([a,b,c,d])=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${a}</td><td style="font-size:12.2px;color:var(--ink-4)">${b}</td>
+      <td style="font-size:12.5px">${c}</td><td style="font-size:12.3px;color:var(--ink-3)">${d}</td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+/* 停滞表 */
+(function(){
+  const tb=document.getElementById("t-stale");
+  D_STALE.forEach(([d,repo,num,t,c])=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td class="num" style="color:${d>110?"var(--hi)":"var(--ink-2)"};font-weight:600">${d} 天</td>
+      <td style="font-family:var(--mono);font-size:11.5px">${repo} <span style="color:var(--ink-4)">${num}</span></td>
+      <td style="font-size:12.4px">${t}</td><td class="num">${c}</td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+/* 六大断点 */
+const FR=[
+  ["hi","F1","入口碎片化：同一个概念有五套配置面",
+   "要开一个开关，用户先得知道它属于 <code>compile_cfg</code>、<code>RunConfig</code>、<code>runtime_cfg</code>、环境变量还是 pytest flag。<code>skip_ptoas</code> 只对 <code>golden.run</code> 可用，<code>run_jit</code> 不接受；<code>PYPTO_BENCH</code> 只认环境变量。",
+   [["证据","子 Wiki 明确列为断点 3.1；同一概念在多仓有不同命名与版本边界"],
+    ["数据","调试工具 / 可观测类 Issue 97 条，14 条仍开放"],
+    ["后果","选错一次开关＝重跑一次完整 workload"]],
+   "把「我要回答什么问题」作为一级入口，配置面由系统解析，用户不再需要记住参数归属。"],
+  ["hi","F2","产物碎片化：六处生命周期，没有统一 manifest",
+   "<code>data/</code>、<code>passes_dump/</code>、<code>report/</code>、<code>dfx_outputs/</code>、simulator export、Serving fragments 各有各的生成时机与清理策略，之间没有关系图。分布式场景下还要按 rank / dispatch 再分一层目录。",
+   [["证据","子 Wiki 断点 3.2；<code>func_id</code> 仅在单 L2 program 内唯一"],
+    ["数据","13 类产物分属 6 个生产层"],
+    ["后果","跨 program 合并 name map 会<b>静默</b>标错 kernel"]],
+   "Run Manifest：一次运行产出的所有产物带同一组关联键（run id / rank / program / task / build SHA）。"],
+  ["hi","F3","解释依赖专家知识：关键判断只写在 Markdown 里",
+   "「<code>507018</code> 不等于死锁」「泳道会跑两趟」「args dump level 2 会超时」「<code>error_distribution</code> 始终通过」——这些是决定调查方向的判断，今天全部靠人读文档记住。",
+   [["证据","子 Wiki 断点 3.3，认知陷阱见第 11 节完整清单"],
+    ["数据","53.2% 的调试调优 Issue 零评论，推理未留存"],
+    ["后果","同一个误读会在不同人身上重复发生"]],
+   "把误读提示放到产物旁边，而不是文档里：打开 PMU 时就告诉用户它不是端到端 KPI。"],
+  ["mid","F4","观测本身有副作用，且观测层自己也会坏",
+   "泳道为拿干净 timing 会执行两趟；dep_gen 在高吞吐下丢边；DFX 缓冲在真实负载上溢出；精度比较失败时泳道图不生成——观测挂在成功路径上。",
+   [["证据","24 条独立 Issue 是「采集器破坏或丢失了被采集对象」"],
+    ["数据","309 条工具相关条目中 111 条（35.9%）是修复"],
+    ["后果","用户为了看清而打开开关，开关改变了他要看的东西"]],
+   "渐进采集 + 采集自检：默认最低扰动，并在报告中显式声明本次采集的开销与已知失真。"],
+  ["mid","F5","文档漂移：写了的不一定还在，还在的不一定被写",
+   "同一快照中，PyPTO 已删除旧的逐 Pass 内存文本报告，但 PyPTO-Lib 性能文档仍引用其固定文件名；DFX 新的独立开关与旧的单一 profiling alias 是否保留也存在文档冲突。",
+   [["证据","子 Wiki 断点 3.4，冲突收敛在《Deprecated 与迁移》"],
+    ["数据","Memory Map 在 6,681 条记录中仅出现 1 次"],
+    ["后果","自动化脚本硬编码历史路径后静默失效"]],
+   "runtime capability detection：探测当前 build 的实际产物与 <code>--help</code>，而不是静态文档搜索。"],
+  ["mid","F6","结论没有结构，因此无法交接、比较与沉淀",
+   "系统能生成大量产物，但「首个异常点是什么、瓶颈在哪、证据强度多少、还有哪些假设待验证」没有统一载体。子 Wiki 提供的最小实验记录模板需要人手工填写。",
+   [["证据","子 Wiki 断点 3.5；Run / Stage / Artifact / Finding / Experiment 五类对象尚未建模"],
+    ["数据","88.8% 的调试调优 Issue 讨论不超过两轮"],
+    ["后果","下一个遇到同类问题的人要重走全程"]],
+   "把 Finding 与 Experiment 变成一等对象：单变量、before/after、双回归结果与原始样本一起保存并可分享。"]
+];
+(function(){
+  const box=document.getElementById("frictions");
+  FR.forEach(([sev,id,title,desc,rows,op])=>{
+    const d=document.createElement("div"); d.className="fr";
+    d.innerHTML=`<div class="fr-top">
+        <span class="fr-sev ${sev}">${sev==="hi"?"阻塞级":"高摩擦"}</span>
+        <span style="font-family:var(--mono);font-size:10.5px;color:var(--ink-4);margin-left:7px">${id}</span>
+        <h4>${title}</h4><p>${desc}</p></div>
+      <div class="fr-body">${rows.map(([k,v])=>
+        `<div class="fr-row"><div class="fr-lab">${k}</div><div class="fr-txt">${v}</div></div>`).join("")}</div>
+      <div class="fr-op"><b>产品动作</b>${op}</div>`;
+    box.appendChild(d);
+  });
+})();
+
+/* 认知陷阱 */
+const TRAP=[
+  ["Host 报 <code>507018</code>","「死锁了」","host 看到的通用「stream 未按时完成」，可能是 timeout、capacity、fault 或 stall","读 host 的 error detail 与 orch/sched error code，再把设备日志重定向到独立目录后读真正的 device log"],
+  ["<code>passes_dump</code> 某个 Pass 变了很多行","「这个 Pass 改了语义」","文本 diff 只说明序列化 IR 变了","用 <code>compiled.validate_ir()</code> 逐 Pass 数值对拍，把「改了很多行」变成「首次改变了行为」"],
+  ["<code>error_distribution()</code> 全绿","「精度通过了」","它是<b>测量器，默认始终通过</b>","先用它理解误差形状，再选真正门禁（<code>ratio_allclose</code> / <code>ratio_reldiff</code>）"],
+  ["泳道显示 workload 跑了两次","「业务重复执行了」","onboard L2 为避免 dep-gen 污染计时，透明执行抓图趟 + 计时趟","确认 workload 的可写参数允许重复执行；不要把两趟当缺陷"],
+  ["模拟器 Trace 导出成功","「目标 workload 跑起来了」","simulator trace 是生成的单核独立用例，控制输入可能被合成值替代","检查 total cycles、目标 pipe 非零、instruction CSV 不是只有 scalar/sync"],
+  ["单 Kernel PMU 正常但端到端仍慢","「PMU 不准」","瓶颈在 L2 调度、跨卡或 Serving 层","回到端到端基线，按 rank → slot → task 逐级分解，再决定是否下钻单 Kernel"],
+  ["固定输入下每次结果不同","「精度容差不够」","大概率是缺依赖、未初始化、signal 残留或 cache 一致性","查 <code>deps.json</code> 的 producer→consumer 边，<b>不要先调容差</b>"],
+  ["reldiff 很大","「算错了」","近零值会放大相对误差","同时看 golden magnitude、rel-L2 与 cosine，再判断全局质量"],
+  ["放大超时后能跑完","「性能可接受」","只证明它不是死锁，不证明它够快","回到同口径 benchmark，报 mean / median / 原始样本"],
+  ["跨 program 合并 name map 后 kernel 名对得上","「标注正确」","<code>func_id</code> 仅在单个 L2 program 内唯一，可能<b>静默</b>标错","必须结合 <code>dispatch_program.json</code> 解析"]
+];
+(function(){
+  const tb=document.getElementById("t-trap");
+  TRAP.forEach(([a,b,c,d])=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td style="font-size:12.5px">${a}</td>
+      <td style="font-size:12.4px;color:var(--hi)">${b}</td>
+      <td style="font-size:12.4px">${c}</td>
+      <td style="font-size:12.4px;color:var(--ink-3)">${d}</td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+/* 成熟度 */
+const MAT=[
+  ["Golden compile-run-validate","<code>golden/runner.py</code> · validation · 完整文档",4,"多仓 session 关联仍弱"],
+  ["Runtime DFX 五件套","PyPTO / Simpler 实现与文档",4,"参数、命名、产物解释复杂"],
+  ["PyPTO diagnostics / verifier","C++ verifier · Python 异常 · source span",4,"错误知识跨仓分散"],
+  ["Pass dump + IR Trace","实现 · CLI · 文档 · Skill 校验流程",4,"文本 diff 与行为验证仍是两个入口"],
+  ["固定数据 replay","<code>save_data/golden_data</code> · <code>runtime_dir</code>",4,"<b>默认不保存</b>，用户易错过失败现场"],
+  ["Torch Codegen 逐 Pass 对拍","debug 实现 · 测试 · 用户文档",3,"主要覆盖能转成 PyTorch 的语义"],
+  ["Memory Map","实现与详细文档",3,"与 pypto-lib 旧文本报告文档冲突"],
+  ["L3 产物隔离 / name map","分布式 runner 设计与实现说明",3,"跨层统一 ID 尚未形成"],
+  ["In-Core simulator","Skill + scripts + 文档",3,"依赖环境；合成输入可能偏离真实 workload"],
+  ["PTOAS case / 板端验证","scripts · CI 指南 · Skills",3,"平台与 case 组合复杂，环境依赖重"],
+  ["Serving 多进程 trace","recorder / merge 代码 + 文档",3,"与 compile / Golden / DFX 尚未统一"],
+  ["CCE device instrumentation","详细方法文档",2,"改 ABI、有开销、使用成本高"],
+  ["PTO-COMM 调试 / 调优","ISA/ST + 知识型 Skill",2,"方法完整，统一 UI 与数据模型不足"],
+  ["pypto-tools Toolkit","README / 素材",1,"本仓缺核心实现源码，不可独立验证"],
+  ["顶层 error / profiling 架构","详细设计文档",1,"设计态，不能视为已接入当前 Runtime"],
+  ["跨产物统一调查 session","—",0,"<b>不存在</b>：这正是 PyPTO 3.0 最明显的机会"]
+];
+(function(){
+  const tb=document.getElementById("t-mat"), LAB=["缺失","设计态","中","中高","高"];
+  MAT.forEach(([a,b,lv,gap])=>{
+    const tr=document.createElement("tr");
+    const dots=[0,1,2,3].map(i=>`<i class="${i<lv?"on":""}"></i>`).join("");
+    tr.innerHTML=`<td style="font-weight:600;font-size:12.8px">${a}</td>
+      <td style="font-size:12.2px;color:var(--ink-3)">${b}</td>
+      <td><span class="mstate">${dots}</span> <span style="font-size:11.5px;color:var(--ink-3);margin-left:6px">${LAB[lv]}</span></td>
+      <td style="font-size:12.4px;color:var(--ink-3)">${gap}</td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+/* 最小闭环 */
+const FLOW=[
+  ["选择或运行 Case","已有：<code>golden.run / run_jit</code>"],
+  ["自动生成 Run Manifest","缺：统一 SHA / 配置 / 拓扑快照"],
+  ["失败分诊","缺：症状对照表的产品入口"],
+  ["一键固定输入重放","已有：<code>golden_data</code> / <code>runtime_dir</code>，但默认不保存"],
+  ["按需采集证据","已有：五类 DFX + IR + PMU，但需手选等级"],
+  ["定位首个异常点","部分：<code>validate_ir</code> 可自动，泳道与 deps 靠人看"],
+  ["Before/After 实验","缺：单变量约束与原始样本归档"],
+  ["双回归 + 可分享报告","部分：IR Trace 是唯一自包含 HTML 范例"]
+];
+(function(){
+  const box=document.getElementById("flow");
+  FLOW.forEach(([t,s],i)=>{
+    const d=document.createElement("div"); d.className="fstep";
+    const has=s.startsWith("已有")?"has":s.startsWith("部分")?"part":"miss";
+    d.classList.add(has);
+    d.innerHTML=`<div class="n">${String(i+1).padStart(2,"0")}</div><h4>${t}</h4><p>${s}</p>`;
+    box.appendChild(d);
+  });
+})();
+
+/* 对象模型 */
+const OBJ=[
+  ["Run","repo SHAs · command · env · platform · devices/ranks · input snapshot · config"],
+  ["Stage","compile / pass / ptoas / runtime / task / kernel / serving scheduler 的 span"],
+  ["Artifact","type · producer · path · time range · rank/task/function · freshness"],
+  ["Finding","symptom · first bad stage · evidence · confidence · owner repo"],
+  ["Experiment","baseline · 唯一改动变量 · 正确性验证 · 性能验证 · 原始样本"]
+];
+(function(){
+  const tb=document.getElementById("t-obj");
+  OBJ.forEach(([a,b])=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td style="font-family:var(--mono);font-weight:600;color:var(--accent);font-size:12.5px">${a}</td>
+      <td style="font-size:12.3px">${b}</td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+/* 优先级 */
+const PRI=[
+  ["P0","Run Manifest + 失败现场自动保存","没有复现就没有后续闭环；而 <code>save_data</code> 今天默认关闭"],
+  ["P0","症状分诊与工具路由","直接消解 F1 入口碎片化，把 Markdown 对照表变成第一个屏幕"],
+  ["P0","Golden / Pass / Runtime 统一时间线","覆盖最高频的正确性问题；精度类 89 条闭环最快，说明这条路径值得加固"],
+  ["P1","Artifact Explorer","统一 IR、log、deps、泳道、dump、PMU 的浏览与关联，消解 F2"],
+  ["P1","First-bad-stage 比较","把「看图」转成可执行定位，<code>validate_ir</code> 已经证明可行"],
+  ["P1","Before/After 实验与双回归","让调优结论可验证——这是性能类 26.2% 开放率的直接解药"],
+  ["P2","Serving request→rank→task→kernel 关联","支持模型与服务端到端诊断，pypto-serving 开放率 76.5%"],
+  ["P2","Agent playbook 自动化","把已有 Skills 变成受约束的执行流，而不是又一份文档"]
+];
+(function(){
+  const tb=document.getElementById("t-pri");
+  PRI.forEach(([p,a,b])=>{
+    const tr=document.createElement("tr");
+    const col=p==="P0"?"var(--hi)":p==="P1"?"var(--mid)":"var(--ink-4)";
+    tr.innerHTML=`<td style="font-family:var(--mono);font-weight:700;color:${col};font-size:12px">${p}</td>
+      <td style="font-size:12.6px;font-weight:600">${a}</td>
+      <td style="font-size:12.2px;color:var(--ink-3)">${b}</td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+/* 机会卡 */
+const OPP=[
+  ["O-1","把「保存现场」变成默认行为","失败时自动落盘输入、参考输出、配置与环境快照，成功时按策略回收。这一个改动直接决定后续所有闭环是否成立。",
+   "复现率：失败 Run 中可一键复现的比例 → 目标 &gt;90%",["改 save_data 默认策略","Run Manifest","P0"]],
+  ["O-2","症状入口取代开关面板","首屏问「发生了什么」而不是展示几十个 profiler 开关；由分诊结果推荐最轻的充分证据，并说明这次采集的代价与已知失真。",
+   "首次采集正确率：一次选对证据等级的比例 → 目标 &gt;70%",["症状对照表产品化","渐进采集","P0"]],
+  ["O-3","首个异常点作为一等结论","逐 Pass 对拍、依赖序中间量比较、泳道首个异常 gap、最慢 rank 的最慢 slot——四条定位路径产出同一种结构化 Finding，可分享、可回归、可比较。",
+   "交接成本：他人复现同一结论所需步数 → 目标 ≤3 步",["Finding 对象","Experiment 对象","P1"]]
+];
+(function(){
+  const box=document.getElementById("opps");
+  OPP.forEach(([id,t,p,kpi,meta])=>{
+    const d=document.createElement("div"); d.className="opp";
+    d.innerHTML=`<div class="oid">${id}</div><h4>${t}</h4><p>${p}</p>
+      <div class="kpi"><b>可度量结果</b>${kpi}</div>
+      <div class="meta">${meta.map(m=>`<span>${m}</span>`).join("")}</div>`;
+    box.appendChild(d);
+  });
+})();
+
+/* 体验原则 */
+const PRIN=[
+  ["问题先于工具","入口问「发生了什么」，而不是展示几十个 profiler 开关。"],
+  ["渐进采集","默认最低扰动；只有当证据不足以定位时，才升级采集等级。"],
+  ["上下文不丢失","Run、输入、配置、产物与结论始终绑定在同一个 session 上。"],
+  ["首错优先","默认突出 first bad Pass / op / task / rank，而不是最大的下游误差。"],
+  ["结论带边界","清楚标记这条结论来自实机、模拟器、代码、文档、Skill 还是设计推断。"],
+  ["回归即交付","正确性门禁与性能门禁共同通过，一次调查才算完成。"]
+];
+(function(){
+  const box=document.getElementById("principles");
+  PRIN.forEach(([t,p],i)=>{
+    const d=document.createElement("div"); d.className="theme"; d.style.setProperty("--tc","var(--accent)");
+    d.innerHTML=`<div class="idx">${i+1}</div><div class="bd"><h4>${t}</h4><p>${p}</p></div>`;
+    box.appendChild(d);
+  });
+})();
+
+/* ── 导航 ── */
+const links=[...document.querySelectorAll('#navlinks a')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+const io=new IntersectionObserver(es=>{es.forEach(en=>{ if(en.isIntersecting){
+  const id='#'+en.target.id; links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')===id));}});},
+  {rootMargin:'-70px 0px -68% 0px',threshold:0});
+secs.forEach(s=>io.observe(s));
+const prog=document.getElementById('prog');
+const onScroll=()=>{const h=document.documentElement;
+  prog.style.setProperty('--p',(h.scrollTop/(h.scrollHeight-h.clientHeight)*100||0).toFixed(2)+'%');};
+addEventListener('scroll',onScroll,{passive:true}); onScroll();
+
+</script>
+</body>
+</html>
