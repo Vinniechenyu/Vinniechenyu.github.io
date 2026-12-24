@@ -108,7 +108,7 @@ const folderInfo = {
   AgentSpace: {icon:'agentspace', desc:'面向内部研发团队、沉淀与复用 Agent Harness工程实践的团队级协作产品'},
   CodeAgent: {icon:'codeagent', title:'CodeAgent Desktop', desc:'面向内部研发的AI Coding 工具-CodeAgent客户端及控制台'},
   'CodeArts Agent': {icon:'codearts', title:'CodeArts Agent（码道）', desc:'面向专业开发者、全民开发者与企业研发团队的Coding Agent产品'},
-  PyPTO: {icon:'pypto', title:'PyPTO Toolkit', desc:'融合算子开发与可视化调试调优工具'},
+  PyPTO: {icon:'pypto', desc:'融合算子开发与可视化调试调优工具'},
   'AI Infra': {icon:'infra', desc:'AI基础设施 ｜面向昇腾的可解释、可观测体系'}
 }
 // Keep the picker in folder order and append any projects without custom covers.
@@ -265,7 +265,7 @@ function dropdown(trigger, onChange, labels = {}) {
   return {populate, select}
 }
 
-const projectPicker = dropdown(projectFilter, value => switchView('Works', value, true), {PyPTO: 'PyPTO Tooklit'})
+const projectPicker = dropdown(projectFilter, value => switchView('Works', value, true))
 const typePicker = dropdown(typeFilter, value => {
   activeType = value
   typePicker.select(value)
