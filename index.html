@@ -213,10 +213,11 @@
   #gallery{display:grid;gap:56px;text-align:left}
   #gallery h2{margin:0 0 20px;font-size:22px;line-height:1.4;letter-spacing:-.025em;font-weight:600}
   .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:28px}
-  @media(min-width:1440px){
+  /* Allow about 406px per card before adding a fourth or fifth column. */
+  @media(min-width:1800px){
     .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   }
-  @media(min-width:1680px){
+  @media(min-width:2240px){
     .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
   }
   .card{position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;
