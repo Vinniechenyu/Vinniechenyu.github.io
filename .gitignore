@@ -2,5 +2,5 @@
 /agentspace/*
 !/agentspace/design-system.html
 !/agentspace/team-agent-research.html
-!/agentspace/team-agent-research-text.html
+!/agentspace/multi-agent-orchestration.html
 /codeagent*/
