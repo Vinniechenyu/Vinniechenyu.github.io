@@ -7,13 +7,19 @@ const searchClose = document.querySelector('#search-close')
 const searchCount = document.querySelector('#search-count')
 const empty = document.querySelector('.empty')
 const primary = document.querySelector('.primary')
+const sectionBar = document.querySelector('.section-bar')
+const sectionTitle = sectionBar.querySelector('h2')
+const workViews = document.querySelector('.work-views')
+const viewButtons = workViews.querySelectorAll('button')
 const filters = document.querySelector('.filters')
+const projectBack = document.querySelector('.project-back')
 const projectFilter = document.querySelector('#project')
 const typeFilter = document.querySelector('#type')
 let openFilter = null
 let activeType = ''
 const areas = ['Works', 'Patterns', 'Skills', 'Methodology']
 let area = 'Works'
+let worksView = 'folders'
 let selected = ''
 
 function element(tag, className, text) {
@@ -97,7 +103,77 @@ function countsFor(key, items) {
   for (const {work} of items) counts.set(work[key], (counts.get(work[key]) || 0) + 1)
   return counts
 }
-const projectCounts = countsFor('project', portfolio)
+const folderInfo = {
+  AgentSpace: {icon:'agentspace', desc:'面向内部研发团队、沉淀与复用 Agent Harness工程实践的团队级协作产品'},
+  CodeAgent: {icon:'codeagent', title:'CodeAgent Desktop', desc:'面向内部研发的AI Coding 工具-CodeAgent客户端及控制台'},
+  'CodeArts Agent': {icon:'codearts', title:'CodeArts Agent（码道）', desc:'面向专业开发者、全民开发者与企业研发团队的Coding Agent产品'},
+  PyPTO: {icon:'pypto', title:'PyPTO Toolkit', desc:'融合算子开发与可视化调试调优工具'},
+  'AI Infra': {icon:'infra', desc:'AI基础设施 ｜面向昇腾的可解释、可观测体系'}
+}
+// Keep the picker in folder order and append any projects without custom covers.
+const counts = countsFor('project', portfolio)
+const projectCounts = new Map()
+for (const name of new Set([...Object.keys(folderInfo), ...counts.keys()])) {
+  if (counts.has(name)) projectCounts.set(name, counts.get(name))
+}
+
+function projectHash(name) {
+  return '#project/' + encodeURIComponent(name)
+}
+
+function linkedProject() {
+  return [...projectCounts.keys()].find(name => projectHash(name) === location.hash) || ''
+}
+
+function projectLogo(info) {
+  const icon = element('img', 'project-logo')
+  icon.src = 'assets/projects/' + info.icon + '.png' + coverVersion
+  icon.dataset.logo = info.icon
+  icon.alt = ''
+  return icon
+}
+
+function projectFolder(name) {
+  const items = portfolio.filter(({work}) => work.project === name)
+  const info = folderInfo[name]
+  const title = info?.title || name
+  const folder = element('a', 'folder')
+  folder.href = projectHash(name)
+  folder.dataset.project = name
+  folder.setAttribute('aria-label', title + '，' + items.length + ' 件作品')
+  const back = element('span', 'folder-back')
+  back.setAttribute('aria-hidden', 'true')
+  for (let i = 0; i < 3; i++) {
+    back.append(element('span', 'folder-sheet'))
+  }
+  const pocket = element('span', 'folder-front')
+  if (info) {
+    const icon = projectLogo(info)
+    icon.classList.add('folder-logo')
+    pocket.append(icon)
+  }
+  pocket.append(element('span', 'folder-name', title))
+  if (info?.desc) {
+    const summary = element('span', 'folder-summary', info.desc)
+    summary.id = 'folder-summary-' + info.icon
+    folder.setAttribute('aria-describedby', summary.id)
+    pocket.append(summary)
+  }
+  const tags = element('span', 'folder-tags')
+  for (const mode of modes) {
+    const count = items.filter(item => item.mode === mode).length
+    if (!count) continue
+    const tag = element('span', 'folder-count', mode)
+    tag.append(element('span', 'n', String(count)))
+    tags.append(tag)
+  }
+  pocket.append(tags)
+  folder.append(back, pocket)
+  return folder
+}
+
+const folders = element('div', 'folders')
+for (const name of projectCounts.keys()) folders.append(projectFolder(name))
 
 function showResults(alignToTabs = false) {
   const layout = document.querySelector('#works')
@@ -134,7 +210,7 @@ function dropdown(trigger, onChange, labels = {}) {
     menu.style.maxHeight = Math.min(330, Math.max(100, flip ? above : below)) + 'px'
     menu.hidden = false
     trigger.setAttribute('aria-expanded', 'true')
-    const current = menu.querySelector('[aria-selected=true]')
+    const current = menu.querySelector('[aria-selected=true]') || menu.firstElementChild
     current.focus({preventScroll:true})
     menu.scrollTop = current.offsetTop - (menu.clientHeight - current.offsetHeight) / 2
   }
@@ -168,17 +244,18 @@ function dropdown(trigger, onChange, labels = {}) {
   }
   function populate(counts, value) {
     menu.replaceChildren()
-    const total = [...counts.values()].reduce((sum, n) => sum + n, 0)
-    for (const [key, count] of [['', total], ...counts]) {
+    for (const [key, count] of counts) {
       const option = element('button', 'filter-option')
       option.setAttribute('role', 'option')
       option.tabIndex = -1
       option.value = key
-      option.append(element('span', '', labelFor(key)), element('span', 'n', String(count)))
+      const label = element('span', '', labelFor(key))
+      if (trigger === projectFilter && folderInfo[key]) label.prepend(projectLogo(folderInfo[key]))
+      option.append(label, element('span', 'n', String(count)))
       option.onclick = () => {
         closeFilter(true)
         onChange(key)
-        showResults()
+        if (!filters.hidden) showResults()
       }
       menu.append(option)
     }
@@ -211,9 +288,36 @@ function render() {
   const query = normalize(search.value)
   const words = query.split(/\s+/)
   // Search spans every section. Clearing it restores the user's previous filters.
-  filters.hidden = area !== 'Works' || Boolean(query)
+  const browsingWorks = !query && area === 'Works'
+  const worksOverview = browsingWorks && !selected
+  const folderIndex = worksOverview && worksView === 'folders'
+  sectionBar.hidden = Boolean(query)
+  sectionTitle.textContent = area
+  workViews.hidden = !worksOverview
+  filters.hidden = !browsingWorks || folderIndex
+  projectBack.hidden = !selected
+  filters.classList.toggle('in-project', Boolean(selected))
+  if (worksOverview) {
+    gallery.setAttribute('role', 'tabpanel')
+    gallery.setAttribute('aria-labelledby', worksView + '-tab')
+    for (const button of viewButtons) {
+      const active = button.dataset.view === worksView
+      button.setAttribute('aria-selected', String(active))
+      button.tabIndex = active ? 0 : -1
+    }
+  } else {
+    gallery.removeAttribute('role')
+    gallery.removeAttribute('aria-labelledby')
+  }
   for (const button of primary.children) {
     button.setAttribute('aria-pressed', String(!query && button.dataset.area === area))
+  }
+  if (folderIndex) {
+    if (heroNote) heroNote.dataset.project = portfolio[0]?.work.project || 'Works'
+    gallery.replaceChildren(folders)
+    empty.hidden = searchCount.hidden = true
+    searchCount.textContent = ''
+    return
   }
   const groups = new Map()
   for (const {work, group, mode, node, text} of entries) {
@@ -227,14 +331,20 @@ function render() {
     if (!groups.has(work.project)) groups.set(work.project, [])
     groups.get(work.project).push(node)
   }
-  // Works can contain several projects. Match the first visible group and keep its color during search.
-  if (heroNote && !query && groups.size) heroNote.dataset.project = groups.keys().next().value
+  const headings = browsingWorks ? [...projectCounts.keys()].filter(name => groups.has(name)) : [...groups.keys()]
+  if (heroNote && !query && headings.length) heroNote.dataset.project = headings[0]
   const content = document.createDocumentFragment()
-  for (const [heading, cards] of groups) {
+  for (const heading of headings) {
     const section = element('section', 'collection')
     const grid = element('div', 'grid')
-    grid.append(...cards)
-    section.append(element('h2', '', heading), grid)
+    grid.append(...groups.get(heading))
+    if (query || worksOverview) {
+      const info = folderInfo[heading]
+      const title = element('h2', query ? '' : 'project-heading', info?.title || heading)
+      if (info) title.prepend(projectLogo(info))
+      section.append(title)
+    } else section.setAttribute('aria-label', heading)
+    section.append(grid)
     content.append(section)
   }
   gallery.replaceChildren(content)
@@ -246,15 +356,63 @@ function render() {
 function switchView(nextArea, category = '', keepType = false) {
   closeFilter()
   collapseSearch()
+  if (category && linkedProject() !== category) {
+    if (selected) history.replaceState(null, '', projectHash(category))
+    else history.pushState(null, '', projectHash(category))
+  } else if (!category && linkedProject()) {
+    history.replaceState(null, '', location.pathname + location.search)
+  }
   area = nextArea
   selected = category
   projectPicker.select(selected)
   const items = selected ? portfolio.filter(({work}) => work.project === selected) : portfolio
   const types = countsFor('type', items)
   if (!keepType || !types.has(activeType)) activeType = ''
-  typePicker.populate(types, activeType)
+  typePicker.populate([['', items.length], ...types], activeType)
   render()
 }
+
+function returnToProjects() {
+  const previous = selected
+  switchView('Works')
+  showResults()
+  if (worksView === 'grid') {
+    projectFilter.focus({preventScroll:true})
+    return
+  }
+  const folder = folders.querySelector(`[data-project="${CSS.escape(previous)}"]`)
+  folder?.focus({preventScroll:true})
+  folder?.scrollIntoView({block:'nearest', behavior:'instant'})
+}
+projectBack.onclick = returnToProjects
+for (const button of viewButtons) {
+  button.onclick = () => {
+    if (worksView === button.dataset.view) return
+    worksView = button.dataset.view
+    switchView('Works')
+    showResults()
+  }
+}
+workViews.onkeydown = event => {
+  const tabs = [...viewButtons]
+  const current = tabs.indexOf(event.target)
+  const next = {ArrowLeft:current - 1, ArrowRight:current + 1, Home:0, End:tabs.length - 1}[event.key]
+  if (next === undefined) return
+  event.preventDefault()
+  const target = tabs[(next + tabs.length) % tabs.length]
+  target.focus({preventScroll:true})
+  target.click()
+}
+window.addEventListener('hashchange', () => {
+  const name = linkedProject()
+  if (name) {
+    switchView('Works', name)
+    projectBack.focus({preventScroll:true})
+    showResults()
+  } else if (selected) {
+    returnToProjects()
+  }
+})
 
 function tab(name, count) {
   const button = element('button', 'navitem')
@@ -304,6 +462,12 @@ document.addEventListener('pointerdown', event => {
 for (const brand of document.querySelectorAll('.wordmark')) {
   brand.onclick = () => switchView('Works')
 }
+// Keep the current folder's URL when scrolling to the top of a long gallery.
+document.querySelector('.footer-base a[href="#home"]').onclick = event => {
+  if (!selected) return
+  event.preventDefault()
+  window.scrollTo({top:0})
+}
 for (const list of document.querySelectorAll('.footer-links')) {
   const isArea = list.dataset.links === 'area'
   for (const name of isArea ? areas : projectCounts.keys()) {
@@ -323,4 +487,4 @@ document.querySelector('.clear').onclick = () => {
   render()
   search.focus()
 }
-switchView('Works')
+switchView('Works', linkedProject())
