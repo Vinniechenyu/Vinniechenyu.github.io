@@ -118,8 +118,11 @@ function closeFilter(restoreFocus = false) {
   if (restoreFocus) trigger.focus({preventScroll:true})
 }
 
-function dropdown(trigger, allLabel, onChange) {
+function dropdown(trigger, onChange, labels = {}) {
   const menu = document.getElementById(trigger.getAttribute('aria-controls'))
+  const caption = trigger.querySelector('span')
+  const allLabel = caption.textContent
+  const labelFor = key => labels[key] || key || allLabel
   function open() {
     closeFilter()
     openFilter = {trigger, menu}
@@ -155,10 +158,10 @@ function dropdown(trigger, allLabel, onChange) {
     }
   }
   function select(value) {
-    const label = value || allLabel
+    const label = labelFor(value)
     trigger.classList.toggle('has-value', Boolean(value))
-    trigger.querySelector('span').textContent = label
-    trigger.setAttribute('aria-label', trigger.title + '，' + label)
+    caption.textContent = label
+    trigger.setAttribute('aria-label', trigger.title + ', ' + label)
     for (const option of menu.children) {
       option.setAttribute('aria-selected', String(option.value === value))
     }
@@ -171,7 +174,7 @@ function dropdown(trigger, allLabel, onChange) {
       option.setAttribute('role', 'option')
       option.tabIndex = -1
       option.value = key
-      option.append(element('span', '', key || allLabel), element('span', 'n', String(count)))
+      option.append(element('span', '', labelFor(key)), element('span', 'n', String(count)))
       option.onclick = () => {
         closeFilter(true)
         onChange(key)
@@ -184,11 +187,19 @@ function dropdown(trigger, allLabel, onChange) {
   return {populate, select}
 }
 
-const projectPicker = dropdown(projectFilter, '全部项目', value => switchView('Works', value, true))
-const typePicker = dropdown(typeFilter, '全部类型', value => {
+const projectPicker = dropdown(projectFilter, value => switchView('Works', value, true))
+const typePicker = dropdown(typeFilter, value => {
   activeType = value
   typePicker.select(value)
   render()
+}, {
+  '交互原型': 'Prototypes',
+  '设计系统与规范': 'Design Systems',
+  '用户与竞品研究': 'Research',
+  '可视化工具': 'Visualizations',
+  '技术解读': 'Technical Guides',
+  '产品方案': 'Product Proposals',
+  '品牌设计': 'Brand Design'
 })
 projectPicker.populate(projectCounts, '')
 document.addEventListener('pointerdown', event => {

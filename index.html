@@ -26,7 +26,7 @@
 <style>
   @font-face{font-family:Caveat;src:url("assets/fonts/caveat-latin-400.woff2") format("woff2");font-weight:400;font-display:swap}
   :root{
-    --page-width:1440px;
+    --page-width:2560px;
     --gutter:clamp(20px,3.4vw,46px);
     --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
     --sans:"Inter","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",-apple-system,sans-serif;
@@ -173,7 +173,7 @@
   .layout{scroll-margin-top:12px;overflow-anchor:none}
   .toolbar{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:32px}
   .primary{display:flex;align-items:center;padding:4px;gap:2px;border-radius:999px;background:var(--panel)}
-  .filters{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,288px);gap:8px}
+  .filters{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,320px);gap:8px}
   .filters::before{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
     width:1px;height:14px;background:var(--ink3);opacity:.32}
   .navitem{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;flex:none;
@@ -213,6 +213,12 @@
   #gallery{display:grid;gap:56px;text-align:left}
   #gallery h2{margin:0 0 20px;font-size:22px;line-height:1.4;letter-spacing:-.025em;font-weight:600}
   .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:28px}
+  @media(min-width:1440px){
+    .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  @media(min-width:1680px){
+    .grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  }
   .card{position:relative;isolation:isolate;container-type:inline-size;display:flex;flex-direction:column;
     --pad:clamp(16px,1.6vw,21px);
     color:var(--card-ink);background:var(--card-bg);
@@ -223,15 +229,10 @@
   [data-project="AgentSpace"]{--from:#4055e5;--to:#c6c8ff}
   [data-project="CodeAgent"]{--from:#e54b94;--to:#ffc29d}
   [data-project="AI Infra"]{--from:#1c8ded;--to:#8aedea}
-  [data-project="CodeArts Agent"]{--from:#8851ea;--to:#efc1f5;--hover-opacity:.23}
+  [data-project="CodeArts Agent"]{--from:#8851ea;--to:#efc1f5}
   [data-project="Patterns"]{--from:#285ee8;--to:#9cd9ff}
   [data-project="Skills"]{--from:#10aa7d;--to:#b4efb1}
   [data-project="Methodology"]{--from:#f46038;--to:#ffd296}
-  .card::before{content:"";position:absolute;inset:0 0 0 24%;z-index:-1;pointer-events:none;opacity:0;
-    --glow-shape:ellipse 94% 39% at 95% 105%;
-    background:radial-gradient(var(--glow-shape),var(--from),var(--to));
-    mask-image:radial-gradient(var(--glow-shape),#000,transparent);
-    transition:opacity .3s ease}
   @keyframes cardin{from{opacity:0;transform:translateY(6px)}}
   .direct{display:block;border-radius:inherit}
   .direct::before{content:"";position:absolute;inset:0}
@@ -270,11 +271,10 @@
     background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 13 13 3M4 3h9v9' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6'/%3E%3C/svg%3E") center/contain no-repeat;
     transform:translate(-2px,2px);transition:opacity .16s ease,transform .2s var(--ease)}
   @media(hover:hover) and (pointer:fine){
-    .card:hover::before{opacity:var(--hover-opacity,.35)}
     .card:hover .direct::after{opacity:.9;transform:none}
   }
   .direct:focus-visible::after{opacity:1;transform:none}
-  @media(prefers-reduced-motion:reduce){.card,.card::before,.direct::after{animation:none;transition:none}}
+  @media(prefers-reduced-motion:reduce){.card,.direct::after{animation:none;transition:none}}
   @container (max-width:440px){
     .card .cover-mode{font-size:11px;padding:4px 9px}
     .card .desc{font-size:13px}
@@ -390,6 +390,7 @@
     .topbar{gap:4px}
     .primary button{font-size:11.5px;padding-inline:3px}
     .hero .lead{font-size:13px}
+    .filter-trigger{font-size:12px}
     .navitem{padding-inline:7px;gap:4px}
   }
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -426,7 +427,7 @@
     <h1>Vinnie’s <span class="title-sheen">UX Design Library</span></h1>
     <span class="hero-note">AI Native</span>
   </div>
-  <p class="lead">我是 Vinnie，<b>专注AI Agent 与开发者产品体验设计</b></p>
+  <p class="lead" lang="en">I’m Vinnie, a UX designer focused on <b>AI agents and developer tools</b>.</p>
   <div class="tool-logos" role="group" aria-label="设计工具">
     <span data-name="Codex"><img data-icon="codex.png" alt="Codex"></span>
     <span data-name="Claude"><img data-icon="claude.svg" alt="Claude" class="claude"></span>
@@ -437,18 +438,18 @@
 <div class="wrap layout" id="works">
   <div class="toolbar">
     <nav class="primary" aria-label="主导航"></nav>
-    <div class="filters">
+    <div class="filters" lang="en">
       <div class="filter">
-        <button class="filter-trigger" id="project" aria-haspopup="listbox" aria-expanded="false" aria-controls="project-menu" title="按项目筛选">
-          <span>全部项目</span>
+        <button class="filter-trigger" id="project" aria-haspopup="listbox" aria-expanded="false" aria-controls="project-menu" title="Filter by project">
+          <span>All Projects</span>
         </button>
-        <div class="filter-menu" id="project-menu" role="listbox" aria-label="按项目筛选" hidden></div>
+        <div class="filter-menu" id="project-menu" role="listbox" aria-label="Filter by project" hidden></div>
       </div>
       <div class="filter">
-        <button class="filter-trigger" id="type" aria-haspopup="listbox" aria-expanded="false" aria-controls="type-menu" title="按类型筛选">
-          <span>全部类型</span>
+        <button class="filter-trigger" id="type" aria-haspopup="listbox" aria-expanded="false" aria-controls="type-menu" title="Filter by type">
+          <span>All Types</span>
         </button>
-        <div class="filter-menu" id="type-menu" role="listbox" aria-label="按类型筛选" hidden></div>
+        <div class="filter-menu" id="type-menu" role="listbox" aria-label="Filter by type" hidden></div>
       </div>
     </div>
   </div>
