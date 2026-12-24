@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>盘古训推算子开发 · 精度问题汇报 / Pangu Operator Dev · Precision Findings</title>
+<style>
+/* ===== 设计 token / Design tokens ===== */
+:root{
+  --background:#F3F5F8;--card:#FFFFFF;--muted:#EEF1F5;--border:#E1E5EA;
+  --foreground:#20242B;--secondary-foreground:#4B515B;--muted-foreground:#7D8694;
+  --primary:#5B5BD6;--primary-foreground:#FFFFFF;--primary-soft:#ECECFB;
+  --success:#10835E;--success-soft:rgba(16,131,94,.08);
+  --warning:#A56403;--warning-soft:rgba(165,100,3,.08);
+  --danger:#D82E47;--danger-soft:rgba(216,46,71,.08);
+  --focus-ring:rgba(91,91,214,.46);--radius-card:16px;--radius-control:10px;
+  --shadow-soft:0 12px 30px -24px rgba(20,24,32,.35);
+  --accent:var(--primary);--accent-2:#7C3AED;--accent-soft:var(--primary-soft);
+  --ink:var(--foreground);--ink-1:#3A3F49;--ink-2:var(--secondary-foreground);--ink-3:var(--muted-foreground);
+  --line:var(--border);--g-ink:linear-gradient(140deg,#22262F,#14171C);
+  --sans:"HarmonyOS Sans SC",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace;
+  --fs-display:clamp(40px,4.2cqw,76px);--fs-h1:clamp(27px,2.25cqw,40px);
+  --fs-h2:clamp(20px,1.55cqw,28px);--fs-h3:clamp(17px,1.24cqw,23px);
+  --fs-body:clamp(15px,1.05cqw,19px);--fs-sm:clamp(14px,.94cqw,17px);--fs-xs:clamp(12.5px,.82cqw,14.5px);
+}
+*{box-sizing:border-box}
+:root{--navigator-w:270px}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);color:var(--ink);background:#111319;scroll-snap-type:y mandatory;overflow-y:auto;height:100vh}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+
+/* ===== 画布与占用 / Canvas and occupancy ===== */
+.slide{
+  position:relative;overflow:hidden;width:min(100vw,177.78vh);height:min(56.25vw,100vh);
+  container-type:size;margin:0 auto;scroll-snap-align:center;scroll-snap-stop:always;
+  padding:5.2cqh 5.5cqw 9cqh;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,var(--background) 0%,#E9EBEE 100%);
+}
+.slide.dark-slide{background:var(--g-ink);color:#fff}
+.slide-body{position:relative;z-index:2;flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column}
+
+/* ===== 默认封面 / Default cover ===== */
+.cover-slide{isolation:isolate;background:#F4F7FB;color:var(--ink)}
+.cover-slide::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 18% 82%,rgba(216,46,71,.10),transparent 30%),radial-gradient(circle at 82% 18%,rgba(91,91,214,.18),transparent 34%),linear-gradient(145deg,#F7FAFD 0%,#EEF4FC 54%,#F7F7FF 100%);z-index:-2}
+.cover-grid{height:100%;display:flex;align-items:center}
+.cover-copy{width:min(100%,80em);min-width:0;display:flex;flex-direction:column;justify-content:center}
+.cover-kicker{font-family:var(--mono);font-size:var(--fs-xs);letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:800}
+.cover-title{font-size:clamp(46px,4.8cqw,86px);line-height:1.06;letter-spacing:-.04em;margin:3.6cqh 0 3cqh;max-width:16em}
+.cover-title .kw{background:linear-gradient(105deg,#8A1024,#D82E47 46%,#5B5BD6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cover-desc{max-width:66em;color:var(--ink-2);font-size:var(--fs-body);line-height:1.75;margin:0}
+.cover-stats{display:flex;gap:2.4cqw;margin-top:3.4cqh}
+.cover-stats .cs{display:flex;flex-direction:column;gap:.2cqh}
+.cover-stats .cs b{font-family:var(--mono);font-size:clamp(22px,2.1cqw,34px);color:var(--danger);line-height:1}
+.cover-stats .cs span{font-size:var(--fs-xs);color:var(--ink-3);line-height:1.4}
+.cover-meta{position:absolute;left:5.5cqw;right:5.5cqw;bottom:5.2cqh;display:flex;justify-content:space-between;color:var(--ink-3);font-size:var(--fs-xs);z-index:3}
+
+/* ===== 页头 / Header ===== */
+.head{position:relative;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:3cqw;margin-bottom:2.4cqh;flex:0 0 auto}
+.brand{font-size:var(--fs-xs);letter-spacing:.02em;color:var(--ink-3);font-weight:800}
+.brand-dot{margin:0 .4cqw;color:var(--ink-3)}
+.title{margin:.6cqh 0 0;font-size:var(--fs-h1);line-height:1.18;font-weight:800;max-width:46em}
+.title .kw{color:var(--accent);font-weight:900}
+.title .bad{color:var(--danger)}
+.subtitle{color:var(--ink-2);font-size:var(--fs-sm);line-height:1.6;margin:1cqh 0 0;max-width:66em}
+.page-no{font-family:var(--mono);font-size:var(--fs-xs);color:var(--ink-3);white-space:nowrap}
+.dim-chip{display:inline-flex;align-items:center;background:var(--accent-soft);color:var(--accent);font-size:var(--fs-xs);font-weight:800;padding:.25cqh .6cqw;border-radius:6px;margin-right:.5cqw}
+.dim-chip.bad{background:var(--danger-soft);color:var(--danger)}
+.good{color:var(--success)}.warn{color:var(--warning)}.bad{color:var(--danger)}
+
+/* ===== 通用布局 / Layout ===== */
+.grid2{display:grid;grid-template-columns:1.05fr 1fr;gap:1.4cqw;flex:1 1 auto;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0;gap:1cqh}
+.lead-c{display:flex;gap:.8cqw;align-items:flex-start;padding:1.1cqh 1.2cqw;border-radius:12px;background:var(--accent-soft);color:#4D49C8;font-size:var(--fs-sm);line-height:1.58;flex:0 0 auto}
+.lead-c.rootc{background:var(--danger-soft);color:#B02339}
+.lead-c .lc-chip{flex:0 0 auto;font-family:var(--mono);font-size:var(--fs-xs);font-weight:800;background:#fff;color:var(--accent);padding:.25cqh .55cqw;border-radius:6px}
+.lead-c.rootc .lc-chip{color:var(--danger)}
+
+/* ===== 卡片与分区标题 / Cards ===== */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow-soft);padding:1.2cqh 1.1cqw;display:flex;flex-direction:column;min-height:0;min-width:0}
+.panel-k{display:flex;align-items:center;gap:.5cqw;font-family:var(--mono);font-size:var(--fs-xs);font-weight:800;color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase;margin-bottom:.8cqh;flex:0 0 auto}
+.panel-k .dot{width:7px;height:7px;border-radius:2px;background:var(--primary)}
+.panel-k.evi .dot{background:var(--danger)}
+.panel-k.need .dot{background:var(--success)}
+
+/* ===== 用户原声 / User voice ===== */
+.voices{display:flex;flex-direction:column;gap:.9cqh;flex:1 1 auto;min-height:0;overflow:hidden}
+.voice{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1cqh 1.05cqw;font-size:var(--fs-sm);line-height:1.56;color:var(--ink-1);flex:1 1 auto;display:flex;gap:.9cqw;align-items:flex-start;box-shadow:var(--shadow-soft)}
+.voice p{margin:0}
+.avatar{flex:0 0 auto;width:2.5cqw;height:2.5cqw;min-width:34px;min-height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:var(--fs-sm);box-shadow:0 2px 7px rgba(20,24,32,.2);margin-top:.2cqh}
+.avatar.av-in{background:linear-gradient(135deg,#5B5BD6,#7C3AED)}
+.avatar.av-cust{background:linear-gradient(135deg,#B9770E,#D9902A)}
+.avatar.av-op{background:linear-gradient(135deg,#10835E,#17A374)}
+.vbody{min-width:0;display:flex;flex-direction:column;gap:.55cqh;flex:1 1 auto}
+.voice .who{font-family:var(--mono);font-size:var(--fs-xs);color:var(--ink-3);font-weight:700}
+.voice .who b{color:var(--ink);font-weight:800;font-family:var(--sans)}
+.voice .who .tag-in{color:var(--primary)}.voice .who .tag-cust{color:var(--warning)}.voice .who .tag-op{color:var(--success)}
+.voice .q{color:var(--danger);font-weight:800}
+
+/* ===== 需求清单 / Needs ===== */
+.needlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.7cqh;flex:1 1 auto;justify-content:space-between}
+.needlist li{position:relative;padding-left:1.4cqw;font-size:var(--fs-sm);line-height:1.5;color:var(--ink-1)}
+.needlist li::before{content:"→";position:absolute;left:0;color:var(--success);font-weight:800}
+.needlist li b{color:var(--ink);font-weight:800}
+
+/* ===== 竞品参考 / Benchmark ===== */
+.bench{display:flex;gap:.6cqw;align-items:flex-start;padding:.85cqh 1cqw;border-radius:10px;background:var(--accent-soft);color:#4D49C8;font-size:var(--fs-xs);line-height:1.5;flex:0 0 auto}
+.bench .bchip{flex:0 0 auto;font-family:var(--mono);font-weight:800;font-size:var(--fs-xs);background:#fff;color:var(--primary);padding:.2cqh .5cqw;border-radius:6px;white-space:nowrap}
+
+/* ===== 指标 / Metrics ===== */
+.mrow{display:grid;grid-template-columns:repeat(3,1fr);gap:1cqw;flex:0 0 auto}
+.mtile{display:flex;flex-direction:column;gap:.4cqh;padding:1.1cqh 1cqw;background:var(--danger-soft);border:1px solid rgba(216,46,71,.2);border-radius:12px}
+.mtile .num{font-family:var(--mono);font-weight:800;font-size:clamp(22px,2.3cqw,38px);color:var(--danger);line-height:1;font-variant-numeric:tabular-nums}
+.mtile .lbl{font-size:var(--fs-xs);color:var(--ink-2);line-height:1.42}
+.mstack{display:flex;flex-direction:column;gap:1cqh;flex:1 1 auto;min-height:0}
+.mstack .mtile{flex:1 1 0;justify-content:center}
+
+/* ===== 分布条 / Distribution bars ===== */
+.bars{display:flex;flex-direction:column;gap:1.3cqh;flex:1 1 auto;justify-content:center;padding:.4cqh 0}
+.bar-row{display:grid;grid-template-columns:11.5em 1fr 3.2em;gap:.9cqw;align-items:center;font-size:var(--fs-sm);color:var(--ink-1)}
+.bar-track{display:block;height:1.7cqh;min-height:13px;background:var(--muted);border-radius:6px;overflow:hidden}
+.bar-fill{display:block;height:100%;background:linear-gradient(90deg,#5B5BD6,#7C3AED);border-radius:6px}
+.bar-row .bnum{font-family:var(--mono);font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums;text-align:right}
+.bar-row.hi .bar-fill{background:linear-gradient(90deg,#D82E47,#E85C6E)}
+.bar-row.hi .bnum{color:var(--danger)}
+.bar-row.hi{font-weight:700}
+
+/* ===== 全景表 / Landscape table ===== */
+.evidence-table{display:grid;border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden;background:var(--card);flex:1 1 auto;min-height:0}
+.evidence-table.c5{grid-template-columns:.62fr 1.35fr 1.7fr .95fr 1.5fr}
+.evidence-table>div{padding:.95cqh .8cqw;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:var(--fs-xs);line-height:1.44;color:var(--ink-2);min-height:0;display:flex;flex-direction:column;justify-content:center}
+.evidence-table.c5>div:nth-child(5n){border-right:0}
+.evidence-table .th{background:var(--g-ink);color:#fff;font-family:var(--mono);font-weight:900;justify-content:center}
+.evidence-table b{display:block;color:var(--ink);font-size:var(--fs-sm)}
+.evidence-table .tag{display:inline-flex;align-self:flex-start;font-family:var(--mono);font-weight:800;color:var(--danger);background:var(--danger-soft);padding:.15cqh .5cqw;border-radius:6px;margin-top:.3cqh}
+
+/* ===== 能力地图 / Capability map ===== */
+.maprow{display:grid;grid-template-columns:1fr auto 1.15fr;gap:0;align-items:stretch;border:1px solid var(--line);border-radius:var(--radius-card);overflow:hidden;background:var(--card);flex:1 1 auto;min-height:0}
+.mapcol{display:flex;flex-direction:column;min-height:0}
+.mapcol .mh{padding:.8cqh 1cqw;font-family:var(--mono);font-size:var(--fs-xs);font-weight:900;color:#fff;background:var(--g-ink);text-align:center;flex:0 0 auto}
+.mapcol .mh.acc{background:linear-gradient(135deg,#5B5BD6,#7C3AED)}
+.mapcell{padding:.8cqh 1cqw;border-bottom:1px solid var(--line);font-size:var(--fs-xs);line-height:1.44;color:var(--ink-2);flex:1 1 0;display:flex;align-items:center}
+.mapcell:last-child{border-bottom:0}
+.mapcell.from{color:var(--ink-2)}
+.mapcell.to{color:var(--ink-1);font-weight:600}
+.mapcell.to b{color:var(--primary)}
+.maparrow{display:flex;align-items:center;justify-content:center;padding:0 .6cqw;background:var(--muted);color:var(--primary);font-weight:800;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+
+.caption-note{margin-top:1cqh;padding:.85cqh 1.2cqw;border-radius:10px;font-size:var(--fs-xs);line-height:1.55;background:rgba(91,91,214,.08);border:1px solid rgba(91,91,214,.22);color:#4D49C8;flex:0 0 auto}
+.caption-note b{color:#3A37A8}
+
+/* ===== 附录 / Appendix ===== */
+.apx-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:.8cqw;display:flex;flex-direction:column;gap:1.6cqh}
+.apx-scroll::-webkit-scrollbar{width:8px}.apx-scroll::-webkit-scrollbar-thumb{background:#C9CFD8;border-radius:4px}.apx-scroll::-webkit-scrollbar-track{background:transparent}
+.apx-sec-h{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:.6cqw;padding:.7cqh 0 .6cqh;margin-bottom:.2cqh;background:linear-gradient(180deg,var(--background) 62%,rgba(243,245,248,0));font-family:var(--mono);font-size:var(--fs-sm);font-weight:900;letter-spacing:.02em;color:var(--foreground)}
+.apx-sec-h .n{display:grid;place-items:center;width:1.7cqw;min-width:22px;height:1.7cqw;min-height:22px;border-radius:6px;background:var(--primary);color:#fff;font-size:var(--fs-xs)}
+.apx-sec-h .en{font-family:var(--mono);font-size:var(--fs-xs);color:var(--ink-3);font-weight:700}
+.apx-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.9cqh 1.1cqw}
+.apx-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:.9cqh 1cqw;display:flex;gap:.75cqw;align-items:flex-start}
+.apx-card .avatar{width:2.1cqw;height:2.1cqw;min-width:30px;min-height:30px;font-size:var(--fs-xs)}
+.apx-card .vbody{gap:.4cqh}
+.apx-q{font-size:var(--fs-xs);line-height:1.6;color:var(--ink-1)}
+.apx-q .q{color:var(--danger);font-weight:800}
+.apx-who{font-family:var(--mono);font-size:calc(var(--fs-xs) - 1px);color:var(--ink-3);font-weight:700}
+.apx-who b{color:var(--ink);font-weight:800;font-family:var(--sans)}
+.apx-ins{display:inline-block;font-family:var(--mono);font-size:calc(var(--fs-xs) - 1px);font-weight:800;color:var(--primary);background:var(--accent-soft);padding:.1cqh .45cqw;border-radius:5px;margin-right:.4cqw}
+.ktable{display:grid;grid-template-columns:1.15fr 1.4fr;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card)}
+.ktable>div{padding:.7cqh .9cqw;border-right:1px solid var(--border);border-bottom:1px solid var(--border);font-size:var(--fs-xs);line-height:1.5;color:var(--ink-1);min-width:0}
+.ktable>div:nth-child(2n){border-right:0}
+.ktable .kh{background:var(--g-ink);color:#fff;font-family:var(--mono);font-weight:900}
+.ktable b{color:var(--foreground)}
+.apx-bench{display:flex;flex-direction:column;gap:.85cqh}
+.apx-bench .bc{background:var(--accent-soft);border:1px solid rgba(91,91,214,.2);border-radius:10px;padding:.85cqh 1cqw}
+.apx-bench .bh{display:flex;align-items:center;gap:.5cqw;font-family:var(--mono);font-size:var(--fs-xs);font-weight:800;color:#4D49C8;margin-bottom:.4cqh}
+.apx-bench .bh .g{font-weight:900;background:#fff;color:var(--primary);padding:.1cqh .45cqw;border-radius:5px}
+.apx-bench .bt{font-size:var(--fs-xs);line-height:1.6;color:var(--ink-1)}
+.apx-hint{display:inline-flex;align-items:center;gap:.4cqw;font-family:var(--mono);font-size:var(--fs-xs);color:var(--primary);font-weight:700}
+
+/* ===== 章节结语 / Closing ===== */
+.closing{display:flex;flex-direction:column;justify-content:center;height:100%}
+.closing h2{font-size:clamp(30px,3cqw,52px);line-height:1.14;letter-spacing:-.03em;margin:0 0 2.4cqh;max-width:20em}
+.closing h2 .kw{color:var(--primary)}
+.closing .note{color:rgba(255,255,255,.62);font-size:var(--fs-sm);line-height:1.7;max-width:52em}
+.src{margin-top:2.6cqh;font-family:var(--mono);font-size:var(--fs-xs);color:rgba(255,255,255,.42);line-height:1.7}
+
+/* ===== 三视图导航 / Three views ===== */
+.deck-view-switcher{position:fixed;left:50%;bottom:14px;z-index:9000;display:flex;align-items:center;gap:4px;padding:5px;transform:translateX(-50%);border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(22,24,31,.9);box-shadow:0 10px 32px rgba(0,0,0,.28);backdrop-filter:blur(12px)}
+.deck-view-switcher button{display:grid;place-items:center;min-width:56px;min-height:44px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.68);font-size:13px;font-weight:750;cursor:pointer}
+.deck-view-switcher button:hover{background:rgba(255,255,255,.09);color:#fff}
+.deck-view-switcher button.active{background:rgba(255,255,255,.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.deck-position{min-width:54px;padding:0 10px;color:#9EA4B2;font-family:var(--mono);font-size:12px;text-align:center;border-left:1px solid rgba(255,255,255,.14)}
+.deck-navigator{position:fixed;inset:0 auto 0 0;z-index:8800;display:none;width:var(--navigator-w);min-width:220px;max-width:420px;padding:18px 12px 70px;background:#1b1d26;color:#fff;border-right:1px solid rgba(255,255,255,.12);overflow:auto;overscroll-behavior:contain}
+.navigator-resizer{position:fixed;top:0;bottom:0;left:calc(var(--navigator-w) - 4px);z-index:9001;display:none;width:9px;cursor:col-resize;touch-action:none}
+.navigator-resizer::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:1px;background:transparent}
+.navigator-resizer:hover::after,.navigator-resizer.dragging::after{background:rgba(255,255,255,.38)}
+body.navigator-open .navigator-resizer{display:block}
+body.resizing-navigator{cursor:col-resize;user-select:none}
+body.navigator-open .deck-navigator{display:block}
+.nav-title{position:sticky;top:-18px;z-index:2;margin:-18px -12px 12px;padding:18px 14px 12px;background:rgba(27,29,38,.96);font-size:14px;font-weight:800}
+.nav-list{display:grid;gap:8px}
+.nav-item{display:grid;grid-template-columns:25px 1fr;gap:7px;align-items:start;padding:7px;border:0;border-radius:9px;background:transparent;color:#aeb3bf;text-align:left;cursor:pointer;contain:layout paint style}
+.nav-item:hover{background:rgba(255,255,255,.07)}
+.nav-item.active{background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:#fff}
+.nav-num{padding-top:2px;font-family:var(--mono);font-size:12px;text-align:right}.nav-copy{min-width:0}.nav-label{display:block;margin-top:6px;color:inherit;font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thumb-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:5px;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.28)}
+.thumb-stage{position:absolute;top:0;left:0;width:1600px;height:900px;transform-origin:top left}
+.thumb-stage .slide{width:1600px!important;height:900px!important;margin:0!important;box-shadow:none!important}
+.deck-lighttable{position:fixed;inset:0;z-index:8900;display:none;padding:58px 42px 84px;background:#171922;color:#fff;overflow:auto;overscroll-behavior:contain}
+.deck-lighttable.open{display:block}
+.lt-head{position:fixed;left:0;right:0;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;height:50px;padding:0 28px;background:rgba(23,25,34,.94);border-bottom:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px)}
+.lt-head b{font-size:15px}.lt-head span{font-size:12px;color:#9298a6}
+.lt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:24px 20px;max-width:1400px;margin:0 auto}
+.lt-item{min-width:0;padding:8px;border:0;border-radius:9px;background:transparent;color:#b8bdc8;cursor:pointer;text-align:left;contain:layout paint style}
+.lt-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.lt-item.active{outline:2px solid #5f7dea;background:rgba(95,125,234,.12)}
+.lt-item .thumb-frame{box-shadow:0 8px 24px rgba(0,0,0,.34)}
+.lt-meta{display:flex;gap:8px;margin-top:7px;font-size:12px}
+.lt-meta b{color:inherit}.lt-meta span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#858c9b}
+body.navigator-open #deck{padding-left:calc(var(--navigator-w) + 16px)}
+body.navigator-open .slide{width:min(calc(100vw - var(--navigator-w) - 32px),177.78vh);height:min(calc((100vw - var(--navigator-w) - 32px)*.5625),100vh)}
+body.preview-open{overflow:hidden}
+@media(max-width:700px){.deck-view-switcher,.deck-navigator,.deck-lighttable,.navigator-resizer{display:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<main id="deck">
+
+  <!-- 1 · 封面 / Cover -->
+  <section class="slide cover-slide" id="cover" data-layout="cover">
+    <div class="cover-grid">
+      <div class="cover-copy">
+        <div class="cover-kicker">盘古 训推算子开发 · 体验调研 / OPERATOR DEV · UX RESEARCH</div>
+        <h1 class="cover-title"><span class="kw">精度问题</span>，是当前算子开发体验里<br>最耗时、跨团队最广的那类黑洞</h1>
+        <p class="cover-desc">五类精度洞察点，全部收敛在同一条路径上：缺自动比对工具 → 逐层 dump 与打印 → 人工比对 golden。本 deck 梳理问题、原声、诉求与可对标的业界机会点。 / Five precision findings, one shared failure path — and where tooling can break it.</p>
+        <div class="cover-stats">
+          <div class="cs"><b>70–90%</b><span>RL 版本迭代时间<br>耗在训推精度对齐</span></div>
+          <div class="cs"><b>1–2 人月</b><span>迁移场景单次<br>精度定位常见耗时</span></div>
+          <div class="cs"><b>5 类</b><span>精度洞察点<br>贯穿迁移·RL·算子·低精度</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="cover-meta"><span>数据来源：全量问题对齐清单（136 行）+ 体验调研报告（0721 完整版）</span><span>2026-07 · 内部调研（匿名版）</span></div>
+  </section>
+
+  <!-- 2 · 研究概览 / 待决策 -->
+  <section class="slide" data-layout="overview">
+    <div class="head">
+      <div>
+        <div class="brand"><span>一、研究概览</span><span class="brand-dot">·</span><span>待决策事项</span></div>
+        <h2 class="title">精度是算子开发中<span class="bad">最耗时、跨团队最广、工具化最弱</span>的一类问题</h2>
+        <p class="subtitle"><span class="dim-chip">待决策 / Decision</span>是否将「精度自动化工具链」列为 CANN 面向盘古的优先投入方向。</p>
+      </div>
+      <div class="page-no">2 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="lead-c"><span class="lc-chip">核心判断 / Judgment</span><div>精度问题不缺人力投入，缺的是把「逐层 dump + 人工比对 golden」这条路径自动化的工具——它同时卡住了迁移、RL、算子与低精度四类场景。</div></div>
+      <div class="grid2" style="margin-top:1.4cqh;grid-template-columns:.92fr 1.08fr">
+        <div class="mstack">
+          <div class="mtile"><span class="num">70–90%</span><span class="lbl">RL 训推精度对齐占版本迭代时间；精度对不齐，性能优化根本没时间做</span></div>
+          <div class="mtile"><span class="num">1–2 人月</span><span class="lbl">GPU→NPU 迁移单次精度定位常见耗时；工具标红处未必是真因</span></div>
+          <div class="mtile"><span class="num">半天–1 天</span><span class="lbl">一个普通 Ascend C 算子精度问题的单人定位时间，靠 printf + 仿真日志</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-k"><span class="dot"></span>调研问题分布 · 按场景问题条数 / By scenario</div>
+          <div class="bars">
+            <div class="bar-row hi"><span>感知学习（含精度）</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="bnum">17</span></div>
+            <div class="bar-row"><span>模型性能调优</span><span class="bar-track"><span class="bar-fill" style="width:82%"></span></span><span class="bnum">14</span></div>
+            <div class="bar-row"><span>训练故障定位</span><span class="bar-track"><span class="bar-fill" style="width:59%"></span></span><span class="bnum">10</span></div>
+            <div class="bar-row hi"><span>算子功能及精度调试</span><span class="bar-track"><span class="bar-fill" style="width:53%"></span></span><span class="bnum">9</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="caption-note" style="margin-top:1.2cqh"><b>分布佐证：</b>15 个有效场景中，感知学习问题密度最高、且大量与精度耦合；「算子功能及精度调试」9 条居故障调试类前列——精度贯穿<span class="bad">知识获取、性能分析与故障调试</span>三大负担。</div>
+    </div>
+  </section>
+
+  <!-- 3 · 痛点全景 -->
+  <section class="slide" data-layout="landscape">
+    <div class="head">
+      <div>
+        <div class="brand"><span>一、研究概览</span><span class="brand-dot">·</span><span>痛点全景</span></div>
+        <h2 class="title">精度问题集中在 <span class="kw">5 个洞察点</span>，贯穿迁移、RL、算子、低精度四类场景</h2>
+        <p class="subtitle"><span class="dim-chip">全景 / Landscape</span>后续每页深入一个洞察点：用户处境 → 关键原声 → 用户需求 → 可对标机会点。</p>
+      </div>
+      <div class="page-no">3 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="evidence-table c5">
+        <div class="th">洞察点</div><div class="th">场景</div><div class="th">核心痛点</div><div class="th">耗时量级</div><div class="th">对标机会点</div>
+        <div><b>① 迁移精度对齐</b><span>报告 4.10</span></div><div>GPU→NPU 开源算法迁移</div><div>无专用比对工具，逐层 dump + golden 手工比对；msProbe 标红处未必是真因</div><div><span class="tag">1–2 人月</span></div><div>月之暗面：loss 分叉五步自动化定位</div>
+        <div><b>② RL 训推对齐</b><span>报告 4.13</span></div><div>RL 后训练 训推共进程</div><div>工具只给大方向，最终人工逐层打印；跨算子/训练/推理/框架多团队</div><div><span class="tag">70–90% 版本时间</span></div><div>英伟达 TE + 预检 SOP；字节 Seed 一致性平台</div>
+        <div><b>③ 算子精度定位</b><span>报告 4.6</span></div><div>Ascend C 算子开发</div><div>无 GDB 式断点，精度问题黑盒；看几十万行十六进制仿真日志</div><div><span class="tag">半天–1 天/个</span></div><div>英伟达 Nsight Compute 算子检测</div>
+        <div><b>④ 低精度误差</b><span>报告 4.15</span></div><div>A5 低精度 / FP8 训练</div><div>张量分布分析全靠自写 Python 脚本，海量张量低效排查</div><div><span class="tag">复现不稳·无产品</span></div><div>DeepSeek：FP8 分布监控前置</div>
+        <div><b>⑤ 报错不直观</b><span>报告 4.8（关联）</span></div><div>整网训练异常</div><div>错误用法不拦截，跑完才在精度数据上暴露；报错行非真因</div><div><span class="tag">2–3 天–1 周</span></div><div>月之暗面：N 卡分层报错 2h 闭环</div>
+      </div>
+      <div class="caption-note"><b>贯穿性根因（详见 P9）：</b>训推算子独立开发致实现不一致 · 浮点不满足结合律 · 计算图↔代码脱节 · 概率性问题难复现。</div>
+    </div>
+  </section>
+
+  <!-- 4 · 洞察一 GPU→NPU 迁移 -->
+  <section class="slide" data-layout="finding">
+    <div class="head">
+      <div>
+        <div class="brand"><span>洞察① 迁移精度对齐</span><span class="brand-dot">·</span><span>报告 4.10 / 清单洞察 2</span></div>
+        <h2 class="title">迁移后<span class="bad">没有专用比对工具</span>，只能逐层 dump 与 golden 手工比对，定位常达 1–2 人月</h2>
+        <p class="subtitle"><span class="dim-chip bad">证据边界</span>msProbe 能双端标红，但标红节点常只是误差扩散后的表现，真因在标红之前。</p>
+      </div>
+      <div class="page-no">4 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid2">
+        <div class="col">
+          <div class="panel-k evi"><span class="dot"></span>用户原声 / User voice</div>
+          <div class="voices">
+            <div class="voice"><span class="avatar av-in">01</span><div class="vbody"><p>"现在花得比较多的时间是精度问题。基本没有专用工具，都是<span class="q">逐层 dump 数据，然后跟 golden 逐层去比对</span>……定位精度问题是一个特别困难的事情。"</p><span class="who"><b>受访者 01</b> · <span class="tag-in">研发</span></span></div></div>
+            <div class="voice"><span class="avatar av-cust">02</span><div class="vbody"><p>"<span class="q">标红的地方不一定是精度产生处</span>，异常可能出现在标红之前，要一步一步往前定位……智谱的问题光迁移和精度定位就花了两个月，用工具找到问题的过程比学会用工具要长很多。"</p><span class="who"><b>受访者 02</b> · <span class="tag-cust">用户支持</span></span></div></div>
+            <div class="voice"><span class="avatar av-cust">03</span><div class="vbody"><p>"概率性问题复现很难，<span class="q">dump 也没 dump 到</span>，最终一个个替换算子跑一两天……整个花了两个星期，最后基本都要去修复融合算子的问题。"</p><span class="who"><b>受访者 03</b> · <span class="tag-cust">用户支持</span></span></div></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel-k need"><span class="dot"></span>用户需求 / Needs</div>
+          <ul class="needlist">
+            <li>建立<b>整网计算图 ↔ 代码</b>对应关系，点选节点自动加 dump，免手工找打点位置。</li>
+            <li>增强 msProbe <b>双端自动比较</b>，直接定位<b>首次分叉节点</b>，减少标红后人工回溯。</li>
+            <li>支持<b>概率性问题</b>的稳定复现、算子替换实验与调用链追踪。</li>
+            <li>TransferToNPU 从「算子可运行」扩展到<b>完整迁移验证与证据链</b>。</li>
+          </ul>
+          <div class="bench"><span class="bchip">对标 · 月之暗面</span><div>loss 分叉定位固化为五步自动化流程：阈值熔断 → 双端同权重前反向 → Tensor Hook 逐层拦截（不破坏计算图）→ 余弦相似度&lt;0.999 锁层 → 算子级下钻。</div></div>
+        </div>
+      </div>
+      <div class="caption-note"><b>设计启发：</b>把「找问题」从人工逐层比对，转为工具自动定位首次分叉 —— 用户明确要求「可视化整网、对应到代码、点选加 dump、自动标差异」。</div>
+    </div>
+  </section>
+
+  <!-- 5 · 洞察二 RL 训推对齐 -->
+  <section class="slide" data-layout="finding">
+    <div class="head">
+      <div>
+        <div class="brand"><span>洞察② RL 训推对齐</span><span class="brand-dot">·</span><span>报告 4.13 / 清单洞察 3</span></div>
+        <h2 class="title">训推精度对齐<span class="bad">吃掉版本迭代 70–90% 时间</span>，工具只给方向、最终靠人工逐层打印</h2>
+        <p class="subtitle"><span class="dim-chip bad">证据边界</span>生产线 logprob 卡在 92%（目标 0.99）持续 1–2 个月找不到根因，影响因素横跨算子/训推框架/模型结构。</p>
+      </div>
+      <div class="page-no">5 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid2">
+        <div class="col">
+          <div class="panel-k evi"><span class="dot"></span>用户原声 / User voice</div>
+          <div class="voices">
+            <div class="voice"><span class="avatar av-in">04</span><div class="vbody"><p>"版本发布 <span class="q">70~80% 以上时间先搞训推精度对齐</span>……当前做到 92，达不到 0.99，生产线上搞了一两个月还找不出来。最小的办法是每一层都打印，用 compare 工具比，有经验的三天、没经验更久，每个代际都要重来一遍。"</p><span class="who"><b>受访者 04</b> · <span class="tag-in">研发</span></span></div></div>
+            <div class="voice"><span class="avatar av-in">04</span><div class="vbody"><p>"我要的是<span class="q">调用链</span>——我调的每一个函数、推理哪个接口、改了哪一层；不能只有模型结构图。可以拿正常 token 跟不说人话的 token 比，看哪一层输出差异大。"</p><span class="who"><b>受访者 04</b> · <span class="tag-in">研发</span></span></div></div>
+            <div class="voice"><span class="avatar av-cust">05</span><div class="vbody"><p>"精度卡了半个多月。训推算子不一致，prefill 跟训练对齐过了 <span class="q">decode 还是对不齐</span>；module 打印太粗，算子级太细且训推算子序号对不上。"</p><span class="who"><b>受访者 05</b> · <span class="tag-cust">用户支持</span></span></div></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel-k need"><span class="dot"></span>用户需求 / Needs</div>
+          <ul class="needlist">
+            <li>从<b>同一 token 的训推概率</b>出发，按函数/接口调用链逐层展开，收敛到具体算子。</li>
+            <li>自动匹配训推两端节点并加点，支持<b>好样本 vs 差样本</b>对比。</li>
+            <li>跟踪推理框架 <b>commit/配置变化</b>，定位新特性引入的精度漂移。</li>
+            <li>算子发版前跑 RL 用例，推动<b>训推算子 FP16 一致性</b>，提前拦截。</li>
+            <li>形成<b>可移交证据包</b>（问题边界/责任层/差异节点），减少团队来回退转。</li>
+          </ul>
+          <div class="bench"><span class="bchip">对标 · 英伟达 / 字节</span><div>英伟达 TE 统一训推底层算子实现，从根源消漂移（减 70–80% 跨阶段偏差）+ 两段式预检 SOP；字节 Seed 训推一致性平台自动指出差异节点后提工单。</div></div>
+        </div>
+      </div>
+      <div class="caption-note"><b>结构性根因：</b>融合算子训推独立开发、走性能优先；且浮点不满足结合律，换精度/换 NPU 必然产生差异 —— 对齐工具治标，算子一致性改造治本。</div>
+    </div>
+  </section>
+
+  <!-- 6 · 洞察三 Ascend C 精度定位 -->
+  <section class="slide" data-layout="finding">
+    <div class="head">
+      <div>
+        <div class="brand"><span>洞察③ 算子精度定位</span><span class="brand-dot">·</span><span>报告 4.6 / 清单洞察 10</span></div>
+        <h2 class="title">Ascend C <span class="bad">无 GDB 式断点</span>，精度问题是黑盒，靠看几十万行十六进制仿真日志</h2>
+        <p class="subtitle"><span class="dim-chip bad">证据边界</span>CPU golden 与 Ascend C 执行步骤粒度对不上，NZ 内存排布下人工比对不直观；概率问题跑十次错一次难复现。</p>
+      </div>
+      <div class="page-no">6 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid2">
+        <div class="col">
+          <div class="panel-k evi"><span class="dot"></span>用户原声 / User voice</div>
+          <div class="voices">
+            <div class="voice"><span class="avatar av-op">06</span><div class="vbody"><p>"碰到精度问题代码能跑、只是结果不对，就得看 eslModel 仿真日志——<span class="q">一个算子几十万行，寄存器值全是十六进制、得自己转成 FP32 去对</span>，还要处理循环里某一次才出错的情况，特别繁琐。"</p><span class="who"><b>受访者 06</b> · <span class="tag-op">算子开发</span></span></div></div>
+            <div class="voice"><span class="avatar av-op">07</span><div class="vbody"><p>"精度问题就是黑盒——靠 dump tensor 和 printf 打值，一个人要定位半天到一天；<span class="q">CPU golden 一行公式，Ascend C 拆成很多步，没法细粒度映射</span>；tensor 又大、内存里是 NZ 排布，人去比对很不直观。"</p><span class="who"><b>受访者 07</b> · <span class="tag-op">算子开发</span></span></div></div>
+            <div class="voice"><span class="avatar av-in">08</span><div class="vbody"><p>"FlashAttention routing 算子，一个参数 INT32 另一个 BF16，<span class="q">算子不报错但内部结果不对</span>，给精度定位带来很大困难。"</p><span class="who"><b>受访者 08</b> · <span class="tag-in">研发</span></span></div></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel-k need"><span class="dot"></span>用户需求 / Needs</div>
+          <ul class="needlist">
+            <li>增强 msDebug <b>源码映射与断点</b>，支持查看寄存器、UB、内存 buffer 与类型化数据。</li>
+            <li>提供 <b>CPU golden ↔ Ascend C 各执行步骤的可视化逐步比对</b>，快速找首次差异位置。</li>
+            <li>算子加速库入口<b>拦截不支持的参数组合</b>并明确报错，避免以精度异常扩散。</li>
+            <li>提高 msSanitizer 内存越界/同步问题准确率，并提供 <b>API + 结构化输出</b>供 Agent 调用。</li>
+          </ul>
+          <div class="bench"><span class="bchip">对标 · 英伟达 Nsight</span><div>Nsight Compute 配套算子检测：加载手写/自定义/TE 算子做底层拆解，看寄存器占用、共享内存冲突、读写延迟，单步调试 kernel、定位越界访问。</div></div>
+        </div>
+      </div>
+      <div class="caption-note"><b>设计启发：</b>用户已自建「内存/同步 Skill + printf 替换信号 API」等土办法固化人工排查 —— 说明官方工具的可观测与结构化输出缺口，是 Agent 化的最大入口。</div>
+    </div>
+  </section>
+
+  <!-- 7 · 洞察四 A5 低精度 -->
+  <section class="slide" data-layout="finding">
+    <div class="head">
+      <div>
+        <div class="brand"><span>洞察④ 低精度误差</span><span class="brand-dot">·</span><span>报告 4.15 / 清单洞察 9</span></div>
+        <h2 class="title">低精度量化误差定位<span class="bad">全靠自写 Python 脚本</span>，在海量张量中低效排查</h2>
+        <p class="subtitle"><span class="dim-chip bad">证据边界</span>BF16/MXFP8 正常、FP8 收敛失败；复现不稳、数据体量巨大，公司内外均无现成工具。</p>
+      </div>
+      <div class="page-no">7 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid2">
+        <div class="col">
+          <div class="panel-k evi"><span class="dot"></span>用户原声 / User voice</div>
+          <div class="voices">
+            <div class="voice"><span class="avatar av-in">09</span><div class="vbody"><p>"有些格式下训练收敛会出问题，<span class="q">BF16 和 MXFP8 是 OK 的但 FP8 不行</span>……需要一个工具插件分析量化误差的传播链路、从哪个地方引入。但数值分析很麻烦：复现过程不一定能复现，数据体量非常庞大。"</p><span class="who"><b>受访者 09</b> · <span class="tag-in">研发</span></span></div></div>
+            <div class="voice"><span class="avatar av-in">09</span><div class="vbody"><p>"正态分布、t 分布、贝塔分布之类都要<span class="q">自己写脚本，取权重分 bin 画分布曲线，提取 kurtosis 等指标</span>，再放到 Jupyter notebook 里可视化；现在还没有形成服务型或产品型功能。"</p><span class="who"><b>受访者 09</b> · <span class="tag-in">研发</span></span></div></div>
+          </div>
+          <div class="bench"><span class="bchip">对标 · DeepSeek</span><div>低精度训练以 FP8 为主，早期靠监控 batch logit 分布 + 数据 shuffle 策略保证 FP8 稳定、防 loss spike——把「分布监控前置到训练策略」。</div></div>
+        </div>
+        <div class="col">
+          <div class="panel-k need"><span class="dot"></span>用户需求 / Needs</div>
+          <ul class="needlist">
+            <li><b>自动采集并展示</b>关键张量的分布、极值、kurtosis 与误差传播，免重复写脚本。</li>
+            <li>在海量张量中定位<b>首次误差引入层</b>，支持跨步骤追踪，缩小排查范围。</li>
+            <li>沉淀 <b>FP8 收敛失败</b>的复现、对比、诊断流程，可复用而非每次从头分析。</li>
+            <li>将用户已自研的<b>量化误差传播插件产品化</b>，形成稳定统一的分析入口。</li>
+          </ul>
+          <div class="caption-note" style="margin-top:auto"><b>机会信号：</b>这是唯一一个「公司内外都没有对标工具」的洞察点，用户已自研插件、需求强烈但挑战持续 —— 产品化门槛低、差异化高。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · 洞察五 报错不直观（关联） -->
+  <section class="slide" data-layout="finding">
+    <div class="head">
+      <div>
+        <div class="brand"><span>洞察⑤ 报错不直观（关联）</span><span class="brand-dot">·</span><span>报告 4.8 / 清单洞察 8</span></div>
+        <h2 class="title">错误用法不拦截，<span class="bad">跑完整网才以「精度异常」暴露</span>，定位链路 2–3 天到一周</h2>
+        <p class="subtitle"><span class="dim-chip bad">证据边界</span>报错行非真因（常是上游 shape/dtype 不对、内存越界），有效信息埋在 Device 侧 plog、不写进标准输出。</p>
+      </div>
+      <div class="page-no">8 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid2">
+        <div class="col">
+          <div class="panel-k evi"><span class="dot"></span>用户原声 / User voice</div>
+          <div class="voices">
+            <div class="voice"><span class="avatar av-in">01</span><div class="vbody"><p>"<span class="q">错误使用方法希望自动以报错形式提示，不要完整跑完才反映在精度数据上</span>。比如 shape 有问题的，可以告诉我哪个参数输入的 shape 是什么、问题是什么，我就能找到问题。"</p><span class="who"><b>受访者 01</b> · <span class="tag-in">研发</span></span></div></div>
+            <div class="voice"><span class="avatar av-in">09</span><div class="vbody"><p>"报错那句代码不一定是原因，可能<span class="q">上游算子 shape 不对、dtype 不一样或内存越界</span>……逻辑没问题就逐行打印 shape dtype，看经过哪个算子后不对；大规模任务还要排队，debug 很费时间。"</p><span class="who"><b>受访者 09</b> · <span class="tag-in">研发</span></span></div></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel-k need"><span class="dot"></span>用户需求 / Needs（精度相关）</div>
+          <ul class="needlist">
+            <li>直接指出问题参数、shape、dtype 与<b>不支持的组合</b>，识别最早异常节点。</li>
+            <li>错误用法<b>运行时拦截</b>，避免问题以精度异常形式向下游扩散。</li>
+            <li>将 Device 侧 plog 有效信息<b>自动汇总到训练日志</b>并给可读摘要。</li>
+          </ul>
+          <div class="bench"><span class="bchip">对标 · 月之暗面（N 卡）</span><div>各层报错清晰可读 + 配套工具（NCCL Flight Recorder 拆通信、框架 traceback 自动推飞书、算子层 Compute Sanitizer 精准定位），<b>2 小时内完成捕捉→锁定→修复闭环</b>。</div></div>
+        </div>
+      </div>
+      <div class="caption-note"><b>与精度的关系：</b>报错不在运行时拦截，就把「参数误用」推迟成「精度异常」，放大了前四类洞察的定位成本 —— 入口拦截是精度问题的上游治理。</div>
+    </div>
+  </section>
+
+  <!-- 9 · 共性根因 -->
+  <section class="slide" data-layout="rootcause">
+    <div class="head">
+      <div>
+        <div class="brand"><span>四、共性剖析</span><span class="brand-dot">·</span><span>结构性根因</span></div>
+        <h2 class="title">四条结构性根因，把精度问题<span class="bad">锁死在「人工逐层打印」</span></h2>
+        <p class="subtitle"><span class="dim-chip">根因 / Root cause</span>五个洞察点表象不同，但都因为同样的结构性原因退化为人工排查。</p>
+      </div>
+      <div class="page-no">9 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="grid2" style="grid-template-columns:1fr 1fr">
+        <div class="panel">
+          <div class="panel-k evi"><span class="dot"></span>根因 1 · 训推算子实现不一致</div>
+          <p style="margin:0;font-size:var(--fs-sm);line-height:1.58;color:var(--ink-1)">融合算子训推<b>独立开发、走性能优先</b>，prefill 对齐了 decode 仍对不齐。是 RL 训推漂移的第一结构性来源。</p>
+        </div>
+        <div class="panel">
+          <div class="panel-k evi"><span class="dot"></span>根因 2 · 浮点不满足结合律</div>
+          <p style="margin:0;font-size:var(--fs-sm);line-height:1.58;color:var(--ink-1)">"换个精度或换个 NPU，<b>a+b+c 肯定不等于 (a+b)+c</b>"。差异物理存在，只能靠一致性改造/确定性计算压制。</p>
+        </div>
+        <div class="panel">
+          <div class="panel-k evi"><span class="dot"></span>根因 3 · 计算图/调用链 ↔ 代码脱节</div>
+          <p style="margin:0;font-size:var(--fs-sm);line-height:1.58;color:var(--ink-1)">工具给的是模型结构图或标红表格，<b>回不到「哪一行代码/哪个接口」</b>；用户反复要求调用链级穿透与点选加 dump。</p>
+        </div>
+        <div class="panel">
+          <div class="panel-k evi"><span class="dot"></span>根因 4 · 概率性问题难复现</div>
+          <p style="margin:0;font-size:var(--fs-sm);line-height:1.58;color:var(--ink-1)">跑十次错一次、<b>dump 采不到</b>，只能长时间试跑或逐个替换算子，把定位周期从天级拉到人月级。</p>
+        </div>
+      </div>
+      <div class="lead-c rootc" style="margin-top:1.2cqh"><span class="lc-chip">共同后果 / Consequence</span><div>四条根因叠加，使所有精度定位最终都退化为「逐层 dump / 打印 + 手工比对 golden」——这正是工具化能撬动的最大杠杆。</div></div>
+    </div>
+  </section>
+
+  <!-- 10 · 机会方向 / 能力地图 -->
+  <section class="slide" data-layout="opportunity">
+    <div class="head">
+      <div>
+        <div class="brand"><span>五、机会方向</span><span class="brand-dot">·</span><span>能力地图</span></div>
+        <h2 class="title">从「人工比对」到「<span class="kw">自动定位首次分叉</span>」——一张精度工具链能力地图</h2>
+        <p class="subtitle"><span class="dim-chip">建议 / Recommendation</span>把散落在五个洞察点的诉求，收敛为四项可对标业界的能力投入。</p>
+      </div>
+      <div class="page-no">10 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="maprow">
+        <div class="mapcol">
+          <div class="mh">现状 · 人工路径</div>
+          <div class="mapcell from">逐层 dump + torch golden 手工比对，标红处还要人工回溯</div>
+          <div class="mapcell from">人工逐层打印张量，module 太粗 / 算子太细、序号对不上</div>
+          <div class="mapcell from">看几十万行十六进制仿真日志，CPU golden 与执行步骤对不上</div>
+          <div class="mapcell from">自写 Python + Jupyter 分析张量分布，无产品化入口</div>
+        </div>
+        <div class="maparrow">→</div>
+        <div class="mapcol">
+          <div class="mh acc">目标能力 · 对标业界</div>
+          <div class="mapcell to"><b>① 计算图↔代码自动比对：</b>点选加 dump、自动定位首次分叉节点<span style="color:var(--ink-3)">（月之暗面 / 字节 Seed）</span></div>
+          <div class="mapcell to"><b>② 训推调用链穿透：</b>同一 token 概率沿函数/接口逐层展开 + commit 追踪<span style="color:var(--ink-3)">（英伟达 SOP）</span></div>
+          <div class="mapcell to"><b>③ 算子级精度可观测：</b>断点/寄存器/golden 逐步比对 + 入口参数拦截<span style="color:var(--ink-3)">（Nsight Compute）</span></div>
+          <div class="mapcell to"><b>④ 低精度误差分析产品化：</b>张量分布/kurtosis/误差传播自动采集<span style="color:var(--ink-3)">（DeepSeek）</span></div>
+        </div>
+      </div>
+      <div class="caption-note"><b>治本方向（超出工具范畴）：</b>推动<b>训推算子一致性改造 + 发版前 RL 预检</b>，从根源减少漂移——对标英伟达 Transformer Engine 统一训推底层实现的路线。</div>
+    </div>
+  </section>
+
+  <!-- 11 · 附录 · 证据下钻 -->
+  <section class="slide appendix" data-layout="appendix">
+    <div class="head">
+      <div>
+        <div class="brand"><span>附录 · 证据下钻</span><span class="brand-dot">·</span><span>Appendix</span></div>
+        <h2 class="title">证据附录：<span class="kw">完整原声 · CANN 反馈 · 竞品原文</span></h2>
+        <p class="subtitle"><span class="dim-chip">下钻 / Drill-down</span>供追问时逐条回溯；内容较长，<span class="apx-hint">↕ 区域内可滚动</span>。</p>
+      </div>
+      <div class="page-no">11 / 12</div>
+    </div>
+    <div class="slide-body">
+      <div class="apx-scroll">
+
+        <div>
+          <div class="apx-sec-h"><span class="n">A</span>完整用户原声（按洞察点）<span class="en">/ Full user voices</span></div>
+          <div class="apx-grid">
+            <div class="apx-card"><span class="avatar av-in">01</span><div class="vbody"><p class="apx-q"><span class="apx-ins">①迁移</span>"现在花得比较多的时间是精度问题。基本没有专用工具，都是<span class="q">逐层 dump 数据，然后跟 golden 逐层去比对</span>，可能用 torch 脚本去比。算子交付后跑端到端精度/性能测试，出现精度问题要去定位，定位精度问题是一个特别困难的事情。"</p><span class="apx-who"><b>受访者 01</b> · 研发</span></div></div>
+            <div class="apx-card"><span class="avatar av-in">10</span><div class="vbody"><p class="apx-q"><span class="apx-ins">①迁移</span>"精度不对的时候，定位是哪里的原因，这个过程比较费时间。比较容易出现在并行切分不对，或有些融合算子不满足约束条件……打印完还要识别到哪一行代码或哪个算子有问题；<span class="q">还要自己写个简单工具做 Tensor 对比、算矩阵相似度，不能自动标注差异位置</span>。如果能直接可视化整网模型、对应到代码，我想在某处加 Dump 就点一下某个框，对比结果也可视化。"</p><span class="apx-who"><b>受访者 10</b> · 研发</span></div></div>
+            <div class="apx-card"><span class="avatar av-cust">02</span><div class="vbody"><p class="apx-q"><span class="apx-ins">①迁移</span>"训练和推理都有精度工具，采集 NPU 和 GPU 数据生成 Excel 比对、差异大会标红，但<span class="q">标红的地方不一定是精度产生处，异常可能出现在标红之前，要一步一步往前定位</span>；MindSpeed 包装 Megatron，调用栈有时不能精准定位。智谱光迁移和精度定位就花了两个月……用工具找到问题的过程比学会用工具要长很多。内部在想能不能用 AI 自动跑数、比对、告诉去哪里定位代码，据我了解还没有。"</p><span class="apx-who"><b>受访者 02</b> · 用户支持</span></div></div>
+            <div class="apx-card"><span class="avatar av-cust">03</span><div class="vbody"><p class="apx-q"><span class="apx-ins">①迁移</span>"用了 CANN 一个算子，实现方式有问题，属于概率性问题，复现场景很难，<span class="q">dump 也没 dump 到</span>，最终通过最原始的方式一个个替换算子，跑了一两天发现跟算子有关系，再拉算子开发一行行看代码分析，整个花了两个星期。找他们时直接说算子没问题、是不是你用的不对，最后基本都要去修复融合算子的问题。"</p><span class="apx-who"><b>受访者 03</b> · 用户支持</span></div></div>
+            <div class="apx-card"><span class="avatar av-in">04</span><div class="vbody"><p class="apx-q"><span class="apx-ins">②RL</span>"版本发布绝大部分 <span class="q">70~80% 以上时间先搞训推精度对齐</span>……当前做到 92，基本达不到 0.99，生产线上已经搞了一两个月还找不出来。最小的办法是每一层都打印，用 compare 类工具比，有经验的大概三天、没经验更久，大模型每个迭代都得做一遍。浮点精度计算本身，换个精度或换个 NPU，a+b+c 肯定不等于 (a+b)+c……算子团队也在搞训推算子 FP16 一致性，也在搞 BSA 确定性计算，但代价很大。"</p><span class="apx-who"><b>受访者 04</b> · 研发</span></div></div>
+            <div class="apx-card"><span class="avatar av-cust">05</span><div class="vbody"><p class="apx-q"><span class="apx-ins">②RL</span>"适配、性能和精度是三个问题，精度也很严重，已经卡了半个多月。训练和推理算子不一致，现场把推理 BF16 改成 FP32 解决一些；profile 跟训练对齐过了 <span class="q">decode 还是对不齐</span>。定位基本靠手动加打印点，module 打印太粗，算子级太细且训推算子序号对不上，得看调用栈文件再比。理想是根据训练和推理代码分别构建计算流程，匹配代码对应位置自动打点，打完点直接告诉差异。"</p><span class="apx-who"><b>受访者 05</b> · 用户支持</span></div></div>
+            <div class="apx-card"><span class="avatar av-op">06</span><div class="vbody"><p class="apx-q"><span class="apx-ins">③算子</span>"Ascend C 最困难的就是没法调试：A3 有 MindStudio Debug，但优化等级高、函数全 inline 成汇编，行对应关系很难找；A5 上现在连 MindStudio Debug 都没有。<span class="q">碰到精度问题代码能跑、只是结果不对，就得看 exModel 仿真日志——一个算子几十万行，每条汇编指令的寄存器值全是十六进制、得自己转成 FP32 去对</span>，还要处理循环里某一次才出错的情况，特别繁琐。"</p><span class="apx-who"><b>受访者 06</b> · 算子开发</span></div></div>
+            <div class="apx-card"><span class="avatar av-op">07</span><div class="vbody"><p class="apx-q"><span class="apx-ins">③算子</span>"整个算子开发里耗时最长的是问题定位，分 AI core 异常（内存、同步）和精度两类。<span class="q">精度问题就是黑盒——靠 dump tensor 和 printf 打值，一个普通精度问题一个人要定位半天到一天</span>；CPU 上写的 golden 一行公式就完成一大坨计算，Ascend C 拆成很多步，对应关系没法细粒度映射；tensor 又大、内存里是 NZ 排布不是 ND，人去比对很不直观。还有概率问题跑十次才错一次，很难稳定复现。"</p><span class="apx-who"><b>受访者 07</b> · 算子开发</span></div></div>
+            <div class="apx-card"><span class="avatar av-in">09</span><div class="vbody"><p class="apx-q"><span class="apx-ins">④低精度</span>"有些格式下训练收敛会出现问题，<span class="q">BF16 和 MXFP8 是 OK 的但 FP8 不行</span>，可以看到从哪个地方开始出现较大跳变或误差引入——我们需要工具插件分析量化误差的传播链路、从哪引入。但数值分析很麻烦：复现过程不一定能复现，数据体量非常庞大……正态分布、t 分布、贝塔分布都要自己写脚本，取权重分 bin 画分布曲线，提取 kurtosis 等指标；都是 Python 自己写、依赖 Jupyter，还没形成产品型功能，公司内外类似工具倒没有。"</p><span class="apx-who"><b>受访者 09</b> · 研发</span></div></div>
+            <div class="apx-card"><span class="avatar av-in">09</span><div class="vbody"><p class="apx-q"><span class="apx-ins">⑤报错</span>"算子报 HCCL 通信错误或 corner ops 错误我们看不懂，只能知道框架哪块计算出错，要一层层找框架负责人、算子接口或开发，链路很长，短的两三天长的一周。<span class="q">报错那句代码不一定是原因，可能上游算子 shape 不对、dtype 不一样或内存越界</span>，逻辑没问题就逐行打印 shape dtype，看经过哪个算子后不对；大规模任务还要排队，debug 很费时间。"</p><span class="apx-who"><b>受访者 09</b> · 研发</span></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="apx-sec-h"><span class="n">B</span>CANN 反馈（清单 K 列摘录，精度相关）<span class="en">/ CANN feedback</span></div>
+          <div class="ktable">
+            <div class="kh">问题条目 / Item</div><div class="kh">CANN 反馈 · 归属 / Feedback &amp; owner</div>
+            <div><b>③ 精度定位比对（10.1）</b>缺标杆比对、人工分析重</div><div>构建比对优化 / 比对工具，减少人工分析、加速比对过程 —— <b>UCD 原峰</b></div>
+            <div><b>③ 无 GDB 式断点（10.1）</b>Device 侧不可断点调试</div><div>GDB 与产品线对齐</div>
+            <div><b>③ 内存检测工具</b>官方 msSanitizer 有误报</div><div>以产品线为主</div>
+            <div><b>⑤ 报错不直观（8.1）</b>有效信息埋在 plog</div><div>算子分队</div>
+            <div><b>算子清单总表（5.3）</b>按代际/训推/精度分类查不到</div><div>算子分队</div>
+            <div><b>文档错误（6.1）</b>参数说明不全、提单未修</div><div>算子分队</div>
+            <div><b>性能可观测（11.1）</b>缺 cache/bank 级观测</div><div>A5 有 timeline（以产品线为主）</div>
+            <div><b>测试框架（13.2）</b>golden/yaml 不互通</div><div>算子分队</div>
+            <div><b>PyPTO 观测（15.2）</b>打印/反汇编/LSP 缺口</div><div>PyPTO 后续考虑支持</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="apx-sec-h"><span class="n">C</span>竞品机会点原文（专家访谈）<span class="en">/ Benchmark opportunities</span></div>
+          <div class="apx-bench">
+            <div class="bc"><div class="bh"><span class="g">专家 01</span>①迁移 · loss 分叉五步自动化定位</div><div class="bt">"TensorBoard 监测到国产卡 loss 曲线跟 NV 偏离度超过阈值就局部熔断；然后在测试床上两端加载完全相同的权重跟输入，强制执行前向和反向传播；用自研 Tensor Hook 注入脚本，不破坏原有计算图，自动拦截每一层 Transformer layer 的输出；再逐层自动化比对两端 tensor 的余弦相似度和绝对误差，相似度低于 0.999 就锁定精度分叉在哪一层；锁死该层之后再用国产分析工具下钻。"</div></div>
+            <div class="bc"><div class="bh"><span class="g">专家 02</span>②RL · RLHF 前置规避 + 事后定位 SOP</div><div class="bt">"已梳理面向 RL 训推精度不一致的 SOP，分前置规避和事后定位两段：上线前核对训推两端混合精度、loss scaling、归一化、激活算子，强制校验是否统一用 TE 算子、并行分片、NCCL 同步，不一致给模板一键对齐；环境基线固化、锁版本、训推同镜像；线上开 NVTX 张量埋点、定时导权重和中间特征快照供溯源；漂移后按单卡→多卡→算子→并行→数据链路分层定位。客户反馈上线前预检人力耗时降至少 60 到 70%，线上精度漂移回溯定位缩短大概 60%。"</div></div>
+            <div class="bc"><div class="bh"><span class="g">专家 02</span>②RL · Transformer Engine 训推一致性</div><div class="bt">"TE 核心是统一训推两端底层算子实现：训练替换原生 PyTorch 算子、推理 TensorRT 复用同一套 TE 底层 CUDA，前后向数值浮点规则一致，从根源消除算子漂移；RLHF 里 SFT、奖励模型、Actor、Critic 全用 TE 算子能减大概 70% 到 80% 跨阶段偏差。偏高效落地首选 BF16 到 FP16，误差能压到原来大概七八分之一，代价是显存涨 20%、速度降 20%，大概六七成问题明显改善、不用改架构。"</div></div>
+            <div class="bc"><div class="bh"><span class="g">专家 03</span>②RL · 训推一致性平台 + 算子编排仿真</div><div class="bt">"Seed 工具有训推一致性分析，输出训练和推理 softmax 概率分布一致性，两边画正态图、均值方差，用假设检验告诉是否真一致。算子测试工具在两边不同算子编排下看输出差异，系统拿到指定芯片算子序列可视化、拖动编排，统计每个算子中间结果两边是否对齐，不一致会输出哪个节点差异大；然后找 infra 提工单，一般要求改推理那套。"</div></div>
+            <div class="bc"><div class="bh"><span class="g">专家 01</span>②RL · 全自动 tensor hook 逐层下钻</div><div class="bt">"推理引擎用 Flash Decoding 这类加速算子压榨性能会有漂移，同一个 token 训练端跟推理端的余弦度会低于 0.95，导致强化学习跑偏；训练端序列并行强制切分也会漂移。我们现在做全自动运行 tensor hook 的横向拦截，逐层自动化对比，再通过算子重构加确定性约束解决，全程不手动。"</div></div>
+            <div class="bc"><div class="bh"><span class="g">专家 02</span>③算子 · Nsight Compute 算子检测</div><div class="bt">"算子调试比较成熟，核心载体是 Nsight Compute 配套的算子检测工具，能加载手写 CUDA 算子、自定义算子、TE 算子做底层拆解，看寄存器占用、共享内存冲突、读写延迟、全局内存，还能单步调试 kernel、定位越界访问。"</div></div>
+            <div class="bc"><div class="bh"><span class="g">专家 04</span>④低精度 · FP8 分布监控前置到训练策略</div><div class="bt">"大部分训练都是低精度，主要关注 FP8 训练。FP8 训练早期非常容易 loss spike，要关注数据打散程度、每个 batch logit 分布，shuffle 策略使计算在稳定之前数据分布均匀、不出现极端值。"</div></div>
+            <div class="bc"><div class="bh"><span class="g">专家 01</span>⑤报错 · N 卡分层报错 2h 闭环</div><div class="bt">"NCCL 的报错都很清楚，Unreachable 还是 Wrong Rank 都会给清楚的信号，Flight Recorder 直接拆解通信过程；框架层面 DDP 信号不同步、显存越界、设备错配，直接看到非常详细的 Python traceback，Vector 抓取 50 行错误栈推到内部飞书；算子层非法内存访问、溢出、index 越界也写得很清楚。基本 2 小时内可以完成捕捉、锁定、修复的闭环。"</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 · 结语 -->
+  <section class="slide dark-slide" data-layout="closing">
+    <div class="slide-body">
+      <div class="closing">
+        <h2>精度问题的答案不是「更多人力」，<br>而是把<span class="kw">人工比对</span>变成<span class="kw">自动定位</span>。</h2>
+        <p class="note">五个洞察点、一条共同路径、四项可对标的能力投入。用户的诉求高度一致：让工具直接告诉「差异首次出现在哪一层、对应哪一行代码」，而不是给一个还要人工回溯的方向。</p>
+        <div class="src">数据来源 / Source<br>· 《【全量】盘古训推算子开发问题对齐清单》（136 数据行）<br>· 《【完整版 0721】盘古 训推 算子开发 体验调研报告》（15 问题剖析）<br>本报告聚焦精度问题。受访者及外部专家均以匿名编号标识。</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<aside class="deck-navigator" aria-label="幻灯片导航 / Slide navigator"><div class="nav-title">导航器 / Navigator · <span class="nav-count">12 页</span></div><div class="nav-list"></div></aside>
+<div class="navigator-resizer" role="separator" aria-orientation="vertical" aria-label="调整导航器宽度 / Resize navigator" aria-valuemin="220" aria-valuemax="420" tabindex="0"></div>
+<section class="deck-lighttable" role="region" aria-labelledby="overview-title" aria-hidden="true" inert><div class="lt-head"><b id="overview-title">幻灯片总览 / Overview</b><span>点击任意页面返回演示 / Click a slide to resume</span></div><div class="lt-grid"></div></section>
+<nav class="deck-view-switcher" aria-label="视图切换 / View switch">
+  <button type="button" data-view="slide" class="active" title="幻灯片视图 (1) / Slide view" aria-label="幻灯片视图 / Slide view" aria-pressed="true">演示</button>
+  <button type="button" data-view="navigator" title="导航器 (2) / Navigator" aria-label="导航器 / Navigator" aria-pressed="false">导航</button>
+  <button type="button" data-view="overview" title="总览 (3) / Overview" aria-label="幻灯片总览 / Overview" aria-pressed="false">总览</button>
+  <span class="deck-position" aria-live="polite">1 / 12</span>
+</nav>
+
+<div class="lightbox" aria-hidden="true"><div class="lightbox-media"></div></div>
+<script>
+/* ==== 三视图导航：幻灯片 / 导航器 / 总览 ==== */
+(function(){
+  var deck=document.getElementById('deck');
+  var slides=[].slice.call(deck.querySelectorAll(':scope>.slide'));
+  var nav=document.querySelector('.deck-navigator'),navList=nav.querySelector('.nav-list'),navCount=nav.querySelector('.nav-count');
+  var lighttable=document.querySelector('.deck-lighttable'),ltGrid=lighttable.querySelector('.lt-grid');
+  var switcher=document.querySelector('.deck-view-switcher'),position=switcher.querySelector('.deck-position'),resizer=document.querySelector('.navigator-resizer'),current=0,navBuilt=false,overviewBuilt=false;
+  var storageKey='deckNavigatorWidth:'+location.pathname;
+  if(navCount)navCount.textContent=slides.length+' 页';
+  slides.forEach(function(slide,i){var pageNo=slide.querySelector('.page-no');if(pageNo)pageNo.textContent=(i+1)+' / '+slides.length;});
+  function pageLabel(slide,i){
+    var chapter=slide.querySelector('.brand'),title=slide.querySelector('.title,.cover-title');
+    var chapterText=chapter?chapter.textContent.trim().replace(/\s+/g,' '):'';
+    var titleText=title?title.textContent.trim().replace(/\s+/g,' '):'';
+    return (chapterText&&titleText?chapterText+' — '+titleText:(titleText||chapterText||'第 '+(i+1)+' 页'));
+  }
+  function makeThumb(slide){
+    var frame=document.createElement('div');frame.className='thumb-frame';
+    var stage=document.createElement('div');stage.className='thumb-stage';
+    var clone=slide.cloneNode(true);clone.removeAttribute('id');clone.setAttribute('aria-hidden','true');clone.setAttribute('inert','');
+    clone.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id');});
+    clone.querySelectorAll('[data-full]').forEach(function(el){el.removeAttribute('data-full');});
+    clone.querySelectorAll('img').forEach(function(img){img.loading='lazy';img.decoding='async';});
+    clone.querySelectorAll('video,audio').forEach(function(media){media.pause&&media.pause();media.removeAttribute('autoplay');media.removeAttribute('src');media.setAttribute('preload','none');media.querySelectorAll('source').forEach(function(source){source.removeAttribute('src');});});
+    clone.querySelectorAll('iframe').forEach(function(frame){frame.removeAttribute('src');frame.setAttribute('title','缩略图中已停用 / Disabled in thumbnail');});
+    clone.querySelectorAll('a,button,input,select,textarea,[tabindex]').forEach(function(el){el.setAttribute('tabindex','-1');});
+    stage.appendChild(clone);frame.appendChild(stage);return frame;
+  }
+  function activateItem(item,callback){item.setAttribute('role','button');item.setAttribute('tabindex','0');item.addEventListener('click',callback);item.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();callback();}});}
+  function goTo(i,keepNavigator){current=Math.max(0,Math.min(slides.length-1,i));setView(keepNavigator?'navigator':'slide',false);slides[current].scrollIntoView({behavior:'smooth',block:'center'});updateActive();if(!keepNavigator)switcher.querySelector('[data-view="slide"]').focus();}
+  function buildNavigator(){
+    if(navBuilt)return;navBuilt=true;
+    slides.forEach(function(slide,i){
+      var label=pageLabel(slide,i),n=document.createElement('div'),copy=document.createElement('div');n.className='nav-item';n.setAttribute('aria-label','打开第 '+(i+1)+' 页：'+label+' / Open slide '+(i+1));n.innerHTML='<span class="nav-num">'+(i+1)+'</span>';copy.className='nav-copy';copy.appendChild(makeThumb(slide));copy.insertAdjacentHTML('beforeend','<span class="nav-label"></span>');copy.querySelector('.nav-label').textContent=label;n.appendChild(copy);activateItem(n,function(){goTo(i,true);});navList.appendChild(n);
+    });
+    requestAnimationFrame(sizeThumbs);
+  }
+  function buildOverview(){
+    if(overviewBuilt)return;overviewBuilt=true;
+    slides.forEach(function(slide,i){
+      var label=pageLabel(slide,i),item=document.createElement('div');item.className='lt-item';item.setAttribute('aria-label','打开第 '+(i+1)+' 页：'+label+' / Open slide '+(i+1));item.appendChild(makeThumb(slide));
+      var meta=document.createElement('div');meta.className='lt-meta';meta.innerHTML='<b></b><span></span>';meta.querySelector('b').textContent=i+1;meta.querySelector('span').textContent=label;item.appendChild(meta);
+      activateItem(item,function(){goTo(i);});ltGrid.appendChild(item);
+    });
+    requestAnimationFrame(sizeThumbs);
+  }
+  function sizeThumbs(){
+    document.querySelectorAll('.deck-navigator .thumb-frame,.deck-lighttable .thumb-frame').forEach(function(frame){var width=frame.clientWidth;if(width<=0)return;var stage=frame.querySelector('.thumb-stage');stage.style.transform='scale('+(width/1600)+')';});
+  }
+  function setNavigatorWidth(value){var w=Math.max(220,Math.min(420,Math.round(value)));document.documentElement.style.setProperty('--navigator-w',w+'px');resizer.setAttribute('aria-valuenow',w);try{localStorage.setItem(storageKey,w)}catch(e){}if(navBuilt||overviewBuilt)requestAnimationFrame(sizeThumbs);}
+  function updateActive(){
+    navList.querySelectorAll('.nav-item').forEach(function(el,i){el.classList.toggle('active',i===current);if(i===current)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
+    ltGrid.querySelectorAll('.lt-item').forEach(function(el,i){el.classList.toggle('active',i===current);if(i===current)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
+    position.textContent=(current+1)+' / '+slides.length;
+    var active=navList.children[current];if(active&&document.body.classList.contains('navigator-open'))active.scrollIntoView({block:'nearest'});
+  }
+  function setView(view,moveFocus){
+    if(view==='navigator')buildNavigator();
+    if(view==='overview')buildOverview();
+    document.body.classList.toggle('navigator-open',view==='navigator');
+    lighttable.classList.toggle('open',view==='overview');lighttable.setAttribute('aria-hidden',view==='overview'?'false':'true');lighttable.toggleAttribute('inert',view!=='overview');
+    switcher.querySelectorAll('button').forEach(function(b){var active=b.dataset.view===view;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active?'true':'false');});
+    updateActive();requestAnimationFrame(sizeThumbs);
+    if(view==='overview'){document.body.classList.add('preview-open');requestAnimationFrame(function(){sizeThumbs();var a=ltGrid.children[current];if(a){a.scrollIntoView({block:'center'});if(moveFocus)a.focus();}});}
+    else if(view==='navigator'&&moveFocus){requestAnimationFrame(function(){var a=navList.children[current];if(a)a.focus();});}
+    else if(view==='slide'&&moveFocus){switcher.querySelector('[data-view="slide"]').focus();}
+    else document.body.classList.remove('preview-open');
+    if(view!=='overview')document.body.classList.remove('preview-open');
+  }
+  switcher.addEventListener('click',function(e){var b=e.target.closest('button[data-view]');if(b)setView(b.dataset.view,true);});
+  try{setNavigatorWidth(parseInt(localStorage.getItem(storageKey),10)||270)}catch(e){setNavigatorWidth(270)}
+  resizer.addEventListener('pointerdown',function(e){resizer.setPointerCapture(e.pointerId);resizer.classList.add('dragging');document.body.classList.add('resizing-navigator');});
+  resizer.addEventListener('pointermove',function(e){if(resizer.hasPointerCapture(e.pointerId))setNavigatorWidth(e.clientX);});
+  function stopResize(e){if(resizer.hasPointerCapture(e.pointerId))resizer.releasePointerCapture(e.pointerId);resizer.classList.remove('dragging');document.body.classList.remove('resizing-navigator');slides[current].scrollIntoView({block:'center'});}
+  resizer.addEventListener('pointerup',stopResize);resizer.addEventListener('pointercancel',stopResize);
+  resizer.addEventListener('keydown',function(e){var now=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--navigator-w'),10)||270;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setNavigatorWidth(now+(e.key==='ArrowRight'?16:-16));}});
+  var observer=new IntersectionObserver(function(entries){entries.forEach(function(entry){if(entry.isIntersecting&&entry.intersectionRatio>.55){current=slides.indexOf(entry.target);updateActive();}});},{threshold:[.55]});slides.forEach(function(s){observer.observe(s);});
+  document.addEventListener('keydown',function(e){
+    if(document.querySelector('.lightbox.open'))return;
+    if(e.key==='1')setView('slide',true);
+    else if(e.key==='2')setView(document.body.classList.contains('navigator-open')?'slide':'navigator',true);
+    else if(e.key==='3')setView(lighttable.classList.contains('open')?'slide':'overview',true);
+    else if(e.key==='Escape'&&(lighttable.classList.contains('open')||document.body.classList.contains('navigator-open')))setView('slide',true);
+    else if(document.body.classList.contains('navigator-open')||lighttable.classList.contains('open'))return;
+    else if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();goTo(current+1);}
+    else if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();goTo(current-1);}
+    else if(e.key==='Home'){e.preventDefault();goTo(0);}
+    else if(e.key==='End'){e.preventDefault();goTo(slides.length-1);}
+  });
+  window.addEventListener('resize',sizeThumbs);
+})();
+
+/* ==== 放大预览 / Media lightbox ==== */
+(function(){
+  var lb=document.querySelector('.lightbox'),media=lb.querySelector('.lightbox-media');
+  document.addEventListener('click',function(e){var host=e.target.closest('[data-full]');if(host){var src=host.getAttribute('data-full');media.innerHTML=/\.(mp4|webm)$/i.test(src)?'<video src="'+src+'" autoplay loop muted playsinline></video>':'<img src="'+src+'" alt="">';lb.classList.add('open');lb.setAttribute('aria-hidden','false');return}if(e.target.closest('.lightbox')){lb.classList.remove('open');lb.setAttribute('aria-hidden','true')}});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&lb.classList.contains('open')){lb.classList.remove('open');lb.setAttribute('aria-hidden','true')}});
+})();
+</script>
+</body>
+</html>

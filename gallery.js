@@ -60,6 +60,7 @@ function project(work, mode) {
   const body = element('div', 'body')
   const title = element('h3', '', work.title)
   if (work.highlight) {
+    card.dataset.highlight = work.highlight
     const heading = element('div', 'tagged-title')
     heading.append(title, element('span', 'highlight-tag', work.highlight))
     body.append(heading)
@@ -264,7 +265,7 @@ function dropdown(trigger, onChange, labels = {}) {
   return {populate, select}
 }
 
-const projectPicker = dropdown(projectFilter, value => switchView('Works', value, true))
+const projectPicker = dropdown(projectFilter, value => switchView('Works', value, true), {PyPTO: 'PyPTO Tooklit'})
 const typePicker = dropdown(typeFilter, value => {
   activeType = value
   typePicker.select(value)
