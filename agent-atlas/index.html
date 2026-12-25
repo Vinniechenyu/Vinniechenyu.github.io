@@ -248,14 +248,14 @@ svg.ico{stroke-width:1.55}
 .nav>.ico,.label>.ico,.nav-scroll .group-heading>.ico,.footer .grow>.ico{width:16px;height:16px;color:var(--sub)}
 .nav .num,.label .count{font-size:12px;font-weight:400;color:var(--mut)}
 .nav.product,.nav[data-act=board]{font-weight:400}
-.nav[data-act=board]{padding-left:32px}
 .nav-scroll .product-line .nav.product{padding-left:8px}
 .nav-scroll .product-line .grip{left:-10px;width:17px}
 .nav.product>.mark{width:16px!important;height:16px!important}
 .nav.on,.nav.on:hover{--lav:var(--selected);--ink:var(--fg);font-weight:500}
 .nav.on .num,.nav.on .ico{color:var(--sub);font-weight:400}
 .nav:not(.on):hover,.product-line:hover .nav:not(.on){background:var(--selected);color:var(--fg)}
-.label{margin:24px 0 3px;padding-right:3px;font-weight:500}
+.label{margin:12px 0 2px;padding-right:3px;font-weight:500}
+.nav-scroll>.section-items[hidden]+.label{margin-top:3px}
 .nav-scroll .group-heading{margin:7px 0 2px;padding-left:8px;gap:8px;color:var(--sub)}
 .nav-scroll .group-heading>.truncate,.nav-scroll .nav>.truncate{color:var(--fg)}
 .footer{margin:0 10px;padding:6px 0 5px;flex:none;border-color:var(--edge-ui)}
@@ -516,11 +516,13 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
 .section-toggle:focus-visible{outline-offset:0}
 .section-toggle .count{color:var(--mut);font-size:12px;font-weight:400}
 .section-glyph{flex:none;width:16px;height:16px;display:grid;place-items:center;color:var(--sub)}
+.nav-scroll>.label .section-toggle{gap:2px;color:var(--sub)}
+.label .section-glyph{width:12px}
 .section-glyph svg{grid-area:1/1}
-.section-glyph svg+svg{visibility:hidden;stroke-width:2}
-.section-toggle[aria-expanded=false] .section-glyph svg+svg{transform:rotate(-90deg)}
-:is(.label,.group-heading):hover .section-glyph svg:first-child,.section-toggle:focus-visible .section-glyph svg:first-child{visibility:hidden}
-:is(.label,.group-heading):hover .section-glyph svg+svg,.section-toggle:focus-visible .section-glyph svg+svg{visibility:visible}
+.section-glyph svg:last-child{visibility:hidden;stroke-width:2}
+.section-toggle[aria-expanded=false] .section-glyph svg:last-child{transform:rotate(-90deg)}
+.group-heading:hover .section-glyph svg:first-child,.group-heading .section-toggle:focus-visible .section-glyph svg:first-child{visibility:hidden}
+:is(.label,.group-heading):hover .section-glyph svg:last-child,.section-toggle:focus-visible .section-glyph svg:last-child{visibility:visible}
 .nav-scroll .label,.nav-scroll .group-heading{padding-block:0}
 .nav-scroll .label:hover,.nav-scroll .group-heading:hover{background:var(--selected)}
 .nav-scroll .section-items .section-items{margin-bottom:6px}
@@ -1286,12 +1288,12 @@ function setFolded(key,folded){
  }
  try{localStorage.setItem(STORE+'.folded',JSON.stringify([...foldedSections]))}catch{}
 }
-function sectionBlock(key,title,glyph,extra,content,count=null,group=''){
+function sectionBlock(key,title,extra,content,count=null,group=''){
  const open=!foldedSections.has(key)
+ const toggle=`<span class="section-glyph">${group?icon('Folder',16):''}${icon('ChevronDown',group?15:12)}</span>`
  return `<div class="${group?'group-heading':'label'} row"${group?' data-drop-group="'+esc(group)+'"':''}>
  <button type="button" class="section-toggle" data-act="toggle-section" data-id="${key}" aria-controls="items-${key}" aria-expanded="${open}" aria-label="${esc(title)}">
-  <span class="section-glyph">${icon(glyph,16)}${icon('ChevronDown',15)}</span>
-  <span class="truncate">${esc(title)}</span>${count===null?'':'<span class="count">'+count+'</span>'}
+  ${group?toggle:''}<span class="truncate">${esc(title)}</span>${group?'':toggle}${count===null?'':'<span class="count">'+count+'</span>'}
  </button>${extra}</div>
  <div id="items-${key}" class="section-items" ${open?'':'hidden'}>${content}</div>`
 }
@@ -1310,8 +1312,8 @@ function renderSide(){
  ${nav('stars',icon('Star'),'我的收藏',state.stars.length||'',lib&&filter.fav)}
  ${nav('updates',icon('TrendingUp'),'产品动态','',mode==='updates')}
  ${arr.some(a=>a.s==='待归类')?nav('pending',icon('Inbox'),'待归类',arr.filter(a=>a.s==='待归类').length,lib&&filter.pending):''}
- ${sectionBlock('boards','分析画布','PanelsTopLeft',btn('new','Plus','新建画布','tiny','',16),state.boards.map(v=>nav('board','',v.name,'',(mode==='board'||(mode==='compare'&&returnMode==='board'))&&v.id===b.id,v.id)).join(''))}
- ${sectionBlock('products','产品','LayoutGrid',btn('add-group','FolderPlus','新建产品分组','tiny','',16),groupRows(layout,p=>nav('product',logo(p,18),p,counts.get(p),lib&&filter.p===p,p,'product')),layout.groups.reduce((n,g)=>n+g.items.length,0))}
+ ${sectionBlock('boards','分析画布',btn('new','Plus','新建画布','tiny','',16),state.boards.map(v=>nav('board','',v.name,'',(mode==='board'||(mode==='compare'&&returnMode==='board'))&&v.id===b.id,v.id)).join(''))}
+ ${sectionBlock('products','产品',btn('add-group','FolderPlus','新建产品分组','tiny','',16),groupRows(layout,p=>nav('product',logo(p,18),p,counts.get(p),lib&&filter.p===p,p,'product')),layout.groups.reduce((n,g)=>n+g.items.length,0))}
  </div><div class="footer">
   ${act('import','FolderSync','更新图库','grow')}
   <div class="row footer-tools">${themePicker()}${act('export','Download','导出','outline')}<span class="grow"></span>${btn('help','CircleHelp','使用说明与快捷键')}</div>
@@ -1505,7 +1507,7 @@ function groupRows(layout,row,updates=false){
    (!names.length&&grouped?`<div class="empty-group" data-drop-group="${esc(g.id)}">拖动产品到这里</div>`:'')
   if(!grouped)return content
   const extra=g.id==='other'?'':btn('edit-group','Ellipsis','管理分组 '+g.name,'tiny',g.id,16)
-  return sectionBlock((updates?'updates-':'group-')+g.id,g.name,'Folder',extra,content,names.length,g.id)
+  return sectionBlock((updates?'updates-':'group-')+g.id,g.name,extra,content,names.length,g.id)
  }).join('')
 }
 const orderSource=el=>!!el?.closest('.updates-view')
