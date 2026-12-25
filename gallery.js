@@ -17,7 +17,8 @@ const projectFilter = document.querySelector('#project')
 const typeFilter = document.querySelector('#type')
 let openFilter = null
 let activeType = ''
-const areas = ['Works', 'Patterns', 'Skills', 'Methodology']
+const areas = ['Works', 'Patterns', 'Skills', 'Methodology', 'Tools']
+const areaKeywords = {Methodology:'方法论', Tools:'工具'}
 let area = 'Works'
 let worksView = 'folders'
 let selected = ''
@@ -39,7 +40,7 @@ function directLink(url, label, className) {
 
 function coverMode(work) {
   if (work.mode) return work.mode
-  if (work.type === '交互原型' || work.type === '可视化工具') return '可交互'
+  if (work.project === 'Tools' || work.type === '交互原型' || work.type === '可视化工具') return '可交互'
   if (work.type === 'Skills') return '可复用'
   return '可阅读'
 }
@@ -89,11 +90,11 @@ function normalize(text) {
   return text.normalize('NFKC').toLowerCase().trim()
 }
 
-// Project names also identify the three standalone sections.
+// Project names also identify standalone sections.
 const entries = works.map(work => {
   const group = areas.includes(work.project) ? work.project : 'Works'
   const mode = coverMode(work)
-  const terms = [group, group === 'Methodology' ? '方法论' : '', work.project, work.type, work.highlight, mode, work.title, work.desc, work.keywords,
+  const terms = [group, areaKeywords[group], work.project, work.type, work.highlight, mode, work.title, work.desc, work.keywords,
     ...(work.links || []).map(([label]) => label)]
   return {work, group, mode, node:project(work, mode), text:normalize(terms.join(' '))}
 })
@@ -333,8 +334,11 @@ function render() {
     groups.get(work.project).push(node)
   }
   const headings = browsingWorks ? [...projectCounts.keys()].filter(name => groups.has(name)) : [...groups.keys()]
-  if (heroNote && !query && headings.length) heroNote.dataset.project = headings[0]
+  if (heroNote && !query) heroNote.dataset.project = headings[0] || area
   const content = document.createDocumentFragment()
+  if (!query && area === 'Tools' && !groups.size) {
+    content.append(element('p', 'tools-empty', '暂无工具'))
+  }
   for (const heading of headings) {
     const section = element('section', 'collection')
     const grid = element('div', 'grid')
@@ -349,7 +353,7 @@ function render() {
     content.append(section)
   }
   gallery.replaceChildren(content)
-  empty.hidden = groups.size > 0
+  empty.hidden = gallery.childElementCount > 0
   searchCount.hidden = !query || !groups.size
   searchCount.textContent = searchCount.hidden ? '' : '找到 ' + gallery.querySelectorAll('.card').length + ' 项作品'
 }

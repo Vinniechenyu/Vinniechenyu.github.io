@@ -347,6 +347,7 @@
   [data-project="Patterns"]{--from:#285ee8;--to:#9cd9ff}
   [data-project="Skills"]{--from:#10aa7d;--to:#b4efb1}
   [data-project="Methodology"]{--from:#f46038;--to:#ffd296}
+  [data-project="Tools"]{--from:#6045de;--to:#b5baff}
   @keyframes cardin{from{opacity:0;transform:translateY(6px)}}
   .direct{display:block;border-radius:inherit}
   .direct::before{content:"";position:absolute;inset:0}
@@ -407,6 +408,7 @@
     .card .desc{min-height:3lh}
     .card .meta{gap:7px}
   }
+  .tools-empty{margin:0;padding:72px 0;text-align:center;color:var(--ink2);font-size:14px}
   .empty{text-align:center;padding:72px 20px;color:var(--ink3);grid-column:1/-1;
     border:1px dashed var(--line);border-radius:18px}
   .empty h3{margin:0 0 6px;color:var(--ink2);font-size:15px;font-family:var(--mono);letter-spacing:.04em}
@@ -428,7 +430,7 @@
   .profile span{color:var(--ink3)}
   .profile:hover{border-color:var(--focus)}
   .footer h2{margin:0 0 15px;font-size:15px;font-weight:500;color:var(--ink)}
-  .footer-links{display:grid;grid-template-rows:repeat(4,auto);grid-auto-flow:column;column-gap:clamp(22px,3.6vw,54px)}
+  .footer-links{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;column-gap:clamp(22px,3.6vw,54px)}
   .footer-links button{display:block;justify-self:start;border:0;padding:5px 0;text-align:left;line-height:1.6;background:none}
   .footer-links button,.footer-base a,.profile{transition:color .18s ease,transform .18s ease,border-color .18s ease}
   .footer-links button:hover,.footer-base a:hover{color:var(--ink)}
@@ -495,11 +497,13 @@
     .search input{min-width:0;flex:1}
     .search:has(#q:not([hidden])) + .actions{display:none}
   }
-  @media(max-width:480px){
-    :root{--gutter:16px}
+  @media(max-width:600px){
     .primary .n{display:none}
     .primary{width:100%}
-    .primary button{flex:1;padding-inline:5px}
+    .primary button{flex:1 0 auto;padding-inline:5px}
+  }
+  @media(max-width:480px){
+    :root{--gutter:16px}
     .topbar{gap:10px}
   }
   @media(max-width:360px){
