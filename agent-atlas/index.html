@@ -256,9 +256,13 @@ svg.ico{stroke-width:1.55}
 .label{margin:24px 0 3px;padding-right:3px;font-weight:500}
 .nav-scroll .group-heading{margin:7px 0 2px;padding-left:8px;gap:8px;color:var(--sub)}
 .nav-scroll .group-heading>.truncate,.nav-scroll .nav>.truncate{color:var(--fg)}
-.footer{margin:0 10px;padding:7px 0 3px;border-color:var(--edge-ui)}
-.footer button{font-weight:450;padding-inline:8px;gap:8px;color:var(--sub)}
-.footer .grow{color:var(--fg)}
+.footer{margin:0 10px;padding:6px 0 5px;flex:none;border-color:var(--edge-ui)}
+.footer>button.grow{width:100%;height:30px;justify-content:flex-start;padding-inline:8px;gap:8px;font-weight:450;color:var(--fg)}
+.footer-tools{margin-top:6px;padding-left:6px;gap:6px}
+.footer-tools>.outline{height:28px;border:0;border-radius:99px;padding:0 11px;color:var(--fg);gap:5px;font-size:12.5px;box-shadow:none}
+.footer-tools>.outline svg{width:14px;height:14px}
+.footer-tools .theme-picker,.footer-tools>.outline{background:var(--selected)}
+.footer-tools>.outline:hover{background:var(--hair)}
 #bar,#bar.product-bar{padding:0 var(--pad);border-bottom:0;gap:6px;min-height:var(--bar);height:var(--bar);background:transparent}
 #bar>.icon{margin-left:-7px}
 .mini-brand{display:none;font-size:13px;letter-spacing:-.2px;font-weight:550}
@@ -275,6 +279,10 @@ svg.ico{stroke-width:1.55}
 .theme-picker button[data-id=dark] .ico{fill:currentColor}
 .switch button{height:24px;border-radius:99px;padding-inline:10px;font-size:12px;color:var(--sub)}
 #layout:is([data-surface=home],[data-surface=updates],[data-surface=library],[data-surface=matrix]) #bar{flex-wrap:wrap;height:auto;padding-block:16px 0;row-gap:48px}
+@media(min-width:816px){
+ #layout[data-surface=home]:not(.fold) #bar{padding-top:30px;row-gap:0}
+ #layout[data-surface=home]:not(.fold) .bar-space{display:none}
+}
 .panel-title,.profile-heading{order:2;flex:0 0 100%;width:100%;display:block}
 .panel-title.row{display:flex}
 .panel-title h2,.profile-identity h2{font-size:24px;line-height:30px;font-weight:500;letter-spacing:-.65px}
@@ -422,7 +430,6 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
  #bar{padding-inline:var(--pad)}
  #bar>.outline .ico{display:block}
  #bar .title{font-size:14px}
- #layout[data-surface=board] .theme-picker,#layout[data-surface=compare] .theme-picker{display:none}
  #filts{flex-wrap:wrap}
  #filts .searchbox{flex:1 0 100%}
  #filts .filter-trigger{max-width:135px}
@@ -540,30 +547,35 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
 .home-caption strong{font-size:13px;font-weight:500}
 .home-caption .ico,.home-caption small{color:var(--sub)}
 .home-art,.mini-board{position:relative;background:var(--soft);box-shadow:inset 0 0 0 1px var(--edge-ui);border-radius:8px;height:102px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.home-art{color:var(--sub);isolation:isolate}
-.home-art>span,.home-art>i{box-shadow:0 1px 2px #0000000d,0 4px 10px #00000006,inset 0 0 0 1px var(--hair);border-radius:7px;display:grid;place-items:center;background:var(--card);transition:transform .2s ease}
-.home-art>i{border:2px solid var(--soft);width:25px;height:25px;border-radius:50%;box-shadow:none;background:var(--fg);color:var(--card);position:absolute;transform:translate(19px,15px)}
+.home-action[data-act=import]{--art-ink:#3678df;--art-dark:#80b6ff}
+.home-action[data-act=new]{--art-ink:#8052d3;--art-dark:#bc9aff}
+.home-action[data-act=home-compare]{--art-ink:#07866c;--art-dark:#5dd9b6}
+.home-action[data-act=restore]{--art-ink:#b66b0b;--art-dark:#f3ba68}
+[data-theme=dark] .home-action{--art-ink:var(--art-dark)}
+.home-art{--wash:color-mix(in srgb,var(--art-ink) 8%,var(--soft));--edge:color-mix(in srgb,var(--art-ink) 38%,var(--card));--tint:color-mix(in srgb,var(--art-ink) 18%,var(--card));color:var(--art-ink);background:var(--wash);isolation:isolate}
+.home-art>span,.home-art>i{box-shadow:0 1px 2px #0000000d,0 4px 10px #00000006,inset 0 0 0 1px var(--edge);border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--art-ink) 3%,var(--card));transition:transform .2s ease}
+.home-art>i{border:2px solid var(--wash);width:25px;height:25px;border-radius:50%;box-shadow:none;background:var(--art-ink);color:var(--card);position:absolute;transform:translate(19px,15px)}
 .home-art>i .ico{stroke-width:1.9}
 .mini-sheet{width:47px;height:38px;transform:rotate(-9deg)}
 .home-art>.mini-sheet+.mini-sheet{transform:rotate(10deg) translateY(-3px);margin-left:-28px}
-.home-art .mini-sheet:first-child:not(:only-of-type){background:var(--pill)}
+.home-art .mini-sheet:first-child:not(:only-of-type){background:var(--tint)}
 .home-action:hover .mini-sheet:first-child{transform:rotate(-15deg) translate(-3px,-2px)}
 .home-action:hover .mini-sheet+.mini-sheet{transform:rotate(13deg) translate(3px,-5px)}
-.home-art>.mini-canvas,.mini-board{background-image:radial-gradient(var(--hair) .9px,transparent .9px);background-position:center;background-size:8px 8px}
+.home-art>.mini-canvas{background-image:radial-gradient(var(--edge) .75px,transparent 1px);background-position:center;background-size:8px 8px}
 .mini-canvas{width:67px;height:46px;position:relative}
-.home-art>.ico{position:absolute;transform:translate(29px,18px);fill:var(--fg);color:var(--card);stroke-width:1.7}
+.home-art>.ico{position:absolute;transform:translate(29px,18px);fill:var(--art-ink);color:var(--card);stroke-width:1.7}
 .home-action:hover .mini-canvas{transform:translateY(-3px)}
 .home-art>.mini-panel{width:35px;height:45px;display:block;padding:6px}
 .mini-panel:before,.mini-panel:after{content:"";display:block}
-.mini-panel:before{height:4px;border-radius:3px;background:var(--hair);width:52%;margin-bottom:4px}
-.mini-panel:after{height:25px;border-radius:3px;background:var(--pill)}
+.mini-panel:before{height:4px;border-radius:3px;background:var(--edge);width:52%;margin-bottom:4px}
+.mini-panel:after{height:25px;border-radius:3px;background:var(--tint)}
 .mini-panel+.mini-panel{margin-left:6px}
 .home-art>.mini-panel+i{transform:none}
 .home-action:hover .mini-panel:first-child{transform:translateX(-4px)}
 .home-action:hover .mini-panel+.mini-panel{transform:translateX(4px)}
 .home-view .update-grid .update-row{min-width:0;cursor:pointer}
 .home-view .update-grid .update-stage{min-height:207px;aspect-ratio:1.85}
-.mini-board{height:118px;gap:3.3%;padding:12px}
+.mini-board{height:118px;gap:3.3%;padding:12px;background-image:radial-gradient(circle,color-mix(in srgb,var(--hair) 46%,transparent) .65px,transparent .95px);background-position:center;background-size:12px 12px}
 .board-sample{width:28%;max-width:113px;display:grid;gap:5px}
 .board-sample img{width:100%;aspect-ratio:1.6;object-fit:cover;background:var(--card);box-shadow:0 0 0 1px var(--edge-ui),0 2px 4px #0001;border-radius:3px}
 .board-sample i{width:100%;height:19px;border-radius:3px;background:var(--tint);border:1px solid var(--edge)}
@@ -1243,7 +1255,10 @@ function renderSide(){
  ${arr.some(a=>a.s==='待归类')?nav('pending',icon('Inbox'),'待归类',arr.filter(a=>a.s==='待归类').length,lib&&filter.pending):''}
  ${sectionBlock('boards','分析画布','PanelsTopLeft',btn('new','Plus','新建画布','tiny','',16),state.boards.map(v=>nav('board','',v.name,'',(mode==='board'||(mode==='compare'&&returnMode==='board'))&&v.id===b.id,v.id)).join(''))}
  ${sectionBlock('products','产品','LayoutGrid',btn('add-group','FolderPlus','新建产品分组','tiny','',16),groupRows(layout,p=>nav('product',logo(p,18),p,counts.get(p),lib&&filter.p===p,p,'product')),layout.groups.reduce((n,g)=>n+g.items.length,0))}
- </div><div class="footer row">${act('import','FolderSync','更新图库','grow')}${btn('help','CircleHelp','使用说明与快捷键')}</div>`
+ </div><div class="footer">
+  ${act('import','FolderSync','更新图库','grow')}
+  <div class="row footer-tools">${themePicker()}${act('export','Download','导出','outline')}<span class="grow"></span>${btn('help','CircleHelp','使用说明与快捷键')}</div>
+ </div>`
  $('.nav-scroll').scrollTop=left
 }
 function renderBar(){
@@ -1258,7 +1273,6 @@ function renderBar(){
  `<button data-act="board-menu" class="title"><span class="truncate">${esc(b.name)}</span>${icon('ChevronDown',16)}</button>`:
  profile?productHeading(profile,title):`<div class="row panel-title">${mode==='library'&&filter.p?logo(filter.p,23):''}<h2 class="truncate">${esc(title)}</h2></div>`)+'<div class="grow bar-space"></div>'+
  (onBoard||cmp&&!back?`<div class="switch">${act('canvas','PanelsTopLeft','画布',onBoard?'chosen':'')}${act('compare','Columns2','并排对比',cmp?'chosen':'')}</div>${sep}`:'')+
- themePicker()+act('export','Download','导出','outline')+
  (mode==='home'?'':onBoard?act('add','Plus','添加截图','primary'):cmp?(back?act('save-compare','Plus','保存为画布','primary'):act('add','Plus','添加截图','primary')):act('import','FolderInput','导入截图','primary'))
 }
 function render(){
