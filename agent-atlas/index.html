@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Agent Lens · 竞品分析画布</title>
 <style>*{box-sizing:border-box}
 :root{--bg:#f6f7f9;--action:#262626;--fg:#202127;--sub:#676b75;--mut:#898e98;--line:#e7e8ec;--light:#f1f2f5;--ink:#5046e5;--accent:#5549eb;--lav:#eeedff;--shade:0 1px 3px #181a2310,0 5px 18px #23263709;--sb:234px;--bar:66px;font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--fg);font-size:14px;-webkit-font-smoothing:antialiased}
@@ -230,7 +230,7 @@ html,body{background:var(--bg);color:var(--fg)}
 button{font-size:13px;color:inherit;font-weight:450}
 button:focus-visible,a:focus-visible{outline-color:var(--sub)}
 svg.ico{stroke-width:1.55}
-#layout{width:min(100%,1736px);margin:auto;padding:8px 8px 8px 0}
+#layout{width:100%;margin:0;padding:8px 8px 8px 0}
 #layout.fold{padding-left:8px}
 #main{border-radius:18px;border:1px solid var(--line);background:var(--panel);box-shadow:0 1px 2px #00000008;overflow:clip}
 #side{border:0;background:var(--bg)}
@@ -267,7 +267,6 @@ svg.ico{stroke-width:1.55}
 .footer-tools>.outline:hover{background:var(--hair)}
 #bar,#bar.product-bar{padding:0 var(--pad);border-bottom:0;gap:6px;min-height:var(--bar);height:var(--bar);background:transparent}
 #bar>.icon{margin-left:-7px}
-.mini-brand{display:none;font-size:13px;letter-spacing:-.2px;font-weight:550}
 #bar>.outline,#bar>.primary{height:28px;border-radius:99px;padding-inline:11px;gap:5px;font-size:12.5px;font-weight:500}
 #bar>.outline{border:0;background:var(--pill);box-shadow:none;color:var(--fg)}
 #bar>.outline:hover{background:var(--light)}
@@ -280,13 +279,14 @@ svg.ico{stroke-width:1.55}
 .theme-picker button[aria-pressed=true],.switch button.chosen,.lens-view button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #0001;color:var(--fg)}
 .theme-picker button[data-id=dark] .ico{fill:currentColor}
 .switch button{height:24px;border-radius:99px;padding-inline:10px;font-size:12px;color:var(--sub)}
-#layout:is([data-surface=home],[data-surface=updates],[data-surface=library],[data-surface=matrix]) #bar{flex-wrap:wrap;height:auto;padding-block:16px 0;row-gap:48px}
-@media(min-width:816px){
- #layout[data-surface=home]:not(.fold) #bar{padding-top:30px;row-gap:0}
- #layout[data-surface=home]:not(.fold) .bar-space{display:none}
-}
-.panel-title,.profile-heading{order:2;flex:0 0 100%;width:100%;display:block}
-.panel-title.row{display:flex}
+#layout:is([data-surface=home],[data-surface=updates],[data-surface=library],[data-surface=matrix]) #bar{height:auto;min-height:0;padding-block:22px 0;column-gap:10px}
+.panel-title.row{flex:1;min-width:0}
+.panel-title+.bar-space,.profile-heading+.bar-space{display:none}
+#bar.product-bar{flex-wrap:wrap;row-gap:7px}
+.profile-heading{display:contents}
+.profile-identity{flex:1}
+#bar .profile-insight{order:1;flex:0 0 100%;margin:0}
+#bar>.primary{flex-shrink:0}
 .panel-title h2,.profile-identity h2{font-size:24px;line-height:30px;font-weight:500;letter-spacing:-.65px}
 .profile-insight{margin:7px 0 0;gap:13px;line-height:21px;align-items:flex-start;color:var(--sub)}
 .profile-company,.profile-scope{border-color:var(--hair);color:var(--sub);font-weight:400}
@@ -294,8 +294,8 @@ svg.ico{stroke-width:1.55}
 .history-trigger:hover{background:var(--light)}
 .history-trigger .ico,.profile-trend .ico{color:var(--sub)}
 /* Controls and grid rhythm */
-.update-filters,#filts{padding:34px var(--pad) 0;gap:6px}
-.update-filters{margin-bottom:30px}
+.update-filters,#filts{padding:18px var(--pad) 0;gap:6px}
+.update-filters{margin-bottom:20px}
 .update-filters button,.filter-trigger,#filts .filter-trigger{font-size:13px;font-weight:450;gap:6px;background:none;height:31px;border:0;border-radius:8px;box-shadow:none;color:var(--fg);padding:0 8px}
 .update-filters button .ico,.filter-trigger .ico{color:var(--sub);stroke-width:1.5}
 .update-filters button small{font-size:12px;font-weight:400;color:var(--mut)}
@@ -306,7 +306,7 @@ svg.ico{stroke-width:1.55}
 .lens-view{gap:2px;background:var(--pill);border-radius:20px;padding:2px}
 .lens-view button{width:29px;height:25px;border-radius:16px;justify-content:center;padding:0}
 .lens-view button[aria-pressed=true] .ico{color:var(--fg)}
-#filts{padding-top:25px;gap:8px}
+#filts{gap:8px}
 .searchbox{background:var(--card);color:var(--sub);height:34px;border-color:var(--line);box-shadow:0 1px 2px #00000006}
 .searchbox:focus-within{border-color:var(--mut);box-shadow:0 0 0 2px var(--selected)}
 .searchbox input{font-size:13px;background:transparent}
@@ -450,14 +450,12 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
  #main{border:0;box-shadow:none;border-radius:0}
  #side{position:absolute;left:0;top:0;bottom:0;padding-top:8px;box-shadow:8px 0 40px #0002}
  #layout:not(.fold):after{content:"";position:absolute;inset:0;background:#0002;z-index:12}
- #layout:is([data-surface=home],[data-surface=updates],[data-surface=library],[data-surface=matrix]) #bar{row-gap:32px;padding-block:8px 0;position:relative}
- #layout:is([data-surface=home],[data-surface=updates],[data-surface=library],[data-surface=matrix]) #bar:before{content:"";position:absolute;height:1px;top:44px;left:0;right:0;background:var(--line)}
- #layout:not([data-surface=board],[data-surface=compare]) .mini-brand{display:inline}
+ #layout:is([data-surface=home],[data-surface=updates],[data-surface=library],[data-surface=matrix]) #bar{padding-block:15px 0;column-gap:8px}
  #bar{padding-inline:var(--pad);gap:5px}
  #bar>.icon{height:29px;width:26px}
  #bar>.outline,#bar>.primary{height:28px}
  #layout[data-surface=board] #bar>.outline,#layout[data-surface=compare] #bar>.outline{font-size:12px;gap:4px}
- .update-filters{margin-bottom:24px;padding-top:28px}
+ .update-filters{margin-bottom:16px;padding-top:16px}
  .update-grid .update-stage,.tile-img{min-height:260px}
  .update-grid .update-date{opacity:1!important;padding:0 8px}
  .update-grid .update-row .summary{font-size:13px}
@@ -475,7 +473,8 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
  #layout[data-surface=board] #bar>.outline svg,#layout[data-surface=compare] #bar>.outline svg{display:block!important}
  .profile-identity{padding-left:0}
  .profile-identity>.mark{position:static;transform:none}
- .profile-identity h2{font-size:21px}
+ .panel-title h2,.profile-identity h2{font-size:19px;line-height:26px}
+ .profile-identity h2{max-width:100%;overflow-wrap:anywhere}
  .profile-company,.profile-scope{flex-basis:auto;font-size:12px}
  .profile-insight{font-size:12px;line-height:19px}
  .update-filters{gap:1px}
@@ -503,7 +502,7 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
  .update-list .update-end{justify-content:flex-end}
 }
 @media(max-height:640px){
- #layout:is([data-surface=home],[data-surface=updates],[data-surface=library],[data-surface=matrix]) #bar{row-gap:16px}
+ #layout:is([data-surface=home],[data-surface=updates],[data-surface=library],[data-surface=matrix]) #bar{padding-top:12px}
  .update-filters{padding-top:14px;margin-bottom:13px}
  #filts{padding-top:11px}
  .gallery-top{padding-block:3px}
@@ -538,7 +537,7 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
 }
 
 /* Home */
-.home-view{padding:26px var(--pad) 70px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.home-view{padding:20px var(--pad) 70px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--grid-gap)}
 .home-view section{margin-top:34px}
 .home-heading{margin-bottom:12px}
@@ -552,37 +551,47 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
 .home-caption strong{font-size:13px;font-weight:500}
 .home-caption .ico,.home-caption small{color:var(--sub)}
 .home-art,.mini-board{position:relative;background:var(--soft);box-shadow:inset 0 0 0 1px var(--edge-ui);border-radius:8px;height:102px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.home-action[data-act=import]{--art-fill:#93c6f6;--art-night:#1c2b3b}
-.home-action[data-act=new]{--art-fill:#b1a5fb;--art-night:#29253e}
-.home-action[data-act=home-compare]{--art-fill:#ffc18c;--art-night:#382a20}
-.home-action[data-act=restore]{--art-fill:#92d8bc;--art-night:#1c302a}
+.home-action[data-act=import]{--art-bg:#e2f0ff;--art-ink:#246fec;--art-top:#6ab0ff;--art-base:#408bfc}
+.home-action[data-act=new]{--art-bg:#eae7ff;--art-ink:#6545e9;--art-top:#a18aff;--art-base:#7c60f6}
+.home-action[data-act=home-compare]{--art-bg:#ffeddf;--art-ink:#ed6a11;--art-top:#ffb369;--art-base:#ff8b35}
+.home-action[data-act=restore]{--art-bg:#e2f5ed;--art-ink:#009271;--art-top:#55d6ae;--art-base:#1cb690}
+[data-theme=dark] .home-action[data-act=import]{--art-bg:#172235;--art-ink:#72bbff;--art-top:#478ef0;--art-base:#2c72d7}
+[data-theme=dark] .home-action[data-act=new]{--art-bg:#221f35;--art-ink:#bca4ff;--art-top:#9074ec;--art-base:#7452d6}
+[data-theme=dark] .home-action[data-act=home-compare]{--art-bg:#2e2021;--art-ink:#ffa676;--art-top:#ed7952;--art-base:#d85c3a}
+[data-theme=dark] .home-action[data-act=restore]{--art-bg:#152925;--art-ink:#73e1be;--art-top:#38bd9a;--art-base:#138b71}
 .home-art{
- --art-bg:color-mix(in srgb,var(--art-fill) 27%,white);
- --art-ink:color-mix(in srgb,var(--art-fill) 28%,#070d22);
- --art-paper:linear-gradient(150deg,color-mix(in srgb,var(--art-fill) 78%,white),var(--art-fill));
+ --art-paper:linear-gradient(160deg,var(--art-top),var(--art-base));
+ --art-back:color-mix(in srgb,var(--art-top) 52%,white);
+ --art-stroke:color-mix(in srgb,var(--art-ink) 25%,transparent);
+ --art-symbol:white;
  color:var(--art-ink);background:var(--art-bg);isolation:isolate
 }
-[data-theme=dark] .home-art{--art-bg:var(--art-night)}
+[data-theme=dark] .home-art{
+ --art-back:color-mix(in srgb,var(--art-base) 41%,var(--art-bg));
+ --art-stroke:#ffffff10;--art-symbol:var(--art-bg)
+}
 .home-art>span{
- display:grid;place-items:center;border-radius:7px;background:var(--art-paper);
- box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--art-ink) 12%,transparent);
+ display:grid;place-items:center;border-radius:7px;background:var(--art-paper);color:white;
+ box-shadow:inset 0 0 0 1px var(--art-stroke);
  transition:transform .2s ease
 }
-.home-art>i{display:grid;place-items:center;border:2px solid var(--art-bg);width:25px;height:25px;border-radius:50%;background:var(--fg);color:var(--card);position:absolute;transform:translate(19px,15px)}
+.home-art>i{display:grid;place-items:center;border:2px solid var(--art-bg);width:25px;height:25px;border-radius:50%;background:var(--art-ink);color:var(--art-symbol);position:absolute;transform:translate(19px,15px)}
 .home-art>i .ico{stroke-width:1.9}
 .mini-sheet{width:47px;height:38px;transform:rotate(-9deg)}
 .home-art>.mini-sheet+.mini-sheet{transform:rotate(10deg) translateY(-3px);margin-left:-28px}
-.home-art .mini-sheet:first-child:not(:only-of-type){background:color-mix(in srgb,var(--art-fill) 78%,var(--art-ink));color:var(--art-fill)}
+.home-art .mini-sheet:first-child:not(:only-of-type){background:var(--art-back);color:var(--art-bg)}
+[data-theme=dark] .home-art .mini-sheet:first-child:not(:only-of-type){color:var(--art-ink)}
 .home-action:hover .mini-sheet:first-child{transform:rotate(-15deg) translate(-3px,-2px)}
 .home-action:hover .mini-sheet+.mini-sheet{transform:rotate(13deg) translate(3px,-5px)}
-.home-art>.mini-canvas{background-image:radial-gradient(color-mix(in srgb,var(--art-ink) 25%,transparent) .65px,transparent .95px),var(--art-paper);background-position:center;background-size:8px 8px,100% 100%}
+.home-art>.mini-canvas{background-image:radial-gradient(#ffffff4d .65px,transparent .95px),var(--art-paper);background-position:center;background-size:8px 8px,100% 100%}
 .mini-canvas{width:67px;height:46px;position:relative}
-.home-art>.ico{position:absolute;transform:translate(29px,18px);fill:var(--fg);color:var(--art-bg);stroke-width:1.7}
+.home-art>.ico{position:absolute;transform:translate(29px,18px);fill:var(--art-ink);color:var(--art-bg);stroke-width:1.7}
 .home-action:hover .mini-canvas{transform:translateY(-3px)}
 .home-art>.mini-panel{width:35px;height:45px;display:block;padding:6px}
 .mini-panel:before,.mini-panel:after{content:"";display:block}
-.mini-panel:before{height:4px;border-radius:3px;background:var(--art-ink);opacity:.5;width:52%;margin-bottom:4px}
-.mini-panel:after{width:100%;height:25px;border-radius:3px;background:#ffffff82}
+.mini-panel:before{height:4px;border-radius:3px;background:#ffffffe6;width:52%;margin-bottom:4px}
+.mini-panel:after{width:100%;height:25px;border-radius:3px;background:#ffffff99}
+[data-theme=dark] .mini-panel:after{background:#ffffff77}
 .mini-panel+.mini-panel{margin-left:6px}
 .home-art>.mini-panel+i{transform:none}
 .home-action:hover .mini-panel:first-child{transform:translateX(-4px)}
@@ -594,6 +603,20 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
 .board-sample img{width:100%;aspect-ratio:1.6;object-fit:cover;background:var(--card);box-shadow:0 0 0 1px var(--edge-ui),0 2px 4px #0001;border-radius:3px}
 .board-sample i{width:100%;height:19px;border-radius:3px;background:var(--tint);border:1px solid var(--edge)}
 .board-note{color:var(--sub);max-width:95%;font-size:12px;line-height:1.5;display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--edge-ui);padding:8px 10px;border-radius:6px}
+@media(min-width:1600px){
+ .updates-view .update-grid,#grid{grid-template-columns:repeat(auto-fill,minmax(334px,1fr))}
+ .home-art{height:clamp(108px,7.5vw,164px)}
+ .mini-board{height:clamp(128px,9vw,188px)}
+ .board-sample{max-width:clamp(120px,7.8vw,194px)}
+ .home-view .update-grid .update-stage{aspect-ratio:auto;min-height:clamp(220px,13vw,255px)}
+}
+@media(max-width:2279px){
+ .home-view section+section .update-row:nth-child(n+4){display:none}
+}
+@media(min-width:2280px){
+ .home-view .update-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .home-view .update-grid .update-row .summary{font-size:13px}
+}
 @media(max-width:1000px){
  .home-grid{gap:9px}
  .home-caption{padding:0 6px}
@@ -1135,6 +1158,27 @@ const PROFILES={
 };
 const SOURCE=''
 const fileURL=()=>''
+const galleryPreviews=new Map([["a4dfc4e342edf0f887d767fd6982e113","Antigravity","偏好与权限","本地环境设置","2026-11-27",720,423],["e8b1ce3b8cedfdf3f2db71c00714abcc","Antigravity","插件与连接器","扩展市场与推荐","2026-11-24",720,412],["75e14904efc4435e6a737fedbd0af993","Antigravity","启动任务","对话入口","2026-11-24",720,412],["abc0ce52389bbdb3c62107f5355a1e85","Antigravity","云端工作","切换本机、远程与 SSH","2026-12-02",303,141],["0f1e1a518aca725fe8e4250f2ead9103","Claude","自动化","例行任务模板","2026-09-01",720,412],["9eace2918070d0fb720546b8fa485787","Claude","自动化","例行任务配置","2026-09-01",720,412],["bd4d0628af0548e9c5a19bc3966da7f8","Claude","自动化","例行任务配置","2026-09-01",720,412],["2f2c20978b6753d341d72bb6ed7949e3","Claude","技能管理","自定义能力列表","2026-09-01",720,412],["4f2ef3033eef54831360123c2098ab08","Claude","技能管理","自定义能力列表","2026-09-01",720,412],["fa29534ad25bd99f6050946fa20c8e57","Claude","技能管理","自定义能力列表","2026-09-01",720,412],["b4b2f34049237bc0d641774117ab2f2f","Claude","插件与连接器","连接器目录","2026-09-01",720,412],["ae16834b2155f0ec24015105804ac5b3","Claude","技能管理","技能列表与添加入口","2026-09-01",720,412],["54328593ac053807b6d734167662d814","Claude","技能管理","技能列表与添加入口","2026-09-01",720,412],["b806cbda98798de824fb0acd4d7c3263","Claude","技能管理","技能列表与添加入口","2026-09-01",720,412],["3c97a2ee7295a62fc26d1bf79a68578c","Claude","偏好与权限","记忆与导入说明","2026-09-01",720,412],["3e886f7a91a7923af8a822294bc909cc","Claude","技能管理","自定义能力与搜索","2026-09-01",720,412],["a1b7ec351f0bcd8ec3d5d062ba5e2fd8","Claude","自动化","新建例行任务与选项","2026-09-01",720,412],["8adbe56d636125a8c3614460d817882e","Claude","自动化","新建例行任务与选项","2026-09-01",720,412],["cac7176e2d76bf8447d1a7fed23ba365","Claude","自动化","新建例行任务与选项","2026-09-01",720,412],["c91ba43bd71e73a6af045aa73a09e2a9","Claude","自动化","例行任务模板","2026-09-01",720,412],["1de1c27c2c3bdd7344e30cfd8397b9ed","Claude","自动化","例行任务的触发条件与通知","2026-09-01",720,412],["7dae7bc231eb3bed0c7ab1754bfe6dba","Claude","自动化","例行任务的触发条件与通知","2026-09-01",720,412],["ec5697e7fc260e3e519923226fa4ea75","CodeM","产品与引导","产品介绍","",720,180],["4a0724e9990eabe215d6ac65b96f7a03","CodeM","产品与引导","功能更新与配置示意","2026-09-02",720,476],["29a1ab865e2cd2f5e4a5be1fd550561e","CodeM","产品与引导","功能更新与配置示意","2026-09-02",720,476],["30238fe718ded27ba4380d25a9da3b63","CodeM","产品与引导","功能更新与配置示意","2026-09-02",720,476],["e28565c045ba0e755e6ba0161586cd4b","CodeM","产品与引导","功能更新与配置示意","2026-09-02",720,476],["25a32d9b5208dd2de1efc8316a3aa969","CodeM","产品与引导","功能更新与配置示意","2026-09-02",720,476],["a2c73a07049a81e1680287dfba9bab50","CodeM","产品与引导","产品介绍","2026-08-31",720,498],["f5660bcb8c1fa2e19002d19190ddc483","CodeM","项目与协作","项目与仓库配置","2026-08-31",620,234],["7c0680fac425e13c5e5e2a01812b8b1e","CodeM","项目与协作","项目与仓库配置","2026-08-31",620,229],["304e2de754cf9bb99c4f5c6c55e6c9bc","CodeM","插件与连接器","工具配置与开关","2026-08-31",620,450],["e87aa7028273acb0624abaa4f32f4723","CodeM","插件与连接器","工具配置与开关","2026-08-31",620,231],["5c8c15c84cca4ebef0ca02cdd7676fcf","CodeM","智能体","智能体配置","2026-08-31",405,467],["d8e73e2b6f1b9daf2b7f2da1225dd1bf","CodeM","启动任务","新任务与选项","2026-08-31",720,187],["87621d591445dadca29c41bc6deebb99","CodeM","启动任务","新任务与选项","2026-08-31",720,176],["de2ff55c384dc794a62420eee0871d2d","CodeM","技能管理","技能列表","2026-08-31",720,447],["04ca6c1f00670719a9260725aa8e080d","CodeM","偏好与权限","配置与提示","2026-08-31",720,241],["6bc94a1b281c1eaca66580b12787a8ba","Codex","插件与连接器","插件发现与已安装概览","2026-09-01",720,412],["022418f7624956244bcff28815d812c2","Codex","技能管理","技能列表","2026-09-01",720,412],["09bdd1bfd8a1c211b482e81cf3ca5e5a","Codex","插件与连接器","已安装的插件","2026-09-01",720,412],["4ae9a1450611c16f3fc4d9cd60ce21d6","Codex","偏好与权限","工具设置","2026-09-01",720,412],["cdce13e56d8f0cdefca30c55f5b71baa","Codex","偏好与权限","偏好选项与小组件","2026-09-01",720,412],["85812df1947d8e032e15b373f5a75b97","Codex","云端工作","为云端环境选择代码仓库","2026-12-02",372,520],["2df9bf41577fcd8d41c37a0539396d71","Codex","云端工作","云环境创建进度","2026-12-02",551,271],["b124c7a03c3ea63c3f85898c4de33162","Codex","云端工作","云环境设置与网络选项","2026-12-02",614,427],["ebb27509eb1050db54016e237111ce57","Codex","云端工作","云环境设置与网络选项","2026-12-02",630,462],["36d4997a6c8a8d63653fa4bb5805fd9e","Codex","云端工作","云环境设置与网络选项","2026-12-02",614,427],["0213dc8216ca4ff6201a6060aab9875b","Codex","云端工作","创建云端环境","2026-12-02",397,388],["75a53fe42c4fdd558432ac5a6170ad82","Converge AI","产品与引导","服务不可用提示","2026-08-29",550,520],["677303afea2a0a2d10c2408b705e44d9","Converge AI","产品与引导","Enter 产品与案例","2026-08-29",720,389],["93e189c2b50d9d088288d24ff5516621","Converge AI","产品与引导","Enter 产品与案例","2026-08-29",720,389],["34bce8b083219af6c2a46f47090385b6","Converge AI","产品与引导","关联产品首页","2026-08-29",720,389],["aded0cca95d85906108edd3d32045ace","Converge AI","产品与引导","关联产品首页","2026-08-29",720,389],["45dd53d4bbeac3267dc3c2aca1cba603","Converge AI","产品与引导","关联产品首页","2026-08-29",720,389],["1f2178fb67c18a34db43e1594a8ea550","Converge AI","产品与引导","关联产品首页","2026-08-29",720,389],["7ba45ce7b2a636fa7ecf46af25010efc","Converge AI","启动任务","新对话与账户菜单","2026-08-29",720,412],["a645e036e96d07bec60481b35cabc168","Converge AI","启动任务","新对话与账户菜单","2026-08-29",720,412],["67c0a8506d3bffa3d302c19b87f18bc5","Converge AI","插件与连接器","应用与连接","2026-08-29",720,412],["852b22b52f9c640485132a505c2884b4","Converge AI","插件与连接器","应用与连接","2026-08-29",720,412],["3f19ebf8d6069a998f0e9bf45e67146e","Converge AI","智能体","智能体创建与角色选择","2026-08-29",720,412],["9776c4d24531e5fe98b1d0965e364459","Converge AI","智能体","智能体创建与角色选择","2026-08-29",720,412],["0556e620d15ca660572ebe8cd731bbe0","Converge AI","偏好与权限","订阅方案","2026-08-29",720,412],["2e9b49e1ecfd49d5f8118d7cda1564af","Converge AI","启动任务","示例与智能体推荐","2026-08-29",720,412],["576be1655cce63dbdaf9541ef83ae363","Converge AI","启动任务","示例与智能体推荐","2026-08-29",720,412],["0b00aed1bdd5b41f35aaea0184f1d92a","Converge AI","智能体","智能体目录","2026-08-29",720,412],["f55415e099b52f40079b0a4b287db3c5","Converge AI","智能体","智能体目录","2026-08-29",720,412],["c025f6e7b73997915cf8592d35dbc434","Converge AI","技能管理","技能目录","2026-08-29",720,412],["2ee1c2e8f8d1468d2da76e515d471434","Converge AI","偏好与权限","可用模型","2026-08-29",720,412],["b1acfb8e2b50fba512aaae37d3dcbd72","Converge AI","产品与引导","设计案例","2026-08-29",720,412],["9de26690d31ccc9c9dff4a7357268637","Converge AI","智能体","研究智能体说明","2026-08-29",720,412],["041d41cd927fabd0abea34a00de21255","Converge AI","智能体","研究智能体说明","2026-08-29",720,412],["27f32a51c0bd86cfe8d55f1fa38d4b2d","Converge AI","启动任务","Covey 首页与场景快捷入口","2026-10-18",720,412],["3eda8f2388c77b4242f5e8943ea072dc","Converge AI","启动任务","Covey 首页与场景快捷入口","2026-10-18",720,412],["45d8d74531b84b5daedad00ddd49c6a5","Converge AI","启动任务","Covey 首页与场景快捷入口","2026-10-18",720,412],["246f3dca860a73fad155d7fdc1a41161","Converge AI","启动任务","Covey 首页与场景快捷入口","2026-10-18",720,412],["a2c9440d86fbf4faf883b5f423fc325d","Converge AI","启动任务","Covey 首页与场景快捷入口","2026-10-18",720,412],["8575597b62ea91c075740bb490e3a73c","Converge AI","智能体","创建智能体","2026-10-18",720,412],["0a88598d10f9d4262fb8287244286939","Converge AI","插件与连接器","应用与模板目录","2026-10-18",720,412],["306f94b01c30a4eab4db0c67dce64a35","Converge AI","插件与连接器","应用与模板目录","2026-10-18",720,412],["e4545ed76dd0b04716754cf3f5efc315","Converge AI","产品与引导","产品引导","2026-10-18",720,412],["b686c29e5ae2d162a0309944de862434","Converge AI","插件与连接器","外部服务列表","2026-10-18",720,412],["99290e297f0ce7b43f2829de6b9de9e5","Converge AI","启动任务","工作台空状态","2026-10-18",720,412],["21e7080894d6414905662537513b03f2","Converge AI","启动任务","首页输入","2026-08-30",720,412],["9622e248e2858bafd4aedc8af105f2a4","DeepSeek Harness","启动任务","启动选项","2026-08-13",720,381],["df2b924966eaf5146ccc10a882bba045","DeepSeek Harness","偏好与权限","环境与权限","2026-08-13",720,412],["d9200a4659e302a7ce15d0713dbf7ae1","DeepSeek Harness","启动任务","首页输入","2026-08-13",720,412],["d91ff58af369b9d3f479d1df5f0300f5","DeepSeek Harness","启动任务","新任务首页","2026-09-01",720,412],["84db166f36d45ae0b9454430301c69dd","DeepSeek Harness","项目与协作","会话侧栏操作","2026-09-01",720,412],["441e0e56ca177c39a2212cde7d02cb8b","DeepSeek Harness","项目与协作","会话侧栏操作","2026-09-01",720,412],["530ecbb99708e4cf36b9a1c6c7f40830","DeepSeek Harness","项目与协作","会话侧栏操作","2026-09-01",720,412],["261facbe41ae09f7c0bda2f2e480cd8d","Enter.pro","产品与引导","首次使用问答","2026-09-01",720,412],["edbc730f80e748d10a6d05ae4d163c41","Enter.pro","产品与引导","首次使用问答","2026-09-01",720,412],["e6d8341e0aa93c992ef1568b7f087589","Enter.pro","产品与引导","首次使用问答","2026-09-01",720,412],["8f74ae01d4f0255de9195b24a1cbe0cf","Enter.pro","产品与引导","首次使用问答","2026-09-01",720,412],["dee9c3a6539fd069c442734e03955bef","Enter.pro","启动任务","首页输入与案例","2026-09-01",720,412],["17d899924428c9bdf464464b960932e6","Enter.pro","智能体","智能体目录","2026-09-01",720,412],["ff0734a5908b4cd69f59e9cc5408fd26","Enter.pro","技能管理","技能目录与文档","2026-09-01",720,412],["6e21a0a6bc0668ada120691a58243750","Enter.pro","偏好与权限","模型列表与详情","2026-09-01",720,412],["dab77e4187ada05598df77ae1f4fce2b","Enter.pro","产品与引导","设计模板与作品案例","2026-09-01",720,412],["6ff3c5dad1bc54176b072e83faecad8f","Enter.pro","产品与引导","设计模板与作品案例","2026-09-01",720,412],["515fe3b25b25b277de2dca6ebaa3ddcf","Enter.pro","启动任务","输入框与作品示例","2026-09-01",720,412],["a9614db03a6750ad49e6c7481b638f48","Enter.pro","技能管理","技能列表","2026-09-01",720,412],["056dfca9a860bf7518af1f1ee9f37048","Kimi Work","插件与连接器","应用目录与详情","2026-09-01",720,412],["cb3415b335bd681122d11882a5b866dd","Kimi Work","插件与连接器","应用目录与详情","2026-09-01",720,412],["0322ac463c5ce281936d93832d010412","Kimi Work","技能管理","技能目录与说明","2026-09-01",720,412],["3923b3dbcd7b44ec833e34041156c88c","Kimi Work","自动化","定时任务配置与菜单","2026-09-01",720,412],["a2d2fb86e50f5074e2afdf47b61a9863","Kimi Work","自动化","定时任务配置与菜单","2026-09-01",720,412],["4f089a96ba6f031cabd0c9f19d053f45","Kimi Work","自动化","定时任务配置与菜单","2026-09-01",720,412],["04d375d89a135d1b77d9732cdb9eb98f","Proma","技能管理","技能管理与开关","2026-09-01",708,520],["414bd3cf52fd045510ff9196745e0aa7","Proma","插件与连接器","MCP 服务列表","2026-09-01",703,520],["b5cf701595d1db3cd71a15aa5801bce2","Proma","技能管理","技能设置与说明","2026-09-01",706,520],["e6f90d2ed1e4e35523a9c79aac4fd9dc","Proma","技能管理","技能设置与说明","2026-09-01",715,520],["7955bfabd412e42026464508aec6f068","Proma","插件与连接器","MCP 服务详情","2026-09-01",684,520],["ca07de2a98a46a0399cde2d278d2dc13","Qoder","插件与连接器","扩展目录与分类","2026-08-30",720,412],["73caaff002aa5dba0e4a0f3138fd02ed","Qoder","插件与连接器","扩展目录与分类","2026-08-30",720,412],["82ed37661310383c3bc8ab57d7669131","Qoder","插件与连接器","扩展目录与分类","2026-08-30",720,412],["c2349d5141ccd95f0735f60a21d928b5","Qoder","自动化","自动化任务列表","2026-08-30",720,412],["80299da83e4b171b1d608d6600e9de10","Qoder","自动化","自动化模板与执行记录","2026-09-01",720,412],["87a064a33f45d6f503a8bb3892617fc8","Qoder","插件与连接器","扩展目录与服务","2026-09-01",720,412],["dc278d83b614ee4b9dd809cc033d96d1","Qoder","插件与连接器","扩展目录与服务","2026-09-01",720,412],["4e62da8480e6e04bca80660b0845113d","Qoder","插件与连接器","新增扩展与管理","2026-09-01",720,412],["37b1be4845d69c3b39c06177b757f8f8","Qoder","插件与连接器","新增扩展与管理","2026-09-01",720,412],["c6779f47dd2766f3881980bedb73fc6c","Qoder","智能体","子智能体管理","2026-09-01",720,412],["1741ef958a0be6b7d9cf4ecf7b51b50b","Qoder","插件与连接器","插件、技能与连接器","2026-09-01",720,412],["02981b0419e4e9cf433d2d69e03d1993","Qoder","插件与连接器","插件、技能与连接器","2026-09-01",720,412],["438fb46e1f52d4504730bc70d483aa08","Qoder","插件与连接器","插件、技能与连接器","2026-09-01",720,412],["9e3152cb1228ab353894d65625a0f06b","Qoder","产品与引导","新版引导与角色选择","2026-12-01",720,412],["349ee7fd88181891c3a7962faa68c7ee","Qoder","产品与引导","新版引导与角色选择","2026-12-01",720,412],["488783a5964f7178078fb1f7e157298e","Qoder","产品与引导","新版引导与角色选择","2026-12-01",720,412],["49e11e4d940ad713696f836970643c95","Qoder","插件与连接器","插件目录与推荐","2026-12-01",720,412],["bf76ab9b1023699a3a8d0044496d93e6","Qoder","产品与引导","主题与样例","2026-12-01",720,412],["ddc5c9378b756c441152d7b6e6db49d8","Slack","项目与协作","频道与协作邀请","2026-11-30",590,393],["183b1e6699aeac595d30ab5b0153895d","Slack","插件与连接器","应用目录与详情","2026-12-01",584,409],["5f1001bf4d61e055a30cb3018340f4ba","TRAE","产品与引导","更新说明","2026-10-18",361,331],["1f0164b0b642a78667f5ffa8d70a4b34","TRAE","启动任务","模型选择","2026-10-18",720,344],["e73fa62cb19a8718d0ba16138ff18752","TRAE","插件与连接器","插件市场与分类","2026-11-14",720,412],["6e7b7e4d4512dff42a0e99ba40cca5cf","TRAE","插件与连接器","插件市场与分类","2026-11-14",720,412],["5e9b79c53d4dce0391cad5f66ddd3e61","TRAE","自动化","自动化任务模板","2026-11-14",720,412],["407d772cbf823bb539ce301f8da9831d","TRAE","插件与连接器","已安装插件","2026-11-14",720,412],["cf6d407d920fd0658a370fc86bdd13a7","TRAE","启动任务","编程模式首页","2026-09-01",720,412],["b9cf1bf02c0f01adb8b59903008714c4","TRAE","插件与连接器","插件市场与安装状态","2026-09-01",720,412],["d27b8354bc28466ddbb8c4f8934f3be1","TRAE","插件与连接器","插件市场与安装状态","2026-09-01",720,412],["b0c322cba366bb07fe6e44efd2c52854","TRAE","技能管理","飞书技能列表与详情","2026-09-01",720,412],["7d34f12f51828a7568ef6551ede6439a","TRAE","自动化","自动化任务模板","2026-09-01",720,412],["5ded5c1a98c68535966264ab1047206a","TRAE","云端工作","选择本地、云端或工作树","2026-12-02",720,412],["8a8ff727e31df2df419e80b7dcd9928d","Tutti","项目与协作","智能体任务看板","2026-09-17",720,333],["0e3d14f04411e6cde6a136a0eb0ba34e","Tutti","启动任务","选择助手与新任务","2026-09-17",720,412],["84b77ba15183301e571d0a7a1e14e8e4","Tutti","启动任务","选择助手与新任务","2026-09-17",720,412],["7a9fa6067e7fd2272c710d611bd36d60","WorkBuddy","启动任务","任务入口与案例推荐","2026-09-01",720,412],["8b66167e8959daab2fbb834e003ee894","WorkBuddy","启动任务","任务入口与案例推荐","2026-09-01",720,412],["8020caac9315c36fba6311a156ebb8e1","WorkBuddy","自动化","自动化模板","2026-09-01",720,412],["898e1bc21f42f5f7b2e37a5dc20a5812","WorkBuddy","技能管理","推荐技能与管理","2026-09-01",720,412],["9f21b6b60ef67e32d4ecc3d9eff3267e","WorkBuddy","技能管理","推荐技能与管理","2026-09-01",720,412],["866457c6ea4a2714b430758d1d6a05c5","WorkBuddy","技能管理","推荐技能与管理","2026-09-01",720,412],["cd4e016d7d84e9740a09fd3bfc60c17f","WorkBuddy","插件与连接器","服务目录与配置","2026-09-01",720,412],["6ec95afe1f5c687e536032accc8f38a5","WorkBuddy","自动化","定时任务与时间配置","2026-09-01",720,412],["be082a4e918a30047821eb8c26e7bb7c","WorkBuddy","自动化","定时任务与时间配置","2026-09-01",720,412],["c8968bda2223afde9a7964d810f655ef","WorkBuddy","自动化","定时任务与时间配置","2026-09-01",720,412],["704816e4091511191e718af36b52edc1","WorkBuddy","自动化","定时任务与时间配置","2026-09-01",720,412],["61bc1b97ab91935a0b3073b889e1e112","WorkBuddy","自动化","定时任务与时间配置","2026-09-01",720,412],["823977e7c757a4f67849d5316eabff87","ZCode","启动任务","首页与菜单","2026-09-03",720,412],["266cb19678fd613803066ab01ae62783","ZCode","启动任务","首页与菜单","2026-09-03",720,412],["eb05cfd6bbb43fad2765ee604c02c105","ZCode","启动任务","首页与菜单","2026-09-03",720,412],["b14ffff646ea698a2ed21f26caf7a777","ZCode","启动任务","首页与菜单","2026-09-03",720,412],["8ea5deaa3670d3a95c36b666b32fbb78","ZCode","自动化","自动化创建与任务操作","2026-09-03",720,412],["fe790fe4e5ba3cec3bd2399ee8ebc49a","ZCode","插件与连接器","插件市场与开关","2026-09-03",720,412],["eb237b6b39e178c25e91a7edab5d8685","ZCode","插件与连接器","插件市场与开关","2026-09-03",720,412],["b7974aec306746663ac6ba9bebc15c40","ZCode","插件与连接器","插件市场与开关","2026-09-03",720,412],["d431e62f6df295f3e3c420236604b8f0","ZCode","技能管理","技能设置","2026-09-03",720,412],["86c7d87c73ba49b24f891bc216635859","ZCode","启动任务","新对话与侧栏","2026-09-03",720,412],["a00db5c81c962c66620edf3fa7a6f3c4","ZCode","启动任务","新对话与侧栏","2026-09-03",720,412],["b355d99f6a527325dc41a53023f7b647","ZCode","启动任务","新对话与侧栏","2026-09-03",720,412],["9f7dade52f08ef26fa47285f70635975","ZCode","启动任务","新对话与侧栏","2026-09-03",720,412],["7f33d63e7b2fc2d2e357f0f10b02d426","ZCode","技能管理","技能列表","2026-09-03",720,412],["ff763358c55984cc229e65b4b0bca795","千问办公","启动任务","首页与任务建议","2026-09-01",720,412],["b007fbe08f2779261246731108093ea2","千问办公","智能体","专家推荐与任务记录","2026-09-01",720,412],["4754e69d509c2b82021dfd7f4207d34d","千问办公","智能体","专家推荐与任务记录","2026-09-01",720,412],["8e36287793e3710969e590923171b49a","千问办公","技能管理","技能发现与详情","2026-09-01",720,412],["345b0a8c390f75834e20b9840306d4ab","千问办公","技能管理","技能发现与详情","2026-09-01",720,412],["6d96fed55acc14b874a5f4207b548114","千问办公","技能管理","技能发现与详情","2026-09-01",720,412],["991ed6421b991c7b6385b1ae308f3ffd","千问办公","技能管理","技能发现与详情","2026-09-01",720,412],["0d761a524f5f9d9d94cc271413daa082","千问办公","插件与连接器","连接器列表与配置","2026-09-01",720,412],["0eff8970bfc033d2d16473327b150f69","千问办公","插件与连接器","连接器列表与配置","2026-09-01",720,412],["bfc0ace15c8ea49d15bfc137057f4052","千问办公","插件与连接器","连接器列表与配置","2026-09-01",720,412],["275d89d95f29e993b1f42629d7cb6153","千问办公","自动化","定时任务创建","2026-09-01",720,412],["a7341ef807fcc4b7943495bd4226d825","千问办公","自动化","定时任务创建","2026-09-01",720,412],["9783baac732897553830ed11f17ecb7d","千问办公","项目与协作","协作与服务列表","2026-09-01",720,412],["5d333e9ceb7392a0d45b519a20440534","千问办公","启动任务","深色首页与建议","2026-09-01",720,412],["5881a6ab6c753c6d24b51133d27eed27","千问办公","插件与连接器","连接器列表","2026-09-01",720,412],["815da9677492a75048c7827ac55a1515","千问办公","产品与引导","团队协作新版引导","2026-11-09",505,343],["847fbea39266606af273c3b433bc78e6","千问办公","产品与引导","团队协作新版引导","2026-11-09",505,343],["1e5e635fc5149f1112a69f600759fbc3","千问办公","产品与引导","团队协作新版引导","2026-11-09",505,343],["a03586b7eb04ec953ba6a2591dbfc023","千问办公","产品与引导","团队协作新版引导","2026-11-09",505,343],["2bc79f70b98f6fc7136647c8d914624a","千问办公","产品与引导","团队协作新版引导","2026-11-09",505,343],["8dd2cc44c900e1b823e4b608642cce67","Cursor","插件与连接器","服务目录","2026-09-01",720,412],["70d78b07cbdcdafcccb9e36444319eb1","Cursor","插件与连接器","集成工具与服务","2026-09-01",720,412],["afc15621b239583afb02337b542380e4","Cursor","技能管理","规则与能力设置","2026-09-01",720,412],["5e0caefcbf2ee8bc1d82af153a28d2d9","Cursor","技能管理","规则与能力设置","2026-09-01",720,412],["d502f5036628a9371789d8c387139bc8","Cursor","启动任务","输入框与上下文选项","2026-09-01",720,412],["a39c35e37c415814b8be71d4807c3db3","Cursor","启动任务","输入框与上下文选项","2026-09-01",720,412],["cb27d38ca4a455290be57ef53c975021","Cursor","启动任务","输入框与上下文选项","2026-09-01",720,412],["1264824e739745d445949679f74ad844","豆包工作","启动任务","首页与任务建议","2026-09-01",720,412],["ca1259783e4868f8bac95cec5a8fd44c","豆包工作","自动化","任务列表与新建","2026-09-01",720,412],["0ee75153b43316eb3204b5ef9d08904c","豆包工作","技能管理","技能详情与开关","2026-09-01",720,412],["605d8e583a8e7d55b0bd5bce5776bdd1","豆包工作","插件与连接器","添加工具与配置","2026-09-01",720,412],["4255023e05df1e6c3dd15478791c7a7d","豆包工作","启动任务","工作台与输入","2026-09-01",720,412],["9fcebb38b1d65383c1c1a9bb778af810","豆包工作","启动任务","工作台与输入","2026-09-01",652,493],["f0dbcf5201434840565aea4b59feff5c","豆包工作","智能体","智能伙伴目录","2026-09-01",640,442],["162dc68abc166ffba26bd8f76dda65a6","豆包工作","自动化","触发条件与任务配置","2026-09-01",546,385],["05c21427eeebcb56a83949fdb3bcd97e","豆包工作","自动化","触发条件与任务配置","2026-09-01",546,385],["d6f84bc35000fc10c4061dcf888b5703","豆包工作","自动化","触发条件与任务配置","2026-09-01",546,385]].map(([key,p,s,t,date,w,h],i)=>{
+ const id=key.padStart(64,'0')
+ return [id,{id,p,s,t,date,w,h,path:'预览 '+(i+1),thumb:'./previews/'+key+'.webp',publicPreview:true}]
+}))
+function mergePreviews(){
+ const group=a=>JSON.stringify([a.p,a.s,a.t,a.date])
+ const linked=new Set(),old=new Map()
+ for(const a of records.values()){
+  if(a.added||a.publicPreview)continue
+  if(a.previewKey)linked.add(a.previewKey)
+  else old.set(group(a),(old.get(group(a))||0)+1)
+ }
+ for(const [id,a] of galleryPreviews){
+  const key=group(a),n=old.get(key)||0
+  if(linked.has(id)||n){
+   if(!linked.has(id))old.set(key,n-1)
+   if(!state.stars.includes(id)){records.delete(id);continue}
+  }
+  records.set(id,a)
+ }
+}
 function defaults(){
  const b=makeBoard('我的画布')
  return {v:1,boards:[b],active:b.id,edits:{},stars:[]}
@@ -1168,7 +1212,7 @@ try{applyTheme(localStorage.getItem(STORE+'.theme'))}catch{applyTheme('light')}
 function themePicker(){
  return `<div class="theme-picker" role="group" aria-label="外观">${[['light','Sun','浅色'],['dark','Moon','深色']].map(([v,i,t])=>`<button data-act="theme" data-id="${v}" aria-pressed="${v===document.documentElement.dataset.theme}" title="${t}" aria-label="${t}">${icon(i,14)}</button>`).join('')}</div>`
 }
-const img=id=>{const x=records.get(id);return x?{...x,...state.edits[id]}:null}
+const img=id=>{const x=records.get(id)||(PUBLIC_SITE&&galleryPreviews.get(id));return x?{...x,...state.edits[id]}:null}
 const all=()=>Array.from(records.keys(),img)
 const scenes=()=>[...new Set([...SCENES,...Object.values(state.edits).map(a=>a.s).filter(Boolean)])]
 const catalogNames=()=>[...new Set([...PRODUCT_NAMES,...all().map(a=>a.p)])].sort((a,b)=>a.localeCompare(b,'en'))
@@ -1282,7 +1326,7 @@ function renderBar(){
  const back=cmp&&returnMode==='library'
  const profile=mode==='library'&&filter.p?productProfile(filter.p):null
  $('#bar').classList.toggle('product-bar',!!profile)
- $('#bar').innerHTML=( $('#layout').classList.contains('fold')?btn('fold',innerWidth<=815?'Menu':'PanelLeftOpen','展开侧栏')+'<span class="mini-brand">Agent Lens</span>':'')+
+ $('#bar').innerHTML=( $('#layout').classList.contains('fold')?btn('fold',innerWidth<=815?'Menu':'PanelLeftOpen','展开侧栏'):'')+
  (back?act('back-compare','ChevronLeft','返回图库','outline'):onBoard||cmp?
  `<button data-act="board-menu" class="title"><span class="truncate">${esc(b.name)}</span>${icon('ChevronDown',16)}</button>`:
  profile?productHeading(profile,title):`<div class="row panel-title">${mode==='library'&&filter.p?logo(filter.p,23):''}<h2 class="truncate">${esc(title)}</h2></div>`)+'<div class="grow bar-space"></div>'+
@@ -1408,7 +1452,7 @@ function showHome(){
   ${heading('继续分析',more)}
   <div class="home-grid boards">${(showAllBoards?boards:boards.slice(0,3)).map(boardCard).join('')}</div>
  </section>`:''
- const news=recentProducts().sort((a,b)=>b.when.localeCompare(a.when)).slice(0,boards.length?3:6)
+ const news=recentProducts().sort((a,b)=>b.when.localeCompare(a.when)).slice(0,6)
  $('#view').innerHTML=`<div class="home-view scroll">
   <div class="home-grid shortcuts">${actions}</div>
   ${continueWork}
@@ -1948,7 +1992,8 @@ function showLibrary(){
 function paintGallery(){
  visible=filtered().map(a=>a.id)
  $('.quick-cmp').hidden=!filter.s||new Set(visible.map(id=>img(id).p)).size<2
- $('#results').textContent=filter.forCompare?'选择 2–24 张截图':(filter.ids?'本次导入 · ':'')+visible.length+' 张截图'
+ const previews=PUBLIC_SITE?visible.filter(id=>records.get(id)?.publicPreview).length:0
+ $('#results').textContent=filter.forCompare?'选择 2–24 张截图':(filter.ids?'本次导入 · ':'')+visible.length+(previews&&previews===visible.length?' 张脱敏预览':' 张截图')
  const g=$('#gallery')
  g.innerHTML=visible.length?'<div id="grid"></div><div id="endmarker"></div>':!records.size?
  `<div class="empty">${icon('Images',38)}<h2>导入本地截图</h2><p>截图与画布保存在当前浏览器中。</p><div class="row">${act('import','FolderInput','导入截图','primary')}${act('restore','ArchiveRestore','恢复备份','outline')}</div></div>`:
@@ -2100,8 +2145,8 @@ function preview(id,n=null,focus=false){
  <label>截图标题<input name="t" required maxlength="100" value="${esc(a.t)}"></label>
  <label>采集日期<input name="date" type="date" value="${esc(a.date)}"></label>
  <label>图库笔记<textarea name="memo" rows="3" placeholder="标签、版本或补充信息">${esc(a.memo)}</textarea></label>
- ${line}<p class="sm quiet">${a.w} × ${a.h} · ${a.added||originals.has(id)?'本机导入':PUBLIC_SITE?'备份缩略图':'桌面原件'}</p>
- <p class="path">${esc(a.path)}${a.also?'<br>'+esc(a.also.join('、')):''}</p>
+ ${line}<p class="sm quiet">${a.w} × ${a.h} · ${a.publicPreview?'公开预览（已脱敏）':a.added||originals.has(id)?'本机导入':PUBLIC_SITE?'备份缩略图':'桌面原件'}</p>
+ ${a.publicPreview?'':'<p class="path">'+esc(a.path)+(a.also?'<br>'+esc(a.also.join('、')):'')+'</p>'}
  ${!PUBLIC_SITE&&!a.added?`<a target="_blank" rel="noreferrer" href="${esc(fileURL(a.path))}" class="sm">打开原图 ↗</a>`:''}
  ${a.k?`<details><summary>识别到的界面词</summary><p class="sm">${esc(a.k)}</p></details>`:''}
  </div><div class="row detail-footer">${!n&&mode==='library'?act('toggle-detail','Check',picked.has(a.id)?'取消选中':'选中截图','outline',a.id):act('close','','取消','outline')}<div class="grow"></div><button class="primary">保存</button></div></form></div>`,'preview')
@@ -2191,7 +2236,7 @@ function src(a,big){
 }
 document.addEventListener('error',e=>{
  const im=e.target;if(!(im instanceof HTMLImageElement)||!im.dataset.fallback)return
- const a=img(im.dataset.fallback);if(!a||im.src===a.thumb)return
+ const a=img(im.dataset.fallback);if(!a||a.publicPreview||im.src===a.thumb)return
  im.src=a.thumb
  if(im.id==='full')$('#file-error').hidden=false
 },true)
@@ -2280,7 +2325,7 @@ function markdown(){
   if(n.body)txt.push(n.body,'')
   if(a.memo)txt.push('图库笔记　'+a.memo,'')
   if(n.focus)txt.push('局部位置（左、上、宽、高）　'+n.focus.map(k=>Math.round(k*1000)/10+'%').join(' / '),'')
-  txt.push(PUBLIC_SITE||a.added?'导入文件　'+a.path:'['+a.path+']('+fileURL(a.path)+')','')
+  txt.push(a.publicPreview?'[脱敏预览]('+new URL(a.thumb,location.href).href+')':PUBLIC_SITE||a.added?'导入文件　'+a.path:'['+a.path+']('+fileURL(a.path)+')','')
  }
  download(txt.join('\n'),name.replace(/[\\/:*?"<>|]/g,'-')+'.md','text/markdown;charset=utf-8')
 }
@@ -2289,7 +2334,7 @@ async function backup(){
  toast('正在准备工作区备份…')
  const images=[]
  for(const [id,f] of originals){const a=records.get(id);images.push({id,meta:a.added?{path:a.path,p:a.p,t:a.t,date:a.date}:null,data:await readData(f)})}
- const catalog=[...records.values()].filter(a=>!a.added)
+ const catalog=[...records.values()].filter(a=>!a.added&&!a.publicPreview)
  download(JSON.stringify({format:'agent-atlas-v1',state,images,catalog}),'Agent Lens '+new Date().toISOString().slice(0,10)+'.json','application/json')
  toast('已导出画布、标注、缩略图与本机导入的图片。请另行保留桌面原件。',4500)
 }
@@ -2309,11 +2354,12 @@ let pendingRestore
 function restoredThumbnail(a){
  if(!/^[0-9a-f]{64}$/.test(a.id)||typeof a.thumb!=='string'||!/^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(a.thumb)||![a.w,a.h].every(n=>Number.isSafeInteger(n)&&n>0))throw Error('无效的缩略图')
  const text=k=>typeof a[k]==='string'?a[k]:''
- return {id:a.id,w:a.w,h:a.h,thumb:a.thumb,path:text('path'),p:text('p'),date:text('date'),t:text('t'),s:text('s'),k:text('k'),trim:!!a.trim}
+ return {id:a.id,w:a.w,h:a.h,thumb:a.thumb,path:text('path'),p:text('p'),date:text('date'),t:text('t'),s:text('s'),k:text('k'),trim:!!a.trim,previewKey:galleryPreviews.has(a.previewKey)?a.previewKey:undefined}
 }
 async function restore(file){
  const raw=JSON.parse(await file.text());if(raw.format!=='agent-atlas-v1')throw Error('请使用 Agent Lens 备份')
  const data=validated(raw.state),list=[],thumbs=new Map()
+ if(!PUBLIC_SITE)resolvePreviewIds(data)
  if(PUBLIC_SITE)for(const seed of raw.catalog||[]){
   const meta=restoredThumbnail(seed)
   if(!records.has(meta.id))thumbs.set(meta.id,meta)
@@ -2434,7 +2480,7 @@ function run(action,id='',target=null){
  case 'restore-ok':{
   if(busy||!pendingRestore)break
   busy=true
-  const accept=async()=>{if(pendingRestore.list.length)await persist(pendingRestore.list);historyMark();state=pendingRestore.data;pendingRestore=null;closeDlg();toBoard();toast('已恢复工作区')}
+  const accept=async()=>{if(pendingRestore.list.length)await persist(pendingRestore.list);historyMark();state=pendingRestore.data;if(PUBLIC_SITE)mergePreviews();pendingRestore=null;closeDlg();toBoard();toast('已恢复工作区')}
   accept().catch(()=>{closeDlg();toast('恢复失败，原画布已保留')}).finally(()=>{busy=false});break}
  }
 }
@@ -2503,6 +2549,7 @@ document.addEventListener('drop',e=>{e.preventDefault();$('#drop').hidden=true;i
 async function init(){
  let first;try{first=localStorage.getItem(STORE);state=first?validated(JSON.parse(first)):defaults()}catch{state=defaults();toast('未能读取上次的画布，建议使用普通浏览器窗口。',5000)}
  try{await openDB()}catch{toast('浏览器禁用了本地图库，仍可浏览现有截图。',5500)}
+ if(PUBLIC_SITE)mergePreviews()
  if(innerWidth<=815)$('#layout').classList.add('fold')
  render();save()
 }
