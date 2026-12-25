@@ -40,5 +40,5 @@ const works = [
   {"project": "Methodology", "type": "设计方法与复盘", "cover": "review.jpg", "title": "2026 年度复盘总结", "desc": "回顾 CodeArts、CodeAgent Desktop 与 Agent Space 的核心设计案例。", "href": "https://vinniechenyu.github.io/AI-UX-DESIGN-WORKFLOW/annual-review-2026/", "keywords": "2026 述职 CodeArts CodeAgent AI UX"},
   {"project": "Methodology", "type": "设计方法与复盘", "cover": "workflow.jpg", "title": "AI 设计工作流框架", "desc": "把模糊需求转成设计约束，安排原型生成、人工判断和交付检查。", "href": "https://vinniechenyu.github.io/AI-UX-DESIGN-WORKFLOW/ai-design-workflow-report/", "keywords": "Spec Drives Gen-UI 意图收敛 五层泳道 AI UX"},
   {"project": "Methodology", "type": "设计方法与复盘", "cover": "process.jpg", "title": "设计工作流实践 · 2026 年 6 月", "desc": "复盘三次工作流调整，展示工具间如何传递上下文和复用设计资产。", "href": "https://vinniechenyu.github.io/AI-UX-DESIGN-WORKFLOW/ai-design-workflow-2026-06/", "keywords": "三次升级 工具接力 资产沉淀 AI UX"},
-  {"project": "Tools", "type": "竞品分析", "cover": "agent-lens.jpg", "title": "Agent Lens", "desc": "追踪 Agent 产品的官方动态，在无限画布上并排对比不同产品和版本的截图。", "href": "https://vinniechenyu.github.io/agent-atlas/", "keywords": "Agent 产品演进 时间线 截图 竞品分析 无限画布"},
+  {"project": "Tools", "type": "竞品分析", "cover": "agent-lens.jpg", "title": "Agent Lens", "desc": "导入自己的截图，按场景对比不同产品和版本，在无限画布上记录观察。", "href": "https://vinniechenyu.github.io/agent-atlas/", "keywords": "Agent 截图管理 场景对比 竞品分析 无限画布"},
 ]
