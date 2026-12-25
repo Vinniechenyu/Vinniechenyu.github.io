@@ -516,7 +516,7 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
 .section-toggle:focus-visible{outline-offset:0}
 .section-toggle .count{color:var(--mut);font-size:12px;font-weight:400}
 .section-glyph{flex:none;width:16px;height:16px;display:grid;place-items:center;color:var(--sub)}
-.nav-scroll>.label .section-toggle{gap:2px;color:var(--sub)}
+.nav-scroll>.label .section-toggle{gap:4px;color:var(--sub)}
 .label .section-glyph{width:12px}
 .section-glyph svg{grid-area:1/1}
 .section-glyph svg:last-child{visibility:hidden;stroke-width:2}
@@ -1291,9 +1291,10 @@ function setFolded(key,folded){
 function sectionBlock(key,title,extra,content,count=null,group=''){
  const open=!foldedSections.has(key)
  const toggle=`<span class="section-glyph">${group?icon('Folder',16):''}${icon('ChevronDown',group?15:12)}</span>`
+ const amount=count===null?'':`<span class="count">${group?count:'('+count+')'}</span>`
  return `<div class="${group?'group-heading':'label'} row"${group?' data-drop-group="'+esc(group)+'"':''}>
  <button type="button" class="section-toggle" data-act="toggle-section" data-id="${key}" aria-controls="items-${key}" aria-expanded="${open}" aria-label="${esc(title)}">
-  ${group?toggle:''}<span class="truncate">${esc(title)}</span>${group?'':toggle}${count===null?'':'<span class="count">'+count+'</span>'}
+  ${group?toggle:''}<span class="truncate">${esc(title)}</span>${amount}${group?'':toggle}
  </button>${extra}</div>
  <div id="items-${key}" class="section-items" ${open?'':'hidden'}>${content}</div>`
 }
