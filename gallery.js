@@ -1,6 +1,5 @@
 const gallery = document.querySelector('#gallery')
 const heroNote = document.querySelector('.hero-note')
-const coverVersion = new URL(document.currentScript.src).search
 const search = document.querySelector('#q')
 const searchOpen = document.querySelector('#search-open')
 const searchClose = document.querySelector('#search-close')
@@ -54,7 +53,13 @@ function project(work, mode) {
   const img = element('img', 'screen')
   img.loading = 'lazy'
   img.decoding = 'async'
-  img.src = 'assets/screens/' + work.cover + coverVersion
+  img.fetchPriority = 'low'
+  // Preview URLs stay cacheable across deployments. New works can use the original alone.
+  img.onerror = () => {
+    img.onerror = null
+    img.src = 'assets/screens/' + work.cover
+  }
+  img.src = 'assets/previews/' + work.cover.replace(/\.\w+$/, '.webp')
   img.alt = ''
   shot.append(img, element('span', 'cover-mode', mode))
   link.append(shot)
@@ -109,7 +114,7 @@ const folderInfo = {
   AgentSpace: {icon:'agentspace', desc:'面向内部研发团队、沉淀与复用 Agent Harness工程实践的团队级协作产品'},
   CodeAgent: {icon:'codeagent', desc:'面向内部研发的AI Coding 工具-CodeAgent客户端及控制台'},
   'CodeArts Agent': {icon:'codearts', title:'CodeArts Agent（码道）', desc:'面向专业开发者、全民开发者与企业研发团队的Coding Agent产品'},
-  PyPTO: {icon:'pypto', desc:'融合算子开发与可视化调试调优工具'},
+  PyPTO: {icon:'pypto', logo:'pypto-160', desc:'融合算子开发与可视化调试调优工具'},
   'AI Infra': {icon:'infra', desc:'AI基础设施 ｜面向昇腾的可解释、可观测体系'}
 }
 // Keep the picker in folder order and append any projects without custom covers.
@@ -129,7 +134,7 @@ function linkedProject() {
 
 function projectLogo(info) {
   const icon = element('img', 'project-logo')
-  icon.src = 'assets/projects/' + info.icon + '.png' + coverVersion
+  icon.src = 'assets/projects/' + (info.logo || info.icon) + '.png'
   icon.dataset.logo = info.icon
   icon.alt = ''
   return icon
@@ -353,6 +358,14 @@ function render() {
     content.append(section)
   }
   gallery.replaceChildren(content)
+  const firstGrid = gallery.querySelector('.grid')
+  if (firstGrid) {
+    const columns = Number(getComputedStyle(firstGrid).getPropertyValue('--columns'))
+    for (const img of [...firstGrid.querySelectorAll('.screen')].slice(0, columns)) {
+      img.fetchPriority = 'high'
+      img.loading = 'eager'
+    }
+  }
   empty.hidden = gallery.childElementCount > 0
   searchCount.hidden = !query || !groups.size
   searchCount.textContent = searchCount.hidden ? '' : '找到 ' + gallery.querySelectorAll('.card').length + ' 项作品'

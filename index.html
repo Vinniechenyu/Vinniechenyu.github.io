@@ -7,23 +7,16 @@
 <link rel="icon" type="image/png" sizes="16x16" href="assets/vinnie-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/vinnie-32.png">
 <link rel="preload" href="assets/fonts/caveat-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/projects/agentspace.png" as="image">
+<link rel="preload" href="assets/projects/codeagent.png" as="image">
+<link rel="preload" href="assets/projects/codearts.png" as="image">
+<link rel="preload" href="assets/projects/pypto-160.png" as="image">
+<link rel="preload" href="assets/projects/infra.png" as="image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
   (function(){try{var t=localStorage.getItem('vinnie-theme-v2');if(!t)t='dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
-  // Only the small build marker needs a fresh URL on every visit.
-  async function readVersion() {
-    if (location.protocol === 'file:') return ''
-    try {
-      const response = await fetch('version.txt?t=' + Date.now(), {
-        cache: 'no-store', signal: AbortSignal.timeout(3000)
-      })
-      const version = (await response.text()).trim()
-      return response.ok && /^\d{10}$/.test(version) ? version : ''
-    } catch { return '' }
-  }
-  const buildVersion = readVersion()
 </script>
 <style>
   @font-face{font-family:Caveat;src:url("assets/fonts/caveat-latin-400.woff2") format("woff2");font-weight:400;font-display:swap}
@@ -560,10 +553,10 @@
   </div>
   <p class="lead" lang="en">I’m Vinnie, a UX designer focused on <b>AI agents and developer tools</b>.</p>
   <div class="tool-logos" role="group" aria-label="设计工具">
-    <span data-name="Codex"><img data-icon="codex.png" alt="Codex"></span>
-    <span data-name="Claude"><img data-icon="claude.svg" alt="Claude" class="claude"></span>
-    <span data-name="Antigravity"><img data-icon="antigravity.png" alt="Google Antigravity" class="mac-icon"></span>
-    <span data-name="Muse"><img data-icon="muse.png" alt="Muse" class="mac-icon"></span>
+    <span data-name="Codex"><img src="assets/tools/codex-96.png" alt="Codex"></span>
+    <span data-name="Claude"><img src="assets/tools/claude.svg" alt="Claude" class="claude"></span>
+    <span data-name="Antigravity"><img src="assets/tools/antigravity.png" alt="Google Antigravity" class="mac-icon"></span>
+    <span data-name="Muse"><img src="assets/tools/muse.png" alt="Muse" class="mac-icon"></span>
   </div>
 </header>
 <div class="wrap layout" id="works">
@@ -634,24 +627,30 @@ document.querySelector('#themeBtn').onclick=()=>{
   root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'
   try{localStorage.setItem('vinnie-theme-v2',root.dataset.theme)}catch{}
 }
-buildVersion.then(version => {
-  const url = new URL(location.href)
-  // Refresh cached HTML once when its inline styles predate this build.
-  if (version && Number(version) * 1000 > Date.parse(document.lastModified) && url.searchParams.get('v') !== version) {
-    url.searchParams.set('v', version)
-    location.replace(url.href)
-    return
-  }
-  const suffix = version ? '?v=' + version : ''
-  for (const icon of document.querySelectorAll('.tool-logos img')) {
-    icon.src = 'assets/tools/' + icon.dataset.icon + suffix
-  }
-  for (const name of ['works.js', 'gallery.js', 'scenery.js']) {
-    const script = document.createElement('script')
-    script.async = false
-    script.src = name + suffix
-    document.body.append(script)
-  }
-})
+// Start the gallery immediately. Pages updates Last-Modified on each deployment.
+const published = location.protocol !== 'file:'
+const modified = published ? Math.floor(Date.parse(document.lastModified) / 1000) : 0
+for (const name of ['works.js', 'gallery.js', 'scenery.js']) {
+  const script = document.createElement('script')
+  script.async = false
+  script.src = name + (modified ? '?v=' + modified : '')
+  document.body.append(script)
+}
+// Check for cached HTML in the background without delaying images or scripts.
+async function checkForUpdate() {
+  try {
+    const response = await fetch('version.txt?t=' + Date.now(), {
+      cache:'no-store', priority:'low', signal:AbortSignal.timeout(3000)
+    })
+    if (!response.ok) return
+    const version = (await response.text()).trim()
+    const url = new URL(location.href)
+    if (/^\d{10}$/.test(version) && Number(version) > modified && url.searchParams.get('v') !== version) {
+      url.searchParams.set('v', version)
+      location.replace(url.href)
+    }
+  } catch { /* The gallery also works offline. */ }
+}
+if (published) checkForUpdate()
 </script>
 </body></html>
