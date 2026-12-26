@@ -87,6 +87,11 @@ function project(work, mode) {
     }
     meta.append(links)
   }
+  if (work.analysisThrough) {
+    const date = element('time', 'analysis-date', '分析截至 ' + work.analysisThrough)
+    date.dateTime = work.analysisThrough
+    meta.append(date)
+  }
   card.append(meta)
   return card
 }
@@ -99,7 +104,7 @@ function normalize(text) {
 const entries = works.map(work => {
   const group = areas.includes(work.project) ? work.project : 'Works'
   const mode = coverMode(work)
-  const terms = [group, areaKeywords[group], work.project, work.type, work.highlight, mode, work.title, work.desc, work.keywords,
+  const terms = [group, areaKeywords[group], work.project, work.type, work.highlight, work.analysisThrough, mode, work.title, work.desc, work.keywords,
     ...(work.links || []).map(([label]) => label)]
   return {work, group, mode, node:project(work, mode), text:normalize(terms.join(' '))}
 })
