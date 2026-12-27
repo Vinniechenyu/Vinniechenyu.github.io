@@ -1,0 +1,1946 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>昇腾 AI 亲和（AX / Agent-Ready）体系 · 顶层规划与全景拆解</title>
+<style>
+:root {
+  --ss-bg: #111111;
+  --ss-surface: #181818;
+  --ss-inspector: #202020;
+  --ss-text: #e8e8e8;
+  --ss-text-secondary: #b4b4b4;
+  --ss-text-muted: #989898;
+  --ss-divider: #333333;
+  --ss-selection: #f2f2f2;
+  --ss-anomaly: #fd5644;
+  --ss-radius-panel: 0px;
+  --ss-ui-panel-radius: 0px;
+  --ss-motion-feedback: 160ms;
+  --ss-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --cache: #aed3f8;
+  --tensor: #78d8ac;
+  --result: #ffb91b;
+  --model: #BCA0F3;
+  --timing: #F2C45F;
+  --fault: #fd5644;
+  --toolchain: #80E5D3;
+
+  --ink: #f0f0f0;
+  --text: #cfcfcf;
+  --muted: #a9a9a9;
+  --hair: #343434;
+  --paper: #111111;
+  --sans: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+  --mono: "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --pad: clamp(1.5rem, 4.6vw, 4.75rem);
+  --bar-height: 4.1rem;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--bar-height); overflow-anchor: none; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.76 var(--sans); -webkit-font-smoothing: antialiased; letter-spacing: .004em; }
+main { max-width: min(98vw, 89rem); margin: auto; }
+h1, h2, h3, h4, p, dl, dt, dd, figure, pre, ul, ol { margin: 0; }
+h1, h2, h3, h4 { font-family: var(--sans); font-weight: 430; color: #f0f0f0; }
+h2 { font-size: clamp(1.7rem, 2.55vw, 2.35rem); line-height: 1.35; letter-spacing: -.035em; text-wrap: balance; }
+h3 { font-size: clamp(1.22rem, 1.55vw, 1.48rem); line-height: 1.42; letter-spacing: -.02em; text-wrap: balance; }
+h4 { font-size: 1.04rem; line-height: 1.5; font-weight: 520; }
+p, dd, td, li { color: var(--text); text-wrap: pretty; }
+a, button, summary { cursor: pointer; color: inherit; text-decoration: none; touch-action: manipulation; }
+button { border: 0; background: none; font: inherit; padding: 0; }
+::selection { background: #3c3c3c; color: #fff; }
+[hidden] { display: none !important; }
+.mono, code { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+code { font-size: .88em; color: #e2e2e2; background: #202020; padding: .1em .38em; border-radius: 0; }
+pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: none; text-decoration: underline 2px; text-underline-offset: .28em; }
+.sg { display: inline-block; width: 1.12em; height: 1.12em; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; flex-shrink: 0; }
+
+[data-liquid-glass="control"] { background: rgb(255 255 255 / 5%); border: 1px solid #3a3a3a; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 8px 24px rgb(0 0 0 / 28%); }
+[data-liquid-glass="panel"] { background: rgb(28 28 28 / 95%); border: 1px solid #3c3c3c; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 20px 56px rgb(0 0 0 / 50%); }
+
+[data-layer="E"], [data-part="E"], [data-guide="E"] { --path: var(--cache); }
+[data-layer="D"], [data-part="D"], [data-guide="D"] { --path: var(--model); }
+[data-layer="B"], [data-part="B"], [data-guide="B"] { --path: var(--timing); }
+[data-layer="A"], [data-part="A"], [data-guide="A"] { --path: var(--tensor); }
+[data-layer="C"], [data-part="C"], [data-guide="C"] { --path: var(--fault); }
+[data-layer="F"], [data-part="F"], [data-guide="F"] { --path: var(--toolchain); }
+
+/* Cover */
+.cover { display: flex; flex-direction: column; justify-content: center; min-height: min(100svh, 66rem); padding: 1.65rem clamp(1.5rem, 4vw, 4rem) 2rem; background: var(--paper); }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.mast-brand { display: flex; align-items: center; gap: .68rem; font-size: 1.05rem; font-weight: 500; letter-spacing: -.02em; }
+.mast-brand svg { width: 1.55rem; height: 1.55rem; }
+.mast-brand i { font: normal .95rem var(--mono); color: #8c8c8c; }
+.mast-brand strong { color: #b6b6b6; font-weight: 400; }
+.mast time { font: .86rem var(--mono); color: var(--muted); letter-spacing: .06em; }
+
+.stage { flex: auto; display: grid; grid-template-columns: 31% 39% 27%; justify-content: space-between; grid-template-rows: minmax(22rem, 1.65fr) minmax(9.5rem, 1fr) 3.7rem; position: relative; gap: .6rem 0; margin-top: 1.1rem; max-height: 60rem; }
+.identity { grid-area: 1/1/2/2; align-self: center; z-index: 2; }
+.identity h1 { font-size: clamp(2.15rem, 3.15vw, 3.15rem); font-weight: 520; line-height: 1.24; letter-spacing: -.032em; margin-bottom: 1.25rem; }
+.identity > p { color: var(--muted); font-size: .98rem; line-height: 1.82; max-width: 22.5em; }
+.start { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.25rem; margin-top: 1.6rem; }
+.start a { display: inline-flex; align-items: center; min-height: 2.55rem; gap: .46rem; padding: .3rem .12rem; font-size: .88rem; font-weight: 500; border-bottom: 1px solid #6e6e6e; transition: color .16s, border-color .16s, background .16s; }
+.start a:hover { color: #fff; border-color: #fff; }
+.start .cta-primary { background: #f0f0f0; color: #121212; border-radius: 0; padding: .48rem 1.1rem; border: 0; }
+.start .cta-primary:hover { background: #fff; color: #000; }
+
+.assembly { grid-area: 1/2/3/3; position: relative; min-height: 28rem; }
+.chip { position: absolute; inset: 0; display: block; margin: auto; width: 100%; height: 100%; overflow: visible; }
+.chip [data-layer] { cursor: pointer; outline: 0; color: var(--path); transition: color var(--ss-motion-feedback); }
+.chip [data-layer]:not(.preview, .pinned) { --path: #c8c8c8; }
+.chip [data-layer] .facet { fill-opacity: .065; stroke: #8d8d8d; stroke-opacity: .82; transition: fill-opacity .16s, stroke .16s; }
+.chip [data-layer] .rim { color: #9c9c9c; transition: color .16s; }
+.chip [data-layer] .field { color: #848484; pointer-events: none; }
+.chip [data-layer]:is(.preview, .pinned, :focus-visible) .facet { fill: currentColor; fill-opacity: .22; stroke: currentColor; stroke-opacity: 1; }
+.chip [data-layer].pinned .facet { fill-opacity: .34; }
+.chip [data-layer]:is(.preview, .pinned) .rim { color: var(--path); }
+
+.captions { grid-area: 1/3/3/4; align-self: center; display: grid; grid-template-rows: repeat(6, 1fr); position: relative; z-index: 2; height: 92%; max-height: 46rem; align-items: center; }
+.tagline { display: grid; grid-template-columns: 1.95rem minmax(0, 1fr) 1.05rem; align-items: start; gap: .52rem; padding: .52rem 0; color: #e2e2e2; line-height: 1.42; }
+.tagline:not(.preview, .pinned) { --path: #c8c8c8; }
+.tagline .code { display: grid; place-items: center; font: .86rem var(--mono); width: 1.62rem; aspect-ratio: 1; color: #c5c5c5; background: #232323; border-radius: 0; transition: background .16s, color .16s; }
+.layer-name b { display: block; font-weight: 490; font-size: 1.04rem; transition: color .16s; }
+.layer-name small { display: block; margin-top: .25rem; color: #a4a4a4; font-size: .82rem; line-height: 1.56; }
+.tagline .sg { color: #8e8e8e; width: 1rem; height: 1rem; margin-top: .2rem; transition: transform .16s, color .16s; }
+.tagline:is(.preview, .pinned) .code { background: var(--path); color: #111; font-weight: 600; }
+.tagline:is(.preview, .pinned) .layer-name b { color: color-mix(in srgb, var(--path) 82%, white); }
+.tagline:is(.preview, .pinned) .sg { color: var(--path); transform: translate(.1rem, -.1rem); }
+.tagline.pinned .layer-name b { text-decoration: underline; text-underline-offset: 5px; }
+.stage[data-mode="arch"] [data-prod], .stage[data-mode="prod"] [data-arch] { display: none; }
+
+.leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.leaders path { stroke: #646464; stroke-width: 1px; fill: none; transition: stroke .16s; }
+.leaders circle { fill: #909090; transition: fill .16s; }
+.leaders g:is(.preview, .pinned) path { stroke: var(--path); stroke-width: 1.5px; }
+.leaders g:is(.preview, .pinned) circle { fill: var(--path); }
+
+.reading { grid-area: 2/1/3/2; align-self: center; z-index: 2; }
+.facts { display: flex; gap: clamp(.9rem, 1.8vw, 2rem); flex-wrap: wrap; }
+.facts div { display: flex; flex-direction: column-reverse; gap: .3rem; }
+.facts dd { font: 380 2.05rem/1.1 var(--mono); color: #efefef; letter-spacing: -.05em; }
+.facts dt { font-size: .8rem; color: #a3a3a3; }
+.focuscopy { border-top: 1px solid #4c4c4c; padding-top: .55rem; max-width: 23rem; }
+.focuscopy-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.focuscopy b { font-size: 1.02rem; font-weight: 520; }
+.focuscopy button { width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border-radius: 0; color: #c4c4c4; }
+.focuscopy button:hover { background: #2c2c2c; color: #fff; }
+.focuscopy p { font-size: .9rem; line-height: 1.66; margin-top: .32rem; color: #ccc; }
+.focuscopy small { display: block; margin-top: .45rem; font: .78rem var(--mono); color: #9c9c9c; }
+
+.scope { grid-area: 3/1/4/3; justify-self: start; align-self: end; display: inline-flex; gap: .2rem; padding: .28rem; border-radius: 0; z-index: 2; }
+.scope button { font-size: .88rem; padding: .4rem 1.02rem; border-radius: 0; min-height: 36px; color: #cfcfcf; font-weight: 500; transition: background .16s, color .16s; }
+.scope button[aria-pressed="true"] { background: #fff; color: #111; }
+.scope button:not([aria-pressed="true"]):hover { background: rgb(255 255 255 / 11%); color: #fff; }
+.indexLink { grid-area: 3/3/4/4; justify-self: end; align-self: end; display: inline-flex; align-items: center; gap: .45rem; font-size: .88rem; min-height: 2.5rem; color: #cfcfcf; }
+.indexLink:hover { color: #fff; }
+
+/* Sticky Dock */
+.dock { position: sticky; top: 0; z-index: 40; background: rgb(17 17 17 / 96%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding-inline: var(--pad); border-bottom: 1px solid #303030; }
+.strip { display: flex; align-items: center; justify-content: space-between; min-height: 4rem; gap: 1rem; }
+.top { display: flex; align-items: center; gap: .58rem; white-space: nowrap; min-height: 44px; }
+.top b { font-size: .98rem; font-weight: 560; letter-spacing: -.02em; }
+.strip nav { display: flex; align-self: stretch; align-items: stretch; gap: clamp(1rem, 2.7vw, 2.8rem); justify-content: center; overflow-x: auto; scrollbar-width: none; }
+.strip nav::-webkit-scrollbar { display: none; }
+.strip nav a { position: relative; display: flex; align-items: center; padding: .6rem 0; font-size: .92rem; color: #a8a8a8; white-space: nowrap; transition: color .16s; }
+.strip nav a:hover { color: #f0f0f0; }
+.strip nav a[aria-current="true"] { color: #f8f8f8; font-weight: 520; }
+.strip nav a::after { content: ""; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background: #777; transform: scaleX(0); transition: transform .18s var(--ss-ease); }
+.strip nav a:hover::after, .strip nav a[aria-current="true"]::after { transform: scaleX(1); }
+.strip nav a[aria-current="true"]::after { background: #f2f2f2; }
+
+#contents { display: inline-flex; align-items: center; gap: .55rem; font-size: .86rem; color: #e6e6e6; min-height: 44px; padding-inline: .3rem; white-space: nowrap; }
+#contents i { width: 1.05rem; height: .54rem; position: relative; display: block; }
+#contents i::before, #contents i::after { content: ""; position: absolute; left: 0; right: 0; height: 1.5px; background: currentColor; transition: transform .2s; }
+#contents i::before { top: 0; } #contents i::after { bottom: 0; }
+#contents[aria-expanded="true"] i::before { transform: translateY(3.6px) rotate(45deg); }
+#contents[aria-expanded="true"] i::after { transform: translateY(-3.6px) rotate(-45deg); }
+#contents-grid { position: absolute; left: 1rem; right: 1rem; top: calc(100% + .35rem); padding: 1.5rem 2.2rem 2rem; max-height: calc(100dvh - 5rem); border-radius: 0; overflow: auto; }
+.index-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+.index-cols b { display: block; padding-bottom: .7rem; margin-bottom: .4rem; border-bottom: 1px solid #444; font-size: .95rem; font-weight: 560; color: #f0f0f0; }
+.index-cols a, .index-cols button { display: block; width: 100%; text-align: left; padding: .48rem .65rem; border-radius: 0; font-size: .86rem; color: #d0d0d0; line-height: 1.45; transition: background .14s, color .14s; }
+.index-cols a i { font: .74rem var(--mono); color: #9c9c9c; margin-right: .55rem; }
+.index-cols a:hover, .index-cols button:hover { background: #444; color: #fff; }
+
+/* Sections */
+section[data-section] { padding: clamp(3.6rem, 5.5vw, 5.75rem) var(--pad); border-top: 1px solid #2b2b2b; background: var(--paper); }
+.kicker { display: flex; gap: .9rem; align-items: center; margin-bottom: 1.25rem; font-size: .88rem; }
+.kicker i { font: .88rem var(--mono); color: #efefef; }
+.kicker span { display: flex; align-items: center; gap: .85rem; color: #b4b4b4; font-weight: 500; }
+.kicker span::before { content: ""; display: block; width: 2.2rem; height: 1px; background: #646464; }
+.lead { max-width: 54rem; color: #b8b8b8; line-height: 1.78; margin: 1rem 0 2.6rem; font-size: 1.02rem; }
+.subunit { margin-top: 3.4rem; }
+.subunit > h3 { margin-bottom: .85rem; }
+.sub-lead { color: #b4b4b4; font-size: .96rem; max-width: 52rem; margin-bottom: 1.5rem; }
+
+.segment, .toggles { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem; padding: .22rem; border-radius: 0; background: #1a1a1a; border: 1px solid #333; }
+.segment button, .toggles button { border-radius: 0; padding: .42rem .98rem; min-height: 36px; font-size: .86rem; font-weight: 500; color: #c8c8c8; transition: background .15s, color .15s; }
+.segment button:hover, .toggles button:hover { background: rgb(255 255 255 / 9%); color: #fff; }
+.segment button[aria-pressed="true"], .toggles button[aria-pressed="true"] { background: #fff; color: #111; font-weight: 600; }
+.pill-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .36rem 1rem; border-radius: 0; background: #272727; color: #eee; font-size: .85rem; font-weight: 500; transition: background .15s; }
+.pill-btn:hover { background: #3e3e3e; color: #fff; }
+
+/* Guide Storyboard */
+.guide-rail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid #353535; }
+.guide-stop { display: flex; align-items: center; justify-content: center; gap: .5rem; position: relative; padding: .82rem .4rem .92rem; font-size: .92rem; color: #b5b5b5; transition: color .15s, background .15s; }
+.guide-stop .g-idx { font: .78rem var(--mono); opacity: .75; }
+.guide-stop::after { content: ""; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: transparent; }
+.guide-stop:hover { color: #fff; background: #181818; }
+.guide-stop[aria-pressed="true"] { color: var(--mark, var(--cache)); font-weight: 560; }
+.guide-stop[aria-pressed="true"]::after { background: var(--mark, var(--cache)); }
+.guide-stage { border: 1px solid #2e2e2e; border-radius: 0; overflow: hidden; background: #161616; }
+.guide-screen { display: grid; grid-template-columns: 1fr 1fr; }
+.movie-side { display: flex; flex-direction: column; min-width: 0; }
+.life-side { background: #1c1b19; }
+.tech-side { background: #16181a; border-left: 1px solid #303030; }
+.scene-hd { display: flex; justify-content: space-between; align-items: center; padding: .95rem 1.5rem .75rem; font-size: .84rem; font-weight: 520; color: #cccccc; }
+.scene-hd span { display: flex; align-items: center; gap: .52rem; }
+.scene-hd span::before { content: ""; width: .48rem; height: .48rem; border-radius: 0; background: var(--mark, var(--cache)); }
+.life-side .scene-hd span::before { background: var(--fault); }
+.scene-tag { font: .76rem var(--mono); color: #9c9c9c; background: #262626; padding: .16rem .55rem; border-radius: 0; font-style: normal; }
+.scene-canvas { margin: 0 1.5rem; padding: 1.15rem 1.25rem; border-radius: 0; min-height: 11.2rem; display: flex; flex-direction: column; justify-content: center; gap: .7rem; }
+.life-side .scene-canvas { background: #141312; border: 1px solid #2c2926; }
+.tech-side .scene-canvas { background-color: #111315; background-image: radial-gradient(#34383d .8px, transparent .85px); background-size: .95rem .95rem; border: 1px solid #282c31; }
+.diff-box { display: grid; grid-template-columns: 4.5rem 1fr; gap: .5rem .8rem; align-items: baseline; font-size: .88rem; line-height: 1.58; }
+.diff-badge { font: .74rem var(--mono); text-align: center; padding: .16rem .45rem; border-radius: 0; }
+.diff-badge.before { background: color-mix(in srgb, var(--fault) 18%, #111); color: #ffb3aa; }
+.diff-badge.after { background: color-mix(in srgb, var(--tensor) 18%, #111); color: var(--tensor); }
+.diff-badge.contract { background: color-mix(in srgb, var(--cache) 18%, #111); color: var(--cache); }
+.film-voice { padding: 1.1rem 1.5rem 1.25rem; }
+.film-voice h3 { font-size: 1.14rem; font-weight: 520; margin-bottom: .35rem; color: #f2f2f2; }
+.film-voice p { font-size: .92rem; line-height: 1.68; color: #c4c4c4; }
+.film-player { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; background: #1f1f1f; border-top: 1px solid #323232; padding: .72rem 1.25rem; }
+.film-transport { display: flex; align-items: center; gap: .38rem; }
+.film-player button { min-height: 2.35rem; min-width: 2.35rem; display: inline-flex; justify-content: center; align-items: center; gap: .38rem; border-radius: 0; font-size: .86rem; color: #e6e6e6; padding-inline: .65rem; }
+.film-player button:hover:not(:disabled) { background: #343434; }
+.film-player button:disabled { color: #666; cursor: default; }
+#guide-play { background: #efefef; color: #121212; font-weight: 560; padding-inline: 1rem; }
+#guide-play:hover { background: #fff; color: #000; }
+.film-progress-wrap { flex: 1; display: flex; align-items: center; gap: .75rem; min-width: 11rem; }
+.film-bar { flex: 1; height: 4px; background: #3d3d3d; border-radius: 0; overflow: hidden; }
+.film-bar > i { display: block; height: 100%; background: var(--mark, var(--cache)); transition: width .28s var(--ss-ease); }
+#guide-step-num { font: .82rem var(--mono); color: var(--mark, var(--cache)); white-space: nowrap; }
+#guide-deep-link { margin-left: auto; font-size: .85rem; color: #dcdcdc; text-decoration: underline; text-underline-offset: .26rem; text-decoration-color: #666; }
+
+/* Stack, Cards, Tables */
+.stack-layers { display: grid; gap: .6rem; margin-top: 1.25rem; }
+.stack-row { display: grid; grid-template-columns: 11.5rem 16rem 1fr; gap: 1.2rem; align-items: center; padding: 1.05rem 1.35rem; border-radius: 0; background: #181818; border-left: 3px solid var(--layer-c, #888); }
+.stack-row .st-tag { font: .8rem var(--mono); color: var(--layer-c, #ccc); }
+.stack-row b { font-size: 1.02rem; font-weight: 540; color: #f0f0f0; }
+.stack-row p { font-size: .9rem; color: #c2c2c2; line-height: 1.62; }
+.tri-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.15rem; }
+.tcard { background: #181818; border: 1px solid #2b2b2b; border-radius: 0; padding: 1.35rem 1.45rem; }
+.tcard small { display: block; font: .78rem var(--mono); color: var(--c, #aaa); margin-bottom: .45rem; }
+.tcard h4 { font-size: 1.03rem; margin-bottom: .5rem; color: #f0f0f0; }
+.tcard p { font-size: .89rem; line-height: 1.66; color: #c0c0c0; }
+.note { padding: 1rem 1.35rem; margin-top: 1.5rem; border-left: 2px solid var(--cache); background: #171717; border-radius: 0; }
+.note strong { display: block; font-size: .98rem; color: #f0f0f0; margin-bottom: .28rem; }
+.note p { font-size: .92rem; color: #c4c4c4; }
+
+.wrap { overflow-x: auto; margin-top: 1rem; }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: .9rem; line-height: 1.62; }
+thead { border-top: 1.5px solid #dcdcdc; }
+th, td { border-bottom: 1px solid #303030; padding: .82rem .72rem; vertical-align: top; }
+thead th { background: #191919; color: #cccccc; font-weight: 520; font-size: .84rem; white-space: nowrap; }
+td:first-child { color: #efefef; font-weight: 520; }
+.badge { display: inline-block; font: .75rem var(--mono); padding: .12rem .5rem; border-radius: 0; background: #282828; color: #e2e2e2; white-space: nowrap; }
+.badge.p0 { background: color-mix(in srgb, var(--fault) 22%, #181818); color: #ffb4ab; }
+.badge.p1 { background: color-mix(in srgb, var(--timing) 20%, #181818); color: var(--timing); }
+.badge.p2 { background: color-mix(in srgb, var(--cache) 18%, #181818); color: var(--cache); }
+.badge.ok { background: color-mix(in srgb, var(--tensor) 18%, #181818); color: var(--tensor); }
+
+/* Map & Ribbon */
+.map-box { border: 1px solid #2f2f2f; border-radius: 0; overflow: hidden; background: #111; }
+.map-head { padding: 1.15rem 1.45rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid #2b2b2b; }
+.map { position: relative; aspect-ratio: 1000 / 380; background-image: radial-gradient(circle, #353535 .8px, transparent 1px); background-size: 1.15rem 1.15rem; background-color: #111; }
+.map > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.edge { color: #7d7d7d; }
+.edge path { stroke: currentColor; fill: none; stroke-width: 1.65; transition: opacity .2s, stroke .2s; }
+.edge.aux { color: #8d8d8d; }
+.edge.aux path { stroke-dasharray: 5 4; }
+.edge rect { fill: #111; stroke: #2b2b2b; stroke-width: 1px; }
+.edge text { text-anchor: middle; fill: #d0d0d0; font-size: 12.5px; font-weight: 500; transition: opacity .2s, fill .2s; }
+.edge.active { color: var(--edge-c, #fff); }
+.edge.active path { stroke: var(--edge-c, #fff); stroke-width: 2.1; }
+.edge.active rect { stroke: var(--edge-c, #fff); }
+.edge.active text { fill: var(--edge-c, #fff); }
+.map .dim { opacity: .22; }
+.map-node { position: absolute; border-radius: 0; padding: .62rem .82rem; display: flex; flex-direction: column; justify-content: center; gap: .18rem; background: color-mix(in srgb, var(--nc, #ccc) 15%, #121212); border: 1px solid color-mix(in srgb, var(--nc, #ccc) 45%, #222); color: #efefef; cursor: pointer; transition: opacity .2s, background .18s, border-color .18s; text-align: left; }
+.map-node:hover { background: color-mix(in srgb, var(--nc, #ccc) 26%, #121212); border-color: var(--nc, #fff); opacity: 1 !important; }
+.map-node.hub { background: var(--cache); color: #111; border-color: var(--cache); }
+.map-node.hub small { color: #1b2836; }
+.map-node b { font-size: .92rem; font-weight: 580; line-height: 1.25; }
+.map-node small { font-size: .76rem; color: #c4c4c4; line-height: 1.35; }
+.map-foot { padding: .82rem 1.45rem; display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; border-top: 1px solid #2b2b2b; font-size: .84rem; color: #b6b6b6; }
+.map-key { display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; color: #9c9c9c; }
+.map-key i { display: inline-block; width: 1.3rem; border-top: 2px solid #9a9a9a; }
+.map-key.dash i { border-top-style: dashed; }
+#map-caption { margin-left: auto; color: #e2e2e2; }
+
+.ribbon { display: grid; grid-template-columns: repeat(4, 1fr); margin: 2.4rem 0 2rem; padding-block: 1.65rem; border-block: 1px solid #323232; }
+.rib-item { padding-inline: 1.45rem; display: flex; flex-direction: column; gap: .62rem; }
+.rib-item + .rib-item { border-left: 1px solid #303030; }
+.rib-item:first-child { padding-left: 0; } .rib-item:last-child { padding-right: 0; }
+.rib-head { display: flex; align-items: center; gap: .6rem; }
+.rib-head i { font: 500 .92rem var(--mono); color: var(--rc); }
+.rib-head b { font-size: 1.04rem; font-weight: 540; color: #f0f0f0; }
+.rib-item p { font-size: .89rem; line-height: 1.68; color: #b8b8b8; }
+
+/* Fault Accordions & F1-F6 */
+.fault-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.faults { border-top: 1.5px solid #dcdcdc; }
+.fault { border-bottom: 1px solid #3c3c3c; }
+.fault summary { list-style: none; display: grid; grid-template-columns: 4.2rem 1fr 14rem 4.2rem 1.2rem; gap: .85rem; align-items: center; padding: 1.15rem .45rem; transition: background .14s; }
+.fault summary::-webkit-details-marker { display: none; }
+.fault summary:hover { background: #191919; }
+.fault summary .fid { font: .84rem var(--mono); color: var(--cache); }
+.fault summary b { font-size: 1.02rem; font-weight: 520; color: #f0f0f0; }
+.fault summary .fowner { font-size: .84rem; color: #a8a8a8; }
+.fault summary i.plus { width: 1rem; height: 1rem; display: grid; place-items: center; }
+.fault summary i.plus::before, .fault summary i.plus::after { content: ""; grid-area: 1/1; width: .85rem; height: 1.4px; background: #c5c5c5; }
+.fault summary i.plus::after { transform: rotate(90deg); }
+.fault[open] summary i.plus::after { display: none; }
+.fbody { display: grid; grid-template-columns: 1.35fr 1fr 1fr; background: #171717; border-radius: 0; padding: 1.25rem 0; margin: 0 0 1.05rem; }
+.fbody > div { padding: 0 1.35rem; }
+.fbody > div + div { border-left: 1px solid #2e2e2e; }
+.fbody h4 { font-size: .84rem; color: #9c9c9c; margin-bottom: .4rem; font-weight: 500; }
+.fbody > div:last-child h4 { color: var(--tensor); }
+.fbody p { font-size: .9rem; line-height: 1.66; color: #d0d0d0; }
+
+.tax-list { display: grid; gap: .65rem; margin-top: 1rem; }
+.tax-row { display: grid; grid-template-columns: 11.5rem 1fr 11rem 9.5rem; gap: 1rem; align-items: center; padding: .95rem 1.2rem; background: #181818; border-radius: 0; border-left: 3px solid var(--tc); }
+.tax-row b { font-size: .96rem; color: #f0f0f0; }
+.tax-row b span { font: .8rem var(--mono); color: var(--tc); margin-right: .45rem; }
+.tax-row p { font-size: .88rem; color: #c4c4c4; }
+.tax-row .t-ref { font: .8rem var(--mono); color: #a5a5a5; }
+.tax-row .t-own { font-size: .84rem; color: #e0e0e0; text-align: right; }
+
+/* Contract Inspector */
+.demo { display: grid; grid-template-columns: 1.28fr 1fr; gap: 1rem; margin-top: 1.25rem; align-items: stretch; }
+.console { background: #18191b; border: 1px solid #2e3136; border-radius: 0; padding: 1.35rem 1.5rem; display: flex; flex-direction: column; min-width: 0; }
+.console-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-bottom: .85rem; margin-bottom: .85rem; border-bottom: 1px solid #2b2e33; }
+.console-top span { font: .82rem var(--mono); color: var(--cache); }
+.console pre { font: .8rem/1.64 var(--mono); color: #dce3ec; overflow: auto; max-height: 30rem; white-space: pre; tab-size: 2; }
+.decision { background: #181818; border: 1px solid #2c2c2c; border-radius: 0; padding: 1.5rem 1.65rem; display: flex; flex-direction: column; gap: 1rem; }
+.decision small { font: .8rem var(--mono); color: var(--cache); }
+.decision h3 { font-size: 1.32rem; }
+.tag-row { display: flex; gap: .45rem; flex-wrap: wrap; }
+.tag-row b { font: .78rem var(--mono); padding: .22rem .65rem; border-radius: 0; background: #262626; color: #e2e2e2; font-weight: 500; }
+.tag-row b.hl { background: color-mix(in srgb, var(--cache) 18%, #181818); color: var(--cache); }
+.tag-row b.warn { background: color-mix(in srgb, var(--timing) 18%, #181818); color: var(--timing); }
+.fact-list { display: grid; gap: .78rem; }
+.fact { display: grid; grid-template-columns: 6.2rem 1fr; gap: .7rem; font-size: .9rem; line-height: 1.62; }
+.fact dt { color: #9f9f9f; font-weight: 520; }
+.fact dd { color: #d6d6d6; }
+
+/* Products, Scenarios, Roadmap */
+.filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.mat-bar { display: flex; align-items: center; gap: .45rem; }
+.mat-track { flex: 1; height: 8px; background: #262626; border-radius: 0; overflow: hidden; min-width: 5.5rem; position: relative; }
+.mat-now { height: 100%; background: #666; position: absolute; left: 0; top: 0; }
+.mat-target { height: 100%; background: var(--mc, var(--cache)); opacity: .88; position: absolute; left: 0; top: 0; }
+.mat-val { font: .78rem var(--mono); color: #dcdcdc; min-width: 5.2rem; }
+
+.scenario { display: grid; grid-template-columns: 29% 1fr; gap: 4.5%; margin-top: 1.5rem; }
+.snav { border-top: 1.5px solid #e5e5e5; align-self: start; }
+.snav button { display: flex; align-items: center; gap: .95rem; width: 100%; padding: 1.05rem .85rem; border-bottom: 1px solid #3b3b3b; text-align: left; font-size: .98rem; color: #c8c8c8; border-radius: 0; transition: background .15s, color .15s; }
+.snav button span { font: .82rem var(--mono); color: #9c9c9c; white-space: nowrap; flex-shrink: 0; }
+.snav button i { margin-left: auto; font-style: normal; color: #7e7e7e; flex-shrink: 0; }
+.snav button:hover { background: #1c1c1c; color: #fff; }
+.snav button[aria-pressed="true"] { background: #efefef; color: #121212; font-weight: 580; border-radius: 0; border-bottom-color: #efefef; }
+.snav button[aria-pressed="true"] span, .snav button[aria-pressed="true"] i { color: #121212; }
+.scene { background: #181818; border: 1px solid #2e2e2e; border-radius: 0; padding: 1.85rem 2.1rem; min-height: 24rem; }
+.scene small { font: .8rem var(--mono); color: var(--sc, var(--cache)); }
+.scene h3 { font-size: 1.48rem; margin: .45rem 0 .4rem; }
+.scene .question { color: #b8b8b8; font-size: .95rem; margin-bottom: 1.35rem; }
+.sc-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin-bottom: 1.45rem; }
+.sc-step { background: #121212; border: 1px solid #2d2d2d; border-top: 2px solid var(--sc, var(--cache)); border-radius: 0; padding: .9rem .95rem; }
+.sc-step b { display: block; font: .76rem var(--mono); color: var(--sc, var(--cache)); margin-bottom: .32rem; }
+.sc-step p { font-size: .85rem; line-height: 1.56; color: #d0d0d0; }
+
+.phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.25rem; }
+.phase { background: #181818; border: 1px solid #2e2e2e; border-top: 2px solid var(--pc); border-radius: 0; padding: 1.45rem 1.5rem; }
+.phase small { font: .78rem var(--mono); color: var(--pc); }
+.phase h3 { font-size: 1.18rem; margin: .35rem 0 .85rem; }
+.phase ul { padding-left: 1.15rem; display: grid; gap: .52rem; }
+.phase li { font-size: .89rem; line-height: 1.62; color: #c8c8c8; }
+
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; margin-top: 1.25rem; }
+.kpi-card { background: #181818; border: 1px solid #2c2c2c; border-radius: 0; padding: 1.45rem 1.6rem; }
+.kpi-card h4 { font-size: 1.05rem; margin-bottom: 1.05rem; display: flex; justify-content: space-between; align-items: baseline; }
+.kpi-card h4 span { font: .78rem var(--mono); color: #9c9c9c; font-weight: 400; }
+.kpi-row { padding: .7rem 0; border-top: 1px solid #2b2b2b; }
+.kpi-top { display: flex; justify-content: space-between; gap: .8rem; font-size: .9rem; margin-bottom: .42rem; }
+.kpi-top b { color: #f0f0f0; font-weight: 520; }
+.kpi-top span { font: .82rem var(--mono); color: var(--kc, var(--cache)); }
+.kpi-rail { height: 7px; background: #262626; border-radius: 0; overflow: hidden; }
+.kpi-rail i { display: block; height: 100%; background: var(--kc, var(--cache)); border-radius: 0; }
+.kpi-row p { font-size: .82rem; color: #a4a4a4; margin-top: .32rem; }
+
+.gov-box { background: #181818; border: 1px solid #2c2c2c; border-radius: 0; padding: 1.4rem 1.55rem; }
+.gov-box h4 { margin-bottom: .8rem; font-size: 1.05rem; }
+.gov-box ol { padding-left: 1.2rem; display: grid; gap: .58rem; }
+.gov-box li { font-size: .9rem; line-height: 1.65; }
+.gov-box li strong { color: #f0f0f0; }
+
+/* Viz 2A: 4-Entity Sequence Swimlane (inspired by hw-native-sys-overview .lane) */
+.viz-box { margin-top: 2.6rem; border: 1px solid #303030; background: #141414; }
+.viz-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.05rem 1.35rem; border-bottom: 1px solid #2b2b2b; background: #181818; }
+.viz-head h3 { font-size: 1.15rem; font-weight: 540; }
+.lane-wrap { padding: 1.25rem 1.35rem 1.35rem; overflow-x: auto; }
+.lane { min-width: 46rem; }
+.actors { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; text-align: center; margin-bottom: .5rem; }
+.actors b { padding: .6rem .4rem; background: #1f1f1f; border-top: 2px solid var(--ac); font-size: .88rem; color: #f0f0f0; font-weight: 540; }
+.actors small { display: block; font: .72rem var(--mono); color: #9e9e9e; font-weight: 400; margin-top: .14rem; }
+.lane-msgs { display: grid; gap: .2rem; }
+.msg {
+  height: 3.1rem; position: relative; width: 100%; text-align: left;
+  background: linear-gradient(90deg, transparent calc(50% - .6px), #2d2d2d 0 calc(50% + .6px), transparent 0) 0 0 / 25% 100%;
+  transition: background-color .14s;
+}
+.msg:hover, .msg[aria-pressed="true"] { background-color: rgb(255 255 255 / 4%); }
+.msg span.wire {
+  position: absolute; bottom: .55rem;
+  left: calc(12.5% + var(--a) * 25%); width: calc((var(--b) - var(--a)) * 25%);
+  border-bottom: 1.8px solid var(--mc, var(--cache)); text-align: center;
+}
+.msg span.wire::after {
+  content: ""; position: absolute; bottom: -4.5px; right: 0;
+  border: solid transparent; border-width: 4.5px 0 4.5px 8px; border-left-color: var(--mc, var(--cache));
+}
+.msg.back span.wire { border-bottom-style: dashed; }
+.msg.back span.wire::after { left: 0; right: auto; transform: rotate(180deg); }
+.msg b.mlabel {
+  display: inline-block; background: #141414; padding: .1rem .5rem; margin-bottom: .18rem;
+  font-size: .83rem; font-weight: 520; color: #e8e8e8; border: 1px solid transparent;
+}
+.msg[aria-pressed="true"] b.mlabel { border-color: var(--mc, var(--cache)); color: #fff; background: #1f1f1f; }
+.msg em.mfix { font: .72rem var(--mono); color: var(--mc, var(--cache)); margin-left: .4rem; font-style: normal; }
+.lane-foot { padding: .9rem 1.35rem; border-top: 1px solid #2b2b2b; background: #181818; display: grid; grid-template-columns: 1fr auto; gap: .8rem; align-items: center; }
+.lane-foot p { font-size: .88rem; color: #d0d0d0; }
+.lane-foot code { color: var(--cache); background: #111; border: 1px solid #333; padding: .2rem .55rem; font-size: .78rem; }
+
+/* Viz 2B: Bare-Run vs AX Closed-Loop Trajectory Comparison */
+.traj-body { padding: 1.25rem 1.35rem 1rem; }
+.traj-svg { width: 100%; height: auto; display: block; background: #111; border: 1px solid #2c2c2c; }
+.traj-svg text { font-family: var(--mono); }
+.traj-node { cursor: pointer; }
+.traj-node:hover circle, .traj-node:hover rect { stroke-width: 2.4; }
+.traj-inspector {
+  margin-top: .95rem; padding: 1rem 1.2rem; background: #181818; border: 1px solid #2f2f2f;
+  display: grid; grid-template-columns: 12rem 1fr 14rem; gap: 1rem; align-items: center;
+}
+.traj-inspector small { display: block; font: .76rem var(--mono); color: var(--tc, var(--tensor)); margin-bottom: .22rem; }
+.traj-inspector b { font-size: .98rem; color: #f0f0f0; }
+.traj-inspector p { font-size: .88rem; line-height: 1.6; color: #c8c8c8; }
+.traj-gates { display: grid; grid-template-columns: repeat(4, 1fr); gap: .3rem; text-align: center; }
+.tg { padding: .3rem .2rem; font: .72rem var(--mono); border: 1px solid #333; background: #121212; color: #8c8c8c; }
+.tg.pass { border-color: var(--tensor); color: var(--tensor); background: color-mix(in srgb, var(--tensor) 14%, #121212); }
+.tg.fail { border-color: var(--fault); color: #ffb3aa; background: color-mix(in srgb, var(--fault) 16%, #121212); }
+.traj-stat { display: flex; gap: 1.5rem; flex-wrap: wrap; padding: .8rem 1.35rem; border-top: 1px solid #2b2b2b; background: #181818; font-size: .84rem; color: #b8b8b8; }
+.traj-stat strong { font-family: var(--mono); color: #f0f0f0; margin-left: .35rem; }
+
+/* Agent-UX-Anatomy Merged Modules (100% Rectilinear, Zero Border-Radius) */
+.five-criteria { display: grid; grid-template-columns: repeat(5, 1fr); gap: .8rem; margin-top: 1.15rem; }
+.crit-card { background: #181818; border: 1px solid #2e2e2e; border-top: 2px solid var(--cc, var(--cache)); padding: 1.05rem 1rem; display: flex; flex-direction: column; gap: .42rem; }
+.crit-head { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; }
+.crit-head i { font: 600 .78rem var(--mono); color: var(--cc, var(--cache)); font-style: normal; }
+.crit-head span { font: .7rem var(--mono); color: #9c9c9c; }
+.crit-card b { font-size: .98rem; color: #f2f2f2; font-weight: 560; }
+.crit-card p { font-size: .83rem; line-height: 1.56; color: #bcbcbc; }
+
+.bg-tag { display: inline-block; font: 600 .7rem var(--mono); padding: .1rem .4rem; margin-right: .38rem; vertical-align: 1px; }
+.bg-tag.bad { background: color-mix(in srgb, var(--fault) 18%, #161616); color: #ffb3aa; border: 1px solid color-mix(in srgb, var(--fault) 42%, transparent); }
+.bg-tag.good { background: color-mix(in srgb, var(--tensor) 18%, #161616); color: var(--tensor); border: 1px solid color-mix(in srgb, var(--tensor) 42%, transparent); }
+.l0-cell { display: grid; gap: .38rem; font-size: .84rem; line-height: 1.52; }
+
+.ev-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: .85rem; margin-top: 1.1rem; }
+.ev-step { background: #181818; border: 1px solid #2e2e2e; border-top: 2px solid var(--ec, var(--cache)); padding: 1.1rem 1.05rem; display: grid; gap: .48rem; align-content: start; }
+.ev-step-top { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.ev-step-top i { font: 600 .76rem var(--mono); color: var(--ec, var(--cache)); font-style: normal; }
+.ev-cost { font: .7rem var(--mono); padding: .12rem .42rem; background: #222; color: #c4c4c4; border: 1px solid #383838; }
+.ev-step b { font-size: .96rem; color: #f2f2f2; }
+.ev-step small { font: .76rem var(--mono); color: #9e9e9e; }
+.ev-ans { display: grid; gap: .28rem; padding-top: .45rem; border-top: 1px solid #2a2a2a; font-size: .81rem; line-height: 1.5; color: #c4c4c4; }
+.ev-ans span strong { font-weight: 560; color: var(--tensor); }
+.ev-ans span.cant strong { color: var(--timing); }
+.ev-tritag { margin-top: .9rem; padding: .9rem 1.15rem; background: #161616; border: 1px solid #2f2f2f; border-left: 3px solid var(--model); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; font-size: .86rem; color: #d0d0d0; }
+.ev-tritag b { color: #f2f2f2; }
+.ev-tritag-pills { display: flex; flex-wrap: wrap; gap: .45rem; }
+.ev-tritag-pills span { font: .76rem var(--mono); padding: .2rem .55rem; background: #222; border: 1px solid #3a3a3a; color: #e2e2e2; }
+
+.obj-chain { display: grid; grid-template-columns: repeat(6, 1fr); gap: .55rem; margin-top: 1rem; }
+.obj-node { background: #181818; border: 1px solid #2f2f2f; border-top: 2px solid var(--oc, var(--cache)); padding: .85rem .8rem; position: relative; display: grid; gap: .28rem; align-content: start; }
+.obj-node.native { background: #14171a; border-style: dashed; }
+.obj-node small { font: .68rem var(--mono); color: var(--oc, var(--cache)); text-transform: uppercase; letter-spacing: .04em; }
+.obj-node b { font-size: .92rem; color: #f2f2f2; }
+.obj-node p { font-size: .78rem; line-height: 1.48; color: #b5b5b5; }
+.obj-legend { display: flex; flex-wrap: wrap; gap: 1.1rem; align-items: center; justify-content: space-between; margin-top: .7rem; font-size: .82rem; color: #b0b0b0; }
+.obj-legend strong { color: var(--fault); font-weight: 560; }
+
+.gov-split { display: grid; grid-template-columns: 1.15fr .85fr; gap: 1.15rem; margin-top: 1.5rem; }
+.risk-wrap { background: #181818; border: 1px solid #2e2e2e; padding: 1.25rem 1.35rem; }
+.risk-wrap h4, .deleg-wrap h4 { font-size: 1rem; margin-bottom: .35rem; color: #f2f2f2; }
+.risk-sub { font-size: .82rem; color: #a4a4a4; margin-bottom: .9rem; }
+.risk-grid { display: grid; grid-template-columns: 5.2rem 1fr 1fr; gap: .45rem; align-items: stretch; }
+.risk-hd { font: .74rem var(--mono); color: #a8a8a8; padding: .42rem .5rem; background: #121212; border: 1px solid #2b2b2b; text-align: center; display: flex; align-items: center; justify-content: center; }
+.risk-cell { padding: .72rem .8rem; background: #131313; border: 1px solid #2e2e2e; border-left: 3px solid var(--rc, var(--cache)); display: grid; gap: .22rem; }
+.risk-cell b { font-size: .86rem; color: #f0f0f0; }
+.risk-cell p { font-size: .78rem; line-height: 1.48; color: #b6b6b6; }
+.trust-bar { margin-top: .85rem; padding: .68rem .85rem; background: #131313; border: 1px solid #2d2d2d; font-size: .81rem; color: #c4c4c4; }
+.trust-bar strong { color: var(--tensor); }
+
+.deleg-wrap { background: #181818; border: 1px solid #2e2e2e; padding: 1.25rem 1.35rem; display: grid; gap: .55rem; align-content: start; }
+.deleg-item { padding: .58rem .72rem; background: #131313; border: 1px solid #2c2c2c; border-left: 2px solid var(--cache); display: grid; grid-template-columns: 5.8rem 1fr; gap: .6rem; align-items: baseline; }
+.deleg-item b { font-size: .84rem; color: #f0f0f0; }
+.deleg-item span { font-size: .8rem; line-height: 1.5; color: #bcbcbc; }
+
+@media (max-width: 1100px) {
+  .five-criteria { grid-template-columns: repeat(2, 1fr); }
+  .ev-ladder { grid-template-columns: repeat(2, 1fr); }
+  .obj-chain { grid-template-columns: repeat(3, 1fr); }
+  .gov-split { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  .traj-inspector { grid-template-columns: 1fr; }
+  .lane-foot { grid-template-columns: 1fr; }
+  .five-criteria, .ev-ladder, .obj-chain { grid-template-columns: 1fr; }
+  .risk-grid { grid-template-columns: 1fr; }
+  .deleg-item { grid-template-columns: 1fr; gap: .2rem; }
+}
+
+footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.8rem var(--pad); border-top: 1px solid #2e2e2e; font-size: .85rem; color: #a5a5a5; }
+.sibling-link { color: var(--tensor); text-decoration: underline; text-underline-offset: 4px; }
+.dock-actions, .mast-right { display: flex; align-items: center; gap: .85rem; }
+.theme-toggle { display: inline-flex; align-items: center; gap: .38rem; font: .82rem var(--mono); color: #e2e2e2; border: 1px solid #4a4a4a; background: #1c1c1c; padding: .34rem .78rem; min-height: 34px; white-space: nowrap; transition: background .15s, color .15s, border-color .15s; }
+.theme-toggle:hover { background: #2e2e2e; color: #fff; border-color: #888; }
+
+/* ================= LIGHT MODE (Swiss Architectural Paper) ================= */
+html[data-theme="light"] {
+  --ss-bg: #f5f5f3;
+  --ss-surface: #ffffff;
+  --ss-text: #141414;
+  --ss-text-secondary: #525252;
+  --ss-text-muted: #6e6e6e;
+  --ss-divider: #d4d4d0;
+  --ss-selection: #141414;
+  --ss-anomaly: #c82e20;
+  --cache: #1d5fa7;
+  --tensor: #0f7651;
+  --result: #a86b00;
+  --model: #633da8;
+  --timing: #9c6200;
+  --fault: #c82e20;
+  --toolchain: #0d7268;
+  --ink: #141414;
+  --text: #363636;
+  --muted: #5c5c5c;
+  --hair: #d4d4d0;
+  --paper: #f5f5f3;
+  color-scheme: light;
+}
+html[data-theme="light"] ::selection { background: #141414; color: #fff; }
+html[data-theme="light"] h1, html[data-theme="light"] h2, html[data-theme="light"] h3, html[data-theme="light"] h4,
+html[data-theme="light"] .facts dd, html[data-theme="light"] .kicker i, html[data-theme="light"] .top b,
+html[data-theme="light"] .stack-row b, html[data-theme="light"] .tcard h4, html[data-theme="light"] .note strong,
+html[data-theme="light"] td:first-child, html[data-theme="light"] .rib-head b, html[data-theme="light"] .fault summary b,
+html[data-theme="light"] .kpi-top b, html[data-theme="light"] .gov-box li strong, html[data-theme="light"] .film-voice h3,
+html[data-theme="light"] .tax-row b, html[data-theme="light"] .tax-row .t-own, html[data-theme="light"] .actors b,
+html[data-theme="light"] .traj-inspector b, html[data-theme="light"] .traj-stat strong { color: #141414; }
+html[data-theme="light"] .mast-brand strong, html[data-theme="light"] .lead, html[data-theme="light"] .sub-lead,
+html[data-theme="light"] .identity > p, html[data-theme="light"] .layer-name small, html[data-theme="light"] .facts dt,
+html[data-theme="light"] .kicker span, html[data-theme="light"] .tcard p, html[data-theme="light"] .stack-row p,
+html[data-theme="light"] .note p, html[data-theme="light"] .rib-item p, html[data-theme="light"] .fbody p,
+html[data-theme="light"] .film-voice p, html[data-theme="light"] .phase li, html[data-theme="light"] .tax-row p,
+html[data-theme="light"] .sc-step p, html[data-theme="light"] .scene .question, html[data-theme="light"] .fact dd,
+html[data-theme="light"] .lane-foot p, html[data-theme="light"] .traj-inspector p { color: #444; }
+html[data-theme="light"] .fact dt, html[data-theme="light"] .fbody h4, html[data-theme="light"] .kpi-row p,
+html[data-theme="light"] .actors small, html[data-theme="light"] .traj-stat, html[data-theme="light"] footer { color: #636363; }
+html[data-theme="light"] section[data-section], html[data-theme="light"] footer { border-color: #d6d6d2; }
+html[data-theme="light"] .dock { background: rgb(245 245 243 / 96%); border-bottom-color: #d0d0cc; }
+html[data-theme="light"] .strip nav a { color: #5c5c5c; }
+html[data-theme="light"] .strip nav a:hover, html[data-theme="light"] .strip nav a[aria-current="true"] { color: #111; }
+html[data-theme="light"] .strip nav a[aria-current="true"]::after { background: #111; }
+html[data-theme="light"] #contents, html[data-theme="light"] .indexLink { color: #1a1a1a; }
+html[data-theme="light"] .theme-toggle { color: #1a1a1a; background: #fff; border-color: #bdbdb8; }
+html[data-theme="light"] .theme-toggle:hover { background: #141414; color: #fff; border-color: #141414; }
+html[data-theme="light"] [data-liquid-glass="panel"] { background: rgb(255 255 255 / 96%); border-color: #c8c8c4; box-shadow: 0 18px 48px rgb(0 0 0 / 12%); }
+html[data-theme="light"] [data-liquid-glass="control"] { background: #eaeae6; border-color: #cccccc; box-shadow: none; }
+html[data-theme="light"] .index-cols b { color: #141414; border-bottom-color: #d4d4d0; }
+html[data-theme="light"] .index-cols a, html[data-theme="light"] .index-cols button { color: #333; }
+html[data-theme="light"] .index-cols a:hover, html[data-theme="light"] .index-cols button:hover { background: #e8e8e4; color: #000; }
+html[data-theme="light"] .start a { border-bottom-color: #888; color: #141414; }
+html[data-theme="light"] .start .cta-primary, html[data-theme="light"] #guide-play { background: #141414; color: #fff; }
+html[data-theme="light"] .start .cta-primary:hover, html[data-theme="light"] #guide-play:hover { background: #000; color: #fff; }
+html[data-theme="light"] .segment, html[data-theme="light"] .toggles { background: #ecece8; border-color: #cececa; }
+html[data-theme="light"] .segment button, html[data-theme="light"] .toggles button, html[data-theme="light"] .scope button { color: #444; }
+html[data-theme="light"] .segment button:hover, html[data-theme="light"] .toggles button:hover, html[data-theme="light"] .scope button:hover { background: rgb(0 0 0 / 6%); color: #000; }
+html[data-theme="light"] .segment button[aria-pressed="true"], html[data-theme="light"] .toggles button[aria-pressed="true"], html[data-theme="light"] .scope button[aria-pressed="true"] { background: #141414; color: #fff; }
+html[data-theme="light"] .pill-btn { background: #e6e6e2; color: #1a1a1a; border: 1px solid #cccccc; }
+html[data-theme="light"] .pill-btn:hover { background: #141414; color: #fff; border-color: #141414; }
+html[data-theme="light"] code { background: #e8e8e4; color: #1a1a1a; }
+html[data-theme="light"] .chip > path { stroke: #b8b8b2; opacity: .7; }
+html[data-theme="light"] .chip #grain circle { fill: #8a8a84; opacity: .28; }
+html[data-theme="light"] .chip [data-layer]:not(.preview, .pinned) { --path: #767670; }
+html[data-theme="light"] .chip [data-layer] path[fill="#151515"] { fill: #ffffff; }
+html[data-theme="light"] .chip [data-layer] path[fill="#131313"] { fill: #e2e2dc; }
+html[data-theme="light"] .chip [data-layer] circle[fill="#111"],
+html[data-theme="light"] .chip [data-layer] circle[fill="#1a1a1a"] { fill: #ffffff; }
+html[data-theme="light"] .chip [data-layer] .rim { opacity: .42; }
+html[data-theme="light"] .chip [data-layer] .facet { stroke: #a6a6a0; fill: #ffffff; fill-opacity: .04; stroke-opacity: .9; }
+html[data-theme="light"] .chip [data-layer]:is(.preview, .pinned) .facet { fill: currentColor; fill-opacity: .11; stroke: currentColor; stroke-width: 1.35; }
+html[data-theme="light"] .chip [data-layer]:is(.preview, .pinned) .rim { opacity: .75; }
+html[data-theme="light"] .tagline { color: #222; }
+html[data-theme="light"] .tagline .code { background: #e8e8e4; color: #3a3a38; border: 1px solid #d4d4ce; }
+html[data-theme="light"] .tagline:is(.preview, .pinned) .code { background: var(--path); color: #fff; border-color: var(--path); }
+html[data-theme="light"] .tagline:is(.preview, .pinned) .layer-name b { color: var(--path); }
+html[data-theme="light"] .leaders path { stroke: #bcbcb6; }
+html[data-theme="light"] .leaders circle { fill: #989892; }
+html[data-theme="light"] .focuscopy { border-top-color: #c4c4be; }
+html[data-theme="light"] .focuscopy p { color: #333; }
+html[data-theme="light"] .guide-stage, html[data-theme="light"] .map-box, html[data-theme="light"] .viz-box { background: #fff; border-color: #d0d0cc; }
+html[data-theme="light"] .guide-rail, html[data-theme="light"] .map-head, html[data-theme="light"] .viz-head, html[data-theme="light"] .map-foot, html[data-theme="light"] .lane-foot, html[data-theme="light"] .traj-stat, html[data-theme="light"] .film-player { background: #efefec; border-color: #d4d4d0; }
+html[data-theme="light"] .guide-stop { color: #555; }
+html[data-theme="light"] .guide-stop:hover { background: #e6e6e2; color: #000; }
+html[data-theme="light"] .life-side { background: #faf9f6; }
+html[data-theme="light"] .tech-side { background: #f4f6f8; border-left-color: #d4d4d0; }
+html[data-theme="light"] .life-side .scene-canvas { background: #ffffff; border-color: #d8d5ce; }
+html[data-theme="light"] .tech-side .scene-canvas { background-color: #ffffff; background-image: radial-gradient(#cfd4da .85px, transparent .9px); border-color: #cfd5dc; }
+html[data-theme="light"] .scene-hd { color: #333; }
+html[data-theme="light"] .scene-tag { background: #e5e5e1; color: #444; }
+html[data-theme="light"] .diff-badge.before { background: #fdecea; color: #a82317; }
+html[data-theme="light"] .diff-badge.after { background: #e6f6ef; color: #0c6645; }
+html[data-theme="light"] .diff-badge.contract { background: #e8f1fb; color: #195291; }
+html[data-theme="light"] .film-player button { color: #222; }
+html[data-theme="light"] .film-player button:hover:not(:disabled) { background: #dcdcd6; }
+html[data-theme="light"] .film-bar, html[data-theme="light"] .kpi-rail, html[data-theme="light"] .mat-track { background: #dcdcd8; }
+html[data-theme="light"] #guide-deep-link { color: #222; }
+html[data-theme="light"] .stack-row, html[data-theme="light"] .tcard, html[data-theme="light"] .note,
+html[data-theme="light"] .decision, html[data-theme="light"] .scene, html[data-theme="light"] .phase,
+html[data-theme="light"] .kpi-card, html[data-theme="light"] .gov-box, html[data-theme="light"] .fbody,
+html[data-theme="light"] .tax-row, html[data-theme="light"] .traj-inspector { background: #ffffff; border-color: #d4d4d0; }
+html[data-theme="light"] .sc-step { background: #f8f8f6; border-color: #d8d8d4; }
+html[data-theme="light"] .console { background: #f0f1f3; border-color: #d0d4da; color: #1b222c; }
+html[data-theme="light"] .console-top { border-bottom-color: #d2d6dc; }
+html[data-theme="light"] .console pre { color: #1b222c; }
+html[data-theme="light"] thead { border-top-color: #141414; }
+html[data-theme="light"] thead th { background: #eaeae6; color: #222; }
+html[data-theme="light"] th, html[data-theme="light"] td, html[data-theme="light"] .fault, html[data-theme="light"] .kpi-row, html[data-theme="light"] .ribbon, html[data-theme="light"] .rib-item { border-color: #d4d4d0; }
+html[data-theme="light"] .faults, html[data-theme="light"] .snav { border-top-color: #141414; }
+html[data-theme="light"] .fault summary:hover, html[data-theme="light"] .snav button:hover { background: #ecece8; color: #000; }
+html[data-theme="light"] .snav button { color: #333; border-bottom-color: #d4d4d0; }
+html[data-theme="light"] .snav button[aria-pressed="true"] { background: #141414; color: #fff; border-bottom-color: #141414; }
+html[data-theme="light"] .snav button[aria-pressed="true"] span, html[data-theme="light"] .snav button[aria-pressed="true"] i { color: #fff; }
+html[data-theme="light"] .badge { background: #e6e6e2; color: #222; }
+html[data-theme="light"] .badge.p0 { background: #fdecea; color: #a82317; }
+html[data-theme="light"] .badge.p1 { background: #fbf2de; color: #8c5700; }
+html[data-theme="light"] .badge.p2 { background: #e8f1fb; color: #195291; }
+html[data-theme="light"] .badge.ok { background: #e6f6ef; color: #0c6645; }
+html[data-theme="light"] .tag-row b { background: #eaeae6; color: #222; }
+html[data-theme="light"] .tag-row b.hl { background: #e8f1fb; color: #195291; }
+html[data-theme="light"] .tag-row b.warn { background: #fbf2de; color: #8c5700; }
+html[data-theme="light"] .map { background-color: #fafaf8; background-image: radial-gradient(circle, #d4d4ce .8px, transparent 1px); background-size: 1.2rem 1.2rem; }
+html[data-theme="light"] .edge { color: #8c8c86; }
+html[data-theme="light"] .edge.aux { color: #9a9a94; }
+html[data-theme="light"] .edge rect { fill: #ffffff; stroke: #dcdcd6; stroke-width: 1px; }
+html[data-theme="light"] .edge text { fill: #2c2c2a; font-weight: 520; }
+html[data-theme="light"] .edge.active { color: var(--edge-c, #141414); }
+html[data-theme="light"] .edge.active rect { fill: #ffffff; stroke: var(--edge-c, #141414); stroke-width: 1.2px; }
+html[data-theme="light"] .edge.active text { fill: var(--edge-c, #141414); font-weight: 600; }
+html[data-theme="light"] .map-node {
+  background: #ffffff;
+  border: 1px solid #d4d4ce;
+  border-left: 3.5px solid var(--nc, #555);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+  color: #141414;
+}
+html[data-theme="light"] .map-node:hover {
+  background: color-mix(in srgb, var(--nc, #333) 5%, #ffffff);
+  border-color: var(--nc, #141414);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 7%);
+}
+html[data-theme="light"] .map-node b { color: #141414; }
+html[data-theme="light"] .map-node small { color: #555552; }
+html[data-theme="light"] .map-node.hub {
+  background: #ffffff;
+  color: #141414;
+  border: 1.5px solid #1c1c1a;
+  border-top: 4px solid var(--cache);
+  border-left: 1.5px solid #1c1c1a;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 7%);
+}
+html[data-theme="light"] .map-node.hub:hover { background: #f4f8fd; border-color: var(--cache); }
+html[data-theme="light"] .map-node.hub b { color: #174e8c; }
+html[data-theme="light"] .map-node.hub small { color: #444442; }
+html[data-theme="light"] .map .dim { opacity: .28; }
+html[data-theme="light"] #map-caption, html[data-theme="light"] .mat-val { color: #222; }
+html[data-theme="light"] .lane-wrap { background: #fafaf8; }
+html[data-theme="light"] .actors b { background: #ffffff; border: 1px solid #d4d4ce; border-top: 3px solid var(--ac); box-shadow: 0 1px 3px rgb(0 0 0 / 3%); }
+html[data-theme="light"] .msg { background-image: linear-gradient(90deg, transparent calc(50% - .6px), #d8d8d2 0 calc(50% + .6px), transparent 0); }
+html[data-theme="light"] .msg:hover, html[data-theme="light"] .msg[aria-pressed="true"] { background-color: rgb(0 0 0 / 3%); }
+html[data-theme="light"] .msg b.mlabel { background: #ffffff; color: #222; border: 1px solid #deded8; box-shadow: 0 1px 2px rgb(0 0 0 / 3%); }
+html[data-theme="light"] .msg[aria-pressed="true"] b.mlabel { background: #ffffff; color: #000; border-color: var(--mc, var(--cache)); box-shadow: 0 3px 10px rgb(0 0 0 / 6%); }
+html[data-theme="light"] .lane-foot code { background: #ffffff; border-color: #cccccc; color: var(--cache); }
+html[data-theme="light"] .traj-body { background: #fafaf8; }
+html[data-theme="light"] .traj-svg { background: #ffffff; border-color: #d4d4ce; }
+html[data-theme="light"] .tg { background: #f5f5f2; border-color: #d2d2cc; color: #666; }
+html[data-theme="light"] .tg.pass { background: #effaf5; border-color: var(--tensor); color: #0c6645; }
+html[data-theme="light"] .tg.fail { background: #fdf0ee; border-color: var(--fault); color: #a82317; }
+html[data-theme="light"] .fbody > div + div { border-left-color: #dcdcd8; }
+html[data-theme="light"] .crit-card, html[data-theme="light"] .ev-step, html[data-theme="light"] .obj-node,
+html[data-theme="light"] .risk-wrap, html[data-theme="light"] .deleg-wrap, html[data-theme="light"] .ev-tritag { background: #ffffff; border-color: #d4d4d0; }
+html[data-theme="light"] .obj-node.native { background: #f4f7fb; border-color: #b8c8dc; }
+html[data-theme="light"] .crit-card b, html[data-theme="light"] .ev-step b, html[data-theme="light"] .obj-node b,
+html[data-theme="light"] .ev-tritag b, html[data-theme="light"] .risk-wrap h4, html[data-theme="light"] .deleg-wrap h4,
+html[data-theme="light"] .risk-cell b, html[data-theme="light"] .deleg-item b { color: #141414; }
+html[data-theme="light"] .crit-card p, html[data-theme="light"] .ev-ans, html[data-theme="light"] .obj-node p,
+html[data-theme="light"] .ev-tritag, html[data-theme="light"] .risk-cell p, html[data-theme="light"] .deleg-item span,
+html[data-theme="light"] .trust-bar, html[data-theme="light"] .obj-legend { color: #444; }
+html[data-theme="light"] .ev-cost, html[data-theme="light"] .ev-tritag-pills span { background: #f0f0ec; border-color: #d0d0ca; color: #222; }
+html[data-theme="light"] .ev-ans { border-top-color: #e0e0dc; }
+html[data-theme="light"] .risk-hd { background: #ecece8; border-color: #d4d4ce; color: #333; }
+html[data-theme="light"] .risk-cell, html[data-theme="light"] .deleg-item, html[data-theme="light"] .trust-bar { background: #f8f8f6; border-color: #d8d8d4; }
+html[data-theme="light"] .bg-tag.bad { background: #fdecea; color: #a82317; border-color: #e8b3ad; }
+html[data-theme="light"] .bg-tag.good { background: #e6f6ef; color: #0c6645; border-color: #a4d9c3; }
+
+@media (max-width: 1100px) {
+  .demo { grid-template-columns: 1fr; }
+  .ribbon { grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .rib-item:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .sc-steps { grid-template-columns: 1fr 1fr; }
+  .index-cols { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 820px) {
+  .stage { grid-template-columns: 1fr; grid-template-rows: auto 23rem auto auto auto; gap: 1.1rem; }
+  .identity { grid-area: 1/1/2/2; } .assembly { grid-area: 2/1/3/2; min-height: 22rem; }
+  .captions { grid-area: 3/1/4/2; height: auto; } .reading { grid-area: 4/1/5/2; } .scope { grid-area: 5/1/6/2; }
+  .indexLink, .leaders, .strip nav { display: none; }
+  .guide-screen, .tri-cards, .phases, .kpi-grid, .scenario, .ribbon, .sc-steps { grid-template-columns: 1fr; }
+  .tech-side { border-left: 0; border-top: 1px solid #303030; }
+  .guide-rail { grid-template-columns: repeat(3, 1fr); }
+  .stack-row, .tax-row { grid-template-columns: 1fr; gap: .35rem; }
+  .tax-row .t-own { text-align: left; }
+  .fault summary { grid-template-columns: 3.4rem 1fr 1.2rem; }
+  .fault summary .fowner, .fault summary .badge { display: none; }
+  .fbody { grid-template-columns: 1fr; gap: .8rem; }
+  .fbody > div + div { border-left: 0; border-top: 1px solid #2c2c2c; padding-top: .8rem; }
+  .rib-item { border-left: 0 !important; padding-inline: 0 !important; }
+  .map { aspect-ratio: auto; min-height: 28rem; }
+}
+@media print {
+  .dock, .scope, .indexLink, .film-player, .segment, .toggles, .pill-btn, .start { display: none !important; }
+  body, main, section, .cover { background: #fff !important; color: #111 !important; }
+  p, dd, td, li, h1, h2, h3, h4, b, strong { color: #111 !important; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ==================== COVER ==================== -->
+<section id="intro" class="cover" aria-labelledby="main-title">
+  <div class="mast">
+    <div class="mast-brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M12 2 1.5 7.5 12 13l10.5-5.5zM1.5 12l10.5 5.5L22.5 12M1.5 16.5 12 22l10.5-5.5"/>
+      </svg>
+      <span>ascend-ax</span><i>/</i><strong>专项二 · AI 亲和（Agent-Ready）体系</strong>
+    </div>
+    <div class="mast-right">
+      <time datetime="2026-12-26">2026.12.26 · v1.0</time>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅色模式">☀ 浅色</button>
+    </div>
+  </div>
+
+  <div class="stage" id="cover-stage" data-mode="arch">
+    <div class="identity">
+      <h1 id="main-title">昇腾 AI 亲和<br>体系顶层规划</h1>
+      <p>把 Coding Agent 与 Debug Agent 视作昇腾生态的「第一等公民用户」，通过 AI-First 知识协议、确定性 CLI/MCP、秒级验证闸门与人机边界治理，用 Context Engineering 与工具链弥补公网预训练语料劣势。</p>
+      <div class="start">
+        <a class="cta-primary" href="#guide">看 Agent 裸跑 6 大断点 <svg viewBox="0 0 20 20" class="sg"><path d="M10 3v14M4.5 11.5 10 17l5.5-5.5"/></svg></a>
+        <a href="#contracts">查看协议规范 <svg viewBox="0 0 20 20" class="sg"><path d="M10 3v14M4.5 11.5 10 17l5.5-5.5"/></svg></a>
+      </div>
+    </div>
+
+    <div class="assembly">
+      <svg class="chip" id="cover-chip" viewBox="0 0 520 748" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="AI 亲和六层能力栈">
+        <defs><pattern id="grain" x="-98" y="-98" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.2" fill="#c4c4c4" opacity="0.32"/></pattern></defs>
+        <path d="M48 94v560M472 94v560M260 170v560" fill="none" stroke="#8f8f8f" stroke-width="1" opacity="0.4" stroke-dasharray="2 7" pointer-events="none"/>
+
+        <g data-layer="F" tabindex="0">
+          <g transform="translate(0 654)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 654)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><path d="M-74 24H74M-52 24Q-32 24 -24 0T4 -26H36Q52 -26 56 0T74 24" fill="none" stroke="currentColor" stroke-width="4" opacity=".82"/><circle cx="-74" cy="24" r="10" fill="currentColor"/><circle cx="-24" cy="24" r="10" fill="currentColor"/><circle cx="24" cy="24" r="10" fill="currentColor"/><circle cx="74" cy="24" r="10" fill="currentColor"/><circle cx="2" cy="-26" r="10" fill="currentColor"/><circle cx="36" cy="-26" r="10" fill="currentColor"/></g>
+        </g>
+
+        <g data-layer="C" tabindex="0">
+          <g transform="translate(0 542)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 542)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><path d="M-78 0H-52L-39 -20L-27 16L-15 0H-2L14 -56L30 48L43 -12L53 0H78" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="14" cy="-56" r="16" fill="currentColor" opacity=".22"/><circle cx="14" cy="-56" r="9" fill="currentColor"/></g>
+        </g>
+
+        <g data-layer="A" tabindex="0">
+          <g transform="translate(0 430)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 430)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><g transform="translate(6 6) scale(.92)"><rect x="-68" y="-68" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="-33" y="-68" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="2" y="-68" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="37" y="-68" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="-68" y="-33" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="-33" y="-33" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="2" y="-33" width="30" height="30" rx="0" opacity="1" fill="currentColor"/><rect x="37" y="-33" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="-68" y="2" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="-33" y="2" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="2" y="2" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="37" y="2" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><circle cx="17" cy="-18" r="6" fill="#111"/></g></g>
+        </g>
+
+        <g data-layer="B" tabindex="0">
+          <g transform="translate(0 318)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 318)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><g transform="translate(6 6) scale(.92)"><rect x="-78" y="-54" width="156" height="17" rx="0" opacity=".12" fill="currentColor"/><rect x="-78" y="-54" width="38" height="17" rx="0" fill="currentColor"/><rect x="-32" y="-54" width="56" height="17" rx="0" fill="currentColor"/><rect x="-78" y="-24" width="156" height="17" rx="0" opacity=".12" fill="currentColor"/><rect x="-70" y="-24" width="58" height="17" rx="0" opacity=".62" fill="currentColor"/><rect x="-4" y="-24" width="52" height="17" rx="0" fill="currentColor"/><rect x="-78" y="6" width="156" height="17" rx="0" opacity=".12" fill="currentColor"/><rect x="-36" y="6" width="36" height="17" rx="0" opacity=".62" fill="currentColor"/><rect x="8" y="6" width="52" height="17" rx="0" fill="currentColor"/></g></g>
+        </g>
+
+        <g data-layer="D" tabindex="0">
+          <g transform="translate(0 206)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 206)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><g transform="translate(6 6) scale(.92)"><path d="M-66 -26L-22 -58M-66 -26L-22 -18M-66 26L-22 -18M-66 26L-22 22M-22 -58L24 -44M-22 -18L24 0M-22 22L24 0M24 -44L66 -24M24 0L66 -24M24 0L66 24" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".6"/><circle cx="-66" cy="-26" r="9.5" fill="currentColor"/><circle cx="-66" cy="26" r="9.5" fill="currentColor"/><circle cx="-22" cy="-58" r="9.5" fill="currentColor"/><circle cx="-22" cy="-18" r="9.5" fill="currentColor"/><circle cx="-22" cy="22" r="9.5" fill="currentColor"/><circle cx="24" cy="-44" r="9.5" fill="currentColor"/><circle cx="24" cy="0" r="9.5" fill="currentColor"/><circle cx="66" cy="-24" r="9.5" fill="currentColor"/><circle cx="66" cy="24" r="9.5" fill="currentColor"/></g></g>
+        </g>
+
+        <g data-layer="E" tabindex="0">
+          <g transform="translate(0 94)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 94)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><circle cx="-68" cy="-32" r="8" fill="currentColor"/><circle cx="-36" cy="-32" r="8" fill="currentColor"/><circle cx="-4" cy="-32" r="8" fill="currentColor"/><circle cx="28" cy="-32" r="8" fill="currentColor"/><circle cx="-68" cy="4" r="8" fill="currentColor"/><circle cx="-36" cy="4" r="8" fill="currentColor"/><circle cx="-4" cy="4" r="8" fill="currentColor"/><circle cx="28" cy="4" r="8" fill="currentColor" opacity=".25"/><circle cx="-68" cy="40" r="8" fill="currentColor"/><circle cx="-36" cy="40" r="8" fill="currentColor" opacity=".25"/></g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="captions" id="cover-captions">
+      <a class="tagline" href="#contracts" data-part="E"><span class="code">E</span><span class="layer-name"><b data-arch>AI-Native 知识供给</b><b data-prod>昇腾社区 &amp; GitCode</b><small data-arch>全站 llms.txt、版本隔离纯 Markdown 与约束矩阵。</small><small data-prod>GitCode↔hiascend 同源发布，从 CANNBot 扩展出 Docs MCP。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#products" data-part="D"><span class="code">D</span><span class="layer-name"><b data-arch>领域操作手册与规范</b><b data-prod>pypto-skills · CANN 开源样例</b><small data-arch>面向主流 Coding Agent 的 SKILL.md 与 Golden Patterns。</small><small data-prod>依托 pypto-skills 与 CATLASS/cann-samples 显性声明约束。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#contracts" data-part="B"><span class="code">B</span><span class="layer-name"><b data-arch>Agent 轨迹与人机治理</b><b data-prod>PyPTO（pypto-vscode / skills）</b><small data-arch>四闸门收敛追踪、打转求助 ? 与越权授权 ! 机制。</small><small data-prod>让人类看见假设→改动→证据，防止烧光机时。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#products" data-part="A"><span class="code">A</span><span class="layer-name"><b data-arch>确定性验证与四道闸门</b><b data-prod>pto-isa/simpler · msOpProf 仿真</b><small data-arch>编译/功能/精度/性能秒级闭环，支撑高频自纠。</small><small data-prod>PyPTO 用 CPU-SIM/a5sim+Golden，AscendC 用 msOpProf 仿真。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#products" data-part="C"><span class="code">C</span><span class="layer-name"><b data-arch>前置静态校验与自愈诊断</b><b data-prod>PyPTO Lint · CANN 毕昇报错 JSON</b><small data-arch>写码阶段秒级拦截对齐/UB 违规，报错自带修复提示。</small><small data-prod>消费可观测契约摘要，省 Token 降误判。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#contracts" data-part="F"><span class="code">F</span><span class="layer-name"><b data-arch>确定性工具协议与 MCP</b><b data-prod>MindStudio MCP · CANN/PyPTO CLI</b><small data-arch>全线 --format json、--non-interactive 与分类退出码。</small><small data-prod>MindStudio 统一封装 msProbe/msOpProf/msSanitizer MCP。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+    </div>
+
+    <svg class="leaders" id="cover-leaders" aria-hidden="true">
+      <g data-guide="E"><path/><circle r="2.8"/></g><g data-guide="D"><path/><circle r="2.8"/></g>
+      <g data-guide="B"><path/><circle r="2.8"/></g><g data-guide="A"><path/><circle r="2.8"/></g>
+      <g data-guide="C"><path/><circle r="2.8"/></g><g data-guide="F"><path/><circle r="2.8"/></g>
+    </svg>
+
+    <div class="reading" aria-live="polite">
+      <dl class="facts" id="cover-facts">
+        <div><dt>AX 技术分层</dt><dd>05</dd></div>
+        <div><dt>失败归因桶</dt><dd>06</dd></div>
+        <div><dt>核心病灶</dt><dd>10</dd></div>
+        <div><dt>评测基准任务</dt><dd>30</dd></div>
+      </dl>
+      <div class="focuscopy" id="cover-focus" hidden>
+        <div class="focuscopy-head"><b id="fc-title"></b><button type="button" id="fc-close" aria-label="返回总览"><svg viewBox="0 0 20 20" class="sg"><path d="M4 4l12 12M16 4 4 16"/></svg></button></div>
+        <p id="fc-body"></p><small id="fc-meta"></small>
+      </div>
+    </div>
+
+    <div class="scope" data-liquid-glass="control" role="group" aria-label="切换分层标注视角">
+      <button type="button" data-scope="arch" aria-pressed="true">AX 能力栈</button>
+      <button type="button" data-scope="prod" aria-pressed="false">产品承接</button>
+    </div>
+
+    <a class="indexLink" href="ascend-observability-explainability.html"><span>关联专项：可观测可解释性体系 →</span></a>
+  </div>
+</section>
+
+<!-- ==================== STICKY DOCK ==================== -->
+<div class="dock">
+  <div class="strip">
+    <a class="top" href="#intro"><svg width="21" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 1.5 7.5 12 13l10.5-5.5zM1.5 12l10.5 5.5L22.5 12M1.5 16.5 12 22l10.5-5.5"/></svg><b>AI 亲和（AX）体系</b></a>
+    <nav id="top-nav" aria-label="报告分篇">
+      <a href="#guide">全景扫盲</a>
+      <a href="#atlas">AX 架构</a>
+      <a href="#diagnosis">病灶与归因</a>
+      <a href="#contracts">协议规范</a>
+      <a href="#products">产品落位</a>
+      <a href="#scenarios">标杆场景</a>
+      <a href="#roadmap">路线与跑分</a>
+    </nav>
+    <div class="dock-actions">
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅色模式">☀ 浅色</button>
+      <button type="button" id="contents" aria-expanded="false" aria-controls="contents-grid"><span>目录</span><i></i></button>
+    </div>
+  </div>
+  <div id="contents-grid" data-liquid-glass="panel" hidden>
+    <div class="index-cols">
+      <div><b>一 · 战略与 AX 扫盲</b><a href="#intro"><i>00</i>封面 · AX 六层栈</a><a href="#guide"><i>01</i>Agent 裸跑 6 大断点导览</a><a href="#ax-primer"><i>01b</i>战略判断、3 大误区与标杆</a></div>
+      <div><b>二 · 架构、判据与取证</b><a href="#atlas"><i>02</i>AX 五层架构与四铁律</a><a href="#five-criteria"><i>02a</i>五大工程判据 &amp; L0–L6 对照</a><a href="#ev-ladder"><i>02b</i>四类取证阶梯 &amp; 证据三标签</a><a href="#swimlane-viz"><i>02c</i>四主体调用时序泳道图</a></div>
+      <div><b>三 · 归因、协议与治理</b><a href="#diagnosis"><i>03</i>10 项病灶（A1–A10）与轨迹</a><a href="#contracts"><i>04</i>五份核心协议（含委托/决策/交接包）</a><a href="#obj-governance"><i>04b</i>六类交互对象链 &amp; 风险分级打断</a><a href="#products"><i>05</i>四主体官方 Backlog &amp; 成熟度</a></div>
+      <div><b>四 · 场景、跑分与协同</b><a href="#scenarios"><i>06</i>四大 Agent 闭环场景（A-S1–S4）</a><a href="#roadmap"><i>07</i>路线图、KPI 与 30 任务跑分</a><a href="ascend-observability-explainability.html"><i>↗</i>跳转：可观测可解释性专项</a><button type="button" onclick="window.print()">⎙ 打印 / 导出 PDF</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SECTION 01: #guide ==================== -->
+<section id="guide" data-section>
+  <div class="kicker"><i>01</i><span>全景知识扫盲 · Agent Experience（AX）</span></div>
+  <h2>主流 Coding Agent 在昇腾上裸跑的 6 个断点与破局路径</h2>
+  <p class="lead">AI 亲和不是“给产品加一个聊天框”，而是重构信息供给、工具协议与验证闭环，让外部与内部的所有 AI Agent 都能低幻觉、低轮次地跑通昇腾任务。</p>
+
+  <div class="guide-stage" id="guide-widget">
+    <div class="guide-rail" role="tablist">
+      <button type="button" class="guide-stop" data-gstep="0" aria-pressed="true"><span class="g-idx">01</span>找文档</button>
+      <button type="button" class="guide-stop" data-gstep="1" aria-pressed="false"><span class="g-idx">02</span>懂约束</button>
+      <button type="button" class="guide-stop" data-gstep="2" aria-pressed="false"><span class="g-idx">03</span>写代码</button>
+      <button type="button" class="guide-stop" data-gstep="3" aria-pressed="false"><span class="g-idx">04</span>调工具</button>
+      <button type="button" class="guide-stop" data-gstep="4" aria-pressed="false"><span class="g-idx">05</span>跑验证</button>
+      <button type="button" class="guide-stop" data-gstep="5" aria-pressed="false"><span class="g-idx">06</span>控边界</button>
+    </div>
+
+    <div class="guide-screen">
+      <div class="movie-side life-side">
+        <div class="scene-hd"><span id="g-l-hd">现状 · Agent 裸跑失败现场</span><em class="scene-tag" id="g-l-tag">F1 失败</em></div>
+        <div class="scene-canvas">
+          <div class="diff-box"><span class="diff-badge before">卡点症状</span><div id="g-l-pain"></div></div>
+          <div class="diff-box"><span class="diff-badge before">模型反应</span><div id="g-l-cost"></div></div>
+        </div>
+        <div class="film-voice"><h3 id="g-l-title"></h3><p id="g-l-desc"></p></div>
+      </div>
+
+      <div class="movie-side tech-side">
+        <div class="scene-hd"><span id="g-r-hd">升级 · AI 亲和（AX）闭环</span><em class="scene-tag" id="g-r-tag">AX Layer 1</em></div>
+        <div class="scene-canvas">
+          <div class="diff-box"><span class="diff-badge contract">协议改造</span><div id="g-r-contract"></div></div>
+          <div class="diff-box"><span class="diff-badge after">闭环收益</span><div id="g-r-gain"></div></div>
+        </div>
+        <div class="film-voice"><h3 id="g-r-title"></h3><p id="g-r-desc"></p></div>
+      </div>
+    </div>
+
+    <div class="film-player">
+      <div class="film-transport">
+        <button type="button" id="guide-prev">← 上一步</button>
+        <button type="button" id="guide-play">▶ 播放</button>
+        <button type="button" id="guide-next">下一步 →</button>
+      </div>
+      <div class="film-progress-wrap"><span id="guide-step-num">01 / 06</span><div class="film-bar"><i id="guide-bar-fill" style="width:16.66%"></i></div></div>
+      <a id="guide-deep-link" href="#contracts">查看对应协议规范 →</a>
+    </div>
+  </div>
+
+  <!-- 1b: Strategic Thesis, 3 Misconceptions, 5-Layer AX Stack & Benchmarks -->
+  <div class="subunit" id="ax-primer">
+    <h3>战略认知：为什么昇腾比 CUDA 更必须做 AI 亲和？</h3>
+    <div class="note" style="margin-top:.8rem">
+      <strong>用「Context Engineering + 确定性工具闭环」弥补预训练语料劣势</strong>
+      <p>NVIDIA CUDA 在公网拥有十余年海量代码与问答沉淀，大模型在 Pre-training 阶段就记住了 CUDA；昇腾（尤其是 PyPTO 与 AscendC 新版本）公网语料天生稀缺。如果仍按传统人工文档与 GUI 工具做生态，主流 AI 在昇腾上的通过率会长期落后。相反，只要我们把昇腾做成<strong>全行业最 AI-Ready 的计算栈（查得准、约束明、调得动、验得快）</strong>，模型不需要“背过昇腾”，依靠实时上下文与确定性闸门同样能一次写通高质量算子。</p>
+    </div>
+
+    <div class="tri-cards" style="margin-top:1.35rem">
+      <div class="tcard"><small style="--c:var(--fault)">必须破除的误区 01</small><h4>已有 CANNBot 问答 ≠ AI 亲和</h4><p>社区 CANNBot / DeepWiki 是“给人聊天的问答助手”；真正的 AI 亲和（AX）是让外部的 Cursor、Claude Code、Codex 与内部自研 Agent 都能无缝调用昇腾知识与工具。</p></div>
+      <div class="tcard"><small style="--c:var(--fault)">必须破除的误区 02</small><h4>网页灌进向量库 RAG ≠ AI 亲和</h4><p>源头网页若充斥 JS 噪音、多版本混排、隐含约束未显式化，RAG 召回的照样是高幻觉文本。必须打通 GitCode ↔ hiascend 的 <code>llms.txt</code> + <code>.md</code> + Schema。</p></div>
+      <div class="tcard"><small style="--c:var(--fault)">必须破除的误区 03</small><h4>AI 亲和只是社区改文档的事</h4><p>文档只决定“生成第一版”；真正拉开 Pass@1 差距的，是写完之后的<strong>前置 Lint、毕昇报错 JSON、MindStudio MCP 与 PyPTO/msOpProf 仿真四闸门</strong>。</p></div>
+    </div>
+
+    <h3 style="margin-top:2.4rem">AI 亲和（AX）五层行业标准技术栈与标杆对标</h3>
+    <div class="stack-layers">
+      <div class="stack-row" style="--layer-c:var(--timing)"><span class="st-tag">Layer 5 · 人机治理</span><b>可观测迭代轨迹与边界审批（HITL）</b><p>追踪 Agent“假设→改动→证据→四闸门”收敛轨迹；连续打转触发 <code>?</code> 求助，越权修改验收标准触发 <code>!</code> 人工审批。</p></div>
+      <div class="stack-row" style="--layer-c:var(--tensor)"><span class="st-tag">Layer 4 · 验证闭环</span><b>前置静态检查 + 秒级仿真四闸门</b><p>对齐/UB/API 静态 Lint 秒级拦截；CPU 仿真与单算子最小复现沙箱提供“编译→功能→精度→性能”高信噪比 Reward。</p></div>
+      <div class="stack-row" style="--layer-c:var(--model)"><span class="st-tag">Layer 3 · 领域手册</span><b>官方 Agent Skills &amp; Rules 发行包</b><p>沉淀官方 <code>SKILL.md</code> / <code>AGENTS.md</code> / Cursor Rules，把昇腾硬件约束、排布规则与标准工作流直接交给 Agent。</p></div>
+      <div class="stack-row" style="--layer-c:var(--toolchain)"><span class="st-tag">Layer 2 · 工具协议</span><b>Agent-Friendly CLI 与官方 MCP Server</b><p>全线 CLI 强制支持 <code>--non-interactive</code>、<code>--format json</code> 与分类退出码；MCP 统一封装查文档、编译、测试与诊断。</p></div>
+      <div class="stack-row" style="--layer-c:var(--cache)"><span class="st-tag">Layer 1 · 知识供给</span><b>AI-Native 内容协议（Docs-as-Code）</b><p>全站 <code>llms.txt</code> 索引、纯净 <code>.md</code> 镜像、版本与芯片强隔离、结构化硬件约束表及可运行 Golden/Anti-Pattern。</p></div>
+    </div>
+
+    <div class="wrap" style="margin-top:1.4rem">
+      <table>
+        <thead><tr><th>行业标杆</th><th>AX（Agent Experience）核心实践</th><th>昇腾直接对标动作</th></tr></thead>
+        <tbody>
+          <tr><td>Stripe / Cloudflare / Vercel</td><td>设立专职 AX 指标；全站标配 <code>llms.txt</code> + <code>.md</code> 内容协商 + 官方 MCP Server + CLI <code>--json</code> 优先</td><td>昇腾社区全站上线 <code>llms.txt</code> 与纯净 <code>.md</code>；CANN/PyPTO 发布官方 MCP 与 JSON CLI</td></tr>
+          <tr><td>Rust 编译器（<code>rustc</code>）</td><td><code>--error-format=json</code> + 错误码直链文档 + 精确代码 span 与 <code>help:</code> 补丁建议，LLM 自愈率极高</td><td>CANN/PyPTO 前置 Lint 与编译报错全部结构化输出 <code>suggested_fixes</code></td></tr>
+          <tr><td>Supabase / GitHub CLI</td><td>无交互静默执行、语义化退出码、官方维护主流 Coding Agent Skills 与 Starter 模板</td><td>发布昇腾官方 <code>SKILL.md</code> / Rules 套件，实现“装上就能写通算子”</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 02: #atlas ==================== -->
+<section id="atlas" data-section>
+  <div class="kicker"><i>02</i><span>顶层架构 · 找、懂、调、验四环闭环</span></div>
+  <h2>让 Agent 像昇腾专家一样工作：四环协同与 AX 四大铁律</h2>
+  <p class="lead">围绕 Agent 自主完成任务的完整生命周期——<strong>找知识 → 懂状态 → 调工具 → 验结果（可控介入）</strong>，明确昇腾社区、PyPTO、CANN 在 AI 亲和链路中的接口与责任。</p>
+
+  <div class="map-box">
+    <div class="map-head">
+      <h3>AI 亲和（AX）端到端闭环架构图</h3>
+      <div class="toggles" id="map-toggles" role="group">
+        <button type="button" data-map="all" aria-pressed="true">AX 全栈总览</button>
+        <button type="button" data-map="know" aria-pressed="false">知识与规则链</button>
+        <button type="button" data-map="tool" aria-pressed="false">工具与验证链</button>
+        <button type="button" data-map="gov" aria-pressed="false">人机治理闭环</button>
+      </div>
+    </div>
+
+    <div class="map" id="arch-map">
+      <svg viewBox="0 0 1000 380" preserveAspectRatio="none">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1.5 8.5 5 1 8.5z" fill="currentColor"/></marker></defs>
+        <g class="edge" data-groups="all know" style="--edge-c:var(--cache)"><path d="M235 95 H376" marker-end="url(#arr)"/><rect x="252" y="81" width="106" height="22" rx="0"/><text x="305" y="96">llms.txt / Docs MCP</text></g>
+        <g class="edge" data-groups="all know" style="--edge-c:var(--model)"><path d="M235 280 H376" marker-end="url(#arr)"/><rect x="252" y="266" width="106" height="22" rx="0"/><text x="305" y="281">Skills / Lint 约束</text></g>
+        <g class="edge" data-groups="all tool" style="--edge-c:var(--toolchain)"><path d="M618 145 H748" marker-end="url(#arr)"/><rect x="634" y="131" width="98" height="22" rx="0"/><text x="683" y="146">CLI --json / MCP</text></g>
+        <g class="edge" data-groups="all tool gov" style="--edge-c:var(--tensor)"><path d="M748 255 H618" marker-end="url(#arr)"/><rect x="634" y="241" width="98" height="22" rx="0"/><text x="683" y="256">四闸门 &amp; 诊断摘要</text></g>
+        <g class="edge aux" data-groups="all gov" style="--edge-c:var(--timing)"><path d="M498 258 V348 H860 V310" marker-end="url(#arr)"/><rect x="615" y="334" width="140" height="22" rx="0"/><text x="685" y="349">打转 ? / 越权 ! 人工介入</text></g>
+      </svg>
+
+      <button type="button" class="map-node" data-groups="all know" style="--nc:var(--cache); left:3%; top:14%; width:20.5%; height:24%"><b>昇腾社区 &amp; GitCode（知识）</b><small>llms.txt · Docs-as-Code .md · 约束矩阵与案例</small></button>
+      <button type="button" class="map-node" data-groups="all know" style="--nc:var(--model); left:3%; top:62%; width:20.5%; height:24%"><b>pypto-skills · CANN 约束 · Lint</b><small>官方 SKILL.md / CATLASS 正例 · 秒级静态校验</small></button>
+
+      <button type="button" class="map-node hub" data-groups="all know tool gov" style="--nc:var(--cache); left:38%; top:24%; width:23.8%; height:44%"><b>外部 &amp; 内部 AI Agent</b><small>Cursor · Claude Code · Codex · 算子 Agent<br>按「找→写→校验→调工具→过闸门」自主迭代</small></button>
+
+      <button type="button" class="map-node" data-groups="all tool" style="--nc:var(--toolchain); left:75%; top:14%; width:22%; height:24%"><b>MindStudio MCP &amp; 双栈仿真闸门</b><small>msProbe/msOpProf 仿真 · pto-isa/simpler 仿真四闸门</small></button>
+      <button type="button" class="map-node" data-groups="all tool gov" style="--nc:var(--timing); left:75%; top:56%; width:22%; height:24%"><b>PyPTO 轨迹治理 &amp; 同源诊断</b><small>agent_trajectory.json · 消费可观测摘要 · ? / ! 介入</small></button>
+    </div>
+
+    <div class="map-foot">
+      <span class="map-key"><i></i>Agent 核心调用与反馈流</span>
+      <span class="map-key dash"><i></i>人机治理与边界拦截</span>
+      <span id="map-caption">核心原则：让 Agent 在确定性工具和秒级闸门中自纠，在打转与越权边界安全移交人工。</span>
+    </div>
+  </div>
+
+  <!-- 4 AX Iron Rules -->
+  <div class="ribbon">
+    <div class="rib-item" style="--rc:var(--cache)"><div class="rib-head"><i>01</i><b>机器一等公民</b></div><p>文档、报错与工具默认同时面向人与 Agent 设计；严禁把核心状态锁死在纯前端 Canvas 或无结构万行日志里。</p></div>
+    <div class="rib-item" style="--rc:var(--toolchain)"><div class="rib-head"><i>02</i><b>确定性优于提示词</b></div><p>能用 Lint、静态校验、<code>--json</code> CLI 和版本强隔离解决的，绝不靠写几千字脆弱 Prompt 祈祷模型不犯错。</p></div>
+    <div class="rib-item" style="--rc:var(--tensor)"><div class="rib-head"><i>03</i><b>验证速度决定上限</b></div><p>Agent 写码能力 80% 取决于反馈速度与信噪比；必须提供秒级静态校验与低成本单算子四闸门沙箱。</p></div>
+    <div class="rib-item" style="--rc:var(--timing)"><div class="rib-head"><i>04</i><b>人机边界可审计</b></div><p>记录每轮改动是否有证据支撑；触发打转自动求助（<code>?</code>），试图放宽精度/验收阈值强制申请授权（<code>!</code>）。</p></div>
+  </div>
+
+  <!-- Module 1: 5 Engineering Criteria for Agent-Friendliness -->
+  <div class="subunit" id="five-criteria">
+    <h3>Agent 亲和五大工程判据（准入宪法 · 源自 L0–L6 体验架构剖面）</h3>
+    <p class="sub-lead">检验昇腾任一文档、CLI、MCP、仿真闸门或诊断界面是否真正“对 Agent 友好”，直接用以下五条硬判据验收——任何一条缺失，都会导致 Agent 在真实长链任务中退化为高幻觉盲猜。</p>
+    <div class="five-criteria">
+      <div class="crit-card" style="--cc:var(--cache)">
+        <div class="crit-head"><i>01</i><span>L1 / L3 / L4 / L5</span></div>
+        <b>有类型（Typed）</b>
+        <p>有严格 Schema 与枚举约束，而不是自由文本；参数范围、单位和返回结构机器可校验。</p>
+      </div>
+      <div class="crit-card" style="--cc:var(--model)">
+        <div class="crit-head"><i>02</i><span>L1 / L3 / L4 / L5</span></div>
+        <b>可寻址（Addressable）</b>
+        <p>有跨工具稳定的唯一 ID（如 <code>@rms_norm_split · 04c0c97</code>、<code>C:e01</code>），工具返回、界面渲染与人 <code>@</code> 引用的是同一对象。</p>
+      </div>
+      <div class="crit-card" style="--cc:var(--toolchain)">
+        <div class="crit-head"><i>03</i><span>L0 / L1 / L2 / L3 / L6</span></div>
+        <b>有边界（Bounded）</b>
+        <p>输出大小、作用范围与机时成本均有上限；超长必带 <code>truncated: true</code> 与按 ID 取全文入口，绝不撑爆上下文。</p>
+      </div>
+      <div class="crit-card" style="--cc:var(--timing)">
+        <div class="crit-head"><i>04</i><span>L0 / L1 / L2 / L4 / L5</span></div>
+        <b>自描述（Self-Describing）</b>
+        <p>自带单位、来源类型（实测 / 估算 / 推导 / Mock）、结论状态与副作用标记，不靠上下行口头猜测。</p>
+      </div>
+      <div class="crit-card" style="--cc:var(--tensor)">
+        <div class="crit-head"><i>05</i><span>验证 L1/4/5/6 · 回退 L2/3/6</span></div>
+        <b>可验证、可回退</b>
+        <p>绑定客观完成标准与检查点，拒绝模型自我拔高 <code>state=validated</code>；支持按检查点安全回滚与重放。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Module 2: L0-L6 Anti-Example vs Positive Example Table -->
+  <div class="subunit" id="l0-l6-matrix">
+    <h3>L0–L6 算子亲和分层对照表（反例 vs 正例 · 对齐官方四主体）</h3>
+    <p class="sub-lead">把“面向 Agent 工程化”拆解到模型推理到应用协作的 7 个层次，明确每一层的昇腾算子反例、正例标准与官方承接主体。</p>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>架构层级</th><th>反例（对 Agent 不友好）</th><th>正例（Agent-Ready 标准）</th><th>核心工程做法</th><th>昇腾承接主体</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>L0</code> 模型推理<br><small style="color:var(--muted)">Token 输入</small></td>
+            <td><div class="l0-cell"><span><em class="bg-tag bad">反例</em>“大概 180 µs，那个 shape 慢了”</span></div></td>
+            <td><div class="l0-cell"><span><em class="bg-tag good">正例</em><code>C · 估算 179.024 µs · FP32 [2048,16384]</code></span></div></td>
+            <td>摘要优先、单位/shape/版本写全；稳定前缀利于 KV Cache 命中；表格与 JSONL 优先于截图。</td>
+            <td>昇腾社区 · PyPTO · MindStudio</td>
+          </tr>
+          <tr>
+            <td><code>L1</code> 消息与工具协议<br><small style="color:var(--muted)">结构化调用</small></td>
+            <td><div class="l0-cell"><span><em class="bg-tag bad">反例</em><code>exit 1</code>（无上下文或刷屏万行日志）</span></div></td>
+            <td><div class="l0-cell"><span><em class="bg-tag good">正例</em><code>容量估算：live 320 KiB &gt; 248 KiB，建议减小 tile · C:e01</code></span></div></td>
+            <td>枚举约束入参；大小上限 + <code>truncated</code>；报错说清“哪步/为何/怎么改”；返回稳定对象 ID。</td>
+            <td>CANN 毕昇 · MindStudio MCP · PyPTO Lint</td>
+          </tr>
+          <tr>
+            <td><code>L2</code> 执行循环<br><small style="color:var(--muted)">Harness 调度</small></td>
+            <td><div class="l0-cell"><span><em class="bg-tag bad">反例</em>每个动作都弹审批；上板十分钟期间无法插话</span></div></td>
+            <td><div class="l0-cell"><span><em class="bg-tag good">正例</em>授权内读写/编译直接执行；上板按成本确认并返回任务句柄</span></div></td>
+            <td>按可逆性/影响/成本分级授权；工具幂等可重试；长任务异步不阻塞；拒绝带理由回填。</td>
+            <td>PyPTO 工作面 · MindStudio 调度</td>
+          </tr>
+          <tr>
+            <td><code>L3</code> 上下文与记忆<br><small style="color:var(--muted)">摘要与引用</small></td>
+            <td><div class="l0-cell"><span><em class="bg-tag bad">反例</em>多份估算全文留在窗口里，上下文压缩后硬约束丢了</span></div></td>
+            <td><div class="l0-cell"><span><em class="bg-tag good">正例</em>保留最新摘要 + <code>见 C:e01</code>；硬约束在 <code>task.md</code> 常驻</span></div></td>
+            <td>摘要 + 稳定引用随时按需取原文；同类历史结果自动去重并标明被新版本取代（<code>supersedes</code>）。</td>
+            <td>PyPTO（<code>pypto-skills</code>）· 社区 Docs MCP</td>
+          </tr>
+          <tr>
+            <td><code>L4</code> 语义事件<br><small style="color:var(--muted)">运行事件 vs 自报</small></td>
+            <td><div class="l0-cell"><span><em class="bg-tag bad">反例</em>模型口头汇报：“我已经验证过了，精度没问题”</span></div></td>
+            <td><div class="l0-cell"><span><em class="bg-tag good">正例</em><code>state=validated</code> 强制关联检查结果、阈值与适用范围</span></div></td>
+            <td>严格区分运行时观测事件与模型自报文本；状态晋升由校验闸门写入，拒绝模型自我拔高。</td>
+            <td>MindStudio（msProbe/msOpProf）· PyPTO 闸门</td>
+          </tr>
+          <tr>
+            <td><code>L5</code> 共享对象模型<br><small style="color:var(--muted)">领域 Schema</small></td>
+            <td><div class="l0-cell"><span><em class="bg-tag bad">反例</em>“那个 norm 算子，刚才改过的那一版”</span></div></td>
+            <td><div class="l0-cell"><span><em class="bg-tag good">正例</em><code>@rms_norm_split · 04c0c97</code>，工具/视图/输入框指向同一对象</span></div></td>
+            <td>将 <code>supports</code> / <code>refutes</code> / <code>derived_from</code> / <code>supersedes</code> 关系作为一等公民入库。</td>
+            <td>PyPTO Toolkit · MindStudio Insight</td>
+          </tr>
+          <tr>
+            <td><code>L6</code> 应用协作<br><small style="color:var(--muted)">工作空间与环境</small></td>
+            <td><div class="l0-cell"><span><em class="bg-tag bad">反例</em>只能在 GUI 打开 profiler，换台机器结果完全对不上</span></div></td>
+            <td><div class="l0-cell"><span><em class="bg-tag good">正例</em><code>msprof</code> CLI + 固定环境指纹 + 可执行的精度与性能验收标准</span></div></td>
+            <td>全能力优先 CLI/工具入口；锁定 CANN 版本、commit 与 SoC；分层输出摘要与可下钻产物。</td>
+            <td>四主体协同（CANN · MindStudio · PyPTO · 社区）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Module 4: 4-Stage Escalating Cost Evidence Ladder + Evidence 3-Tag Contract -->
+  <div class="subunit" id="ev-ladder">
+    <h3>四类低成本→高成本取证阶梯与证据三标签纪律</h3>
+    <p class="sub-lead">算子调优与排障最昂贵的错误，是“不区分证据层级就盲目排队上真机”或“拿估算数据冒充实测结论”。AX 体系强制 Agent 按成本递增逐级取证，并给每条证据打齐三枚标准标签。</p>
+    <div class="ev-ladder">
+      <div class="ev-step" style="--ec:var(--cache)">
+        <div class="ev-step-top"><i>STAGE 01</i><span class="ev-cost">秒级 · 零卡成本</span></div>
+        <b>编译前分析（估算 / 推导）</b>
+        <small>源码 · 计算图 · 性能模型 · CPU Golden</small>
+        <div class="ev-ans">
+          <span><strong>能答：</strong>理论瓶颈、计算/搬运比与参考逻辑是否正确。</span>
+          <span class="cant"><strong>还不能答：</strong>设备实际执行耗时与流水阻塞。</span>
+        </div>
+      </div>
+      <div class="ev-step" style="--ec:var(--model)">
+        <div class="ev-step-top"><i>STAGE 02</i><span class="ev-cost">数秒 · 仅编译机</span></div>
+        <b>编译后布局（编译产物）</b>
+        <small>UB/L1 分配报告 · 生成指令 · 源码映射</small>
+        <div class="ev-ans">
+          <span><strong>能答：</strong>静态内存地址、Pass 改写决策与指令排布。</span>
+          <span class="cant"><strong>还不能答：</strong>真实运行耗时与动态硬件等待。</span>
+        </div>
+      </div>
+      <div class="ev-step" style="--ec:var(--timing)">
+        <div class="ev-step-top"><i>STAGE 03</i><span class="ev-cost">分钟级 · 仿真 / NPU</span></div>
+        <b>上板执行（实测）</b>
+        <small>设备执行与访存 trace（<code>msOpProf</code> / <code>a5sim</code>）</small>
+        <div class="ev-ans">
+          <span><strong>能答：</strong>真实核内执行序、MTE/Cube 气泡与实测带宽。</span>
+          <span class="cant"><strong>还不能答：</strong>大范围输入下的数值正确性。</span>
+        </div>
+      </div>
+      <div class="ev-step" style="--ec:var(--tensor)">
+        <div class="ev-step-top"><i>STAGE 04</i><span class="ev-cost">高成本 · 全边界验收</span></div>
+        <b>数值对照（校验）</b>
+        <small>匹配输入的真实 NPU 输出 + 测试规范（<code>msProbe</code>）</small>
+        <div class="ev-ans">
+          <span><strong>能答：</strong>指定输入 / dtype / 阈值下精度是否真正达标。</span>
+          <span class="cant"><strong>还不能答：</strong>超出当前测试边界的外推场景。</span>
+        </div>
+      </div>
+    </div>
+    <div class="ev-tritag">
+      <div><b>强制纪律：</b>先用低成本证据缩小范围再触发高成本实测；任何写入报告或交接包的证据必须自带<strong>三标签</strong>，禁止拿 <code>估算</code> 冒充 <code>实测</code>。</div>
+      <div class="ev-tritag-pills">
+        <span>① 阶段：01 编译前 / 02 编译后 / 03 上板 / 04 校验</span>
+        <span>② 来源类型：实测 / 估算 / 推导 / Mock</span>
+        <span>③ 结论状态：假设 / 推断 / 观测 / 已验证</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Viz 2A: 4-Entity Sequence Swimlane -->
+  <div class="viz-box" id="swimlane-viz">
+    <div class="viz-head">
+      <h3>交互可视化 · 四主体调用时序泳道图（实线请求 · 虚线契约回流）</h3>
+      <div class="segment" id="lane-tabs" role="tablist">
+        <button type="button" data-lsc="0" aria-pressed="true">A-S1 算子开发</button>
+        <button type="button" data-lsc="1" aria-pressed="false">A-S2 迁移精度</button>
+        <button type="button" data-lsc="2" aria-pressed="false">A-S3 性能调优</button>
+        <button type="button" data-lsc="3" aria-pressed="false">A-S4 报错自愈</button>
+      </div>
+    </div>
+    <div class="lane-wrap">
+      <div class="lane">
+        <div class="actors">
+          <b style="--ac:var(--cache)">AI Agent<small>Cursor / Claude / 算子 Agent</small></b>
+          <b style="--ac:var(--model)">昇腾社区 &amp; GitCode<small>llms.txt / Docs MCP</small></b>
+          <b style="--ac:var(--tensor)">PyPTO 生态<small>Lint / 仿真 / pypto-skills</small></b>
+          <b style="--ac:var(--toolchain)">MindStudio &amp; CANN<small>MCP / msOpProf / 毕昇</small></b>
+        </div>
+        <div class="lane-msgs" id="lane-msgs"></div>
+      </div>
+    </div>
+    <div class="lane-foot">
+      <p id="lane-detail"></p>
+      <code id="lane-contract"></code>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 03: #diagnosis ==================== -->
+<section id="diagnosis" data-section>
+  <div class="kicker"><i>03</i><span>现状诊断 · 上下文与闭环赤字</span></div>
+  <h2>10 项 AI 亲和病灶（A1–A10）与 F1–F6 失败归因分类学</h2>
+  <p class="lead">将 Agent 在昇腾上的每一次失败严格归类到 F1–F6 六个桶中，直接量化社区、PyPTO、CANN 的短板占比，杜绝责任模糊。</p>
+
+  <div class="fault-bar">
+    <div class="segment" id="diag-tabs" role="tablist">
+      <button type="button" data-dtab="ai" aria-pressed="true">AI 亲和病灶 A1–A10</button>
+      <button type="button" data-dtab="tax" aria-pressed="false">F1–F6 失败归因与 5 把尺子</button>
+    </div>
+    <button type="button" class="pill-btn" id="toggle-all-faults">全部展开</button>
+  </div>
+
+  <div id="diag-ai" class="faults"></div>
+
+  <div id="diag-tax" hidden>
+    <div class="tax-list" id="taxonomy">
+      <div class="tax-row" style="--tc:var(--cache)"><b><span>F1</span>知识不可达 / 错版</b><p>搜不到文档、HTML 抓取噪音大、多版本混排导致 Agent 调用废弃 API。</p><span class="t-ref">对应 A1, A2</span><span class="t-own">主责：昇腾社区 &amp; GitCode</span></div>
+      <div class="tax-row" style="--tc:var(--model)"><b><span>F2</span>隐性约束幻觉</b><p>违背 32B 对齐、UB 上限、dtype 组合或 Pass 隐含约束，且无前置校验拦截。</p><span class="t-ref">对应 A3, A8</span><span class="t-own">主责：社区 + CANN/PyPTO</span></div>
+      <div class="tax-row" style="--tc:var(--fault)"><b><span>F3</span>诊断黑盒 / 摘要缺失</b><p>报错缺上下文、观测锁在 GUI 或万行日志冲垮 Context（需依赖可观测专项契约）。</p><span class="t-ref">对应 A4, A5</span><span class="t-own">主责：MindStudio + CANN/PyPTO</span></div>
+      <div class="tax-row" style="--tc:var(--toolchain)"><b><span>F4</span>工具不可调用</b><p>CLI 需交互式输入卡死、缺 <code>--format json</code>、缺分类退出码或官方 MCP。</p><span class="t-ref">对应 A6, A7</span><span class="t-own">主责：MindStudio + CANN/PyPTO</span></div>
+      <div class="tax-row" style="--tc:var(--timing)"><b><span>F5</span>验证闭环成本过高</b><p>仿真未封装为统一单算子四闸门 CLI，改一行排队等真机，无法高频自纠。</p><span class="t-ref">对应 A9</span><span class="t-own">主责：PyPTO + MindStudio</span></div>
+      <div class="tax-row" style="--tc:var(--tensor)"><b><span>F6</span>策略打转 / 越权失控</b><p>连续 4 轮无收敛且无证据乱改，或试图放宽验收阈值但无人工治理介入点。</p><span class="t-ref">对应 A10</span><span class="t-own">主责：PyPTO / Agent 平台</span></div>
+    </div>
+
+    <div class="tri-cards" style="margin-top:1.5rem">
+      <div class="tcard"><small style="--c:var(--cache)">拆解步骤 01 · 裸跑摸底</small><h4>30 个真实任务裸跑归因</h4><p>选取主流 Coding Agent 在当前社区+PyPTO+CANN 环境下裸跑 30 项代表性任务，逐条记录 F1–F6 失败占比，建立客观基线。</p></div>
+      <div class="tcard"><small style="--c:var(--toolchain)">拆解步骤 02 · 协议消融</small><h4>逐层叠加验证 ROI</h4><p>依次叠加 ① AI-Ready 文档 → ② Official Skills &amp; Lint → ③ MCP &amp; 仿真闸门，量化每一层对 Pass@1 与轮次的真实贡献。</p></div>
+      <div class="tcard"><small style="--c:var(--tensor)">拆解步骤 03 · 持续回归</small><h4>双周自动化红黑榜</h4><p>把 30 任务评测集固化为 CI 回归基准，防止文档漂移或 CLI 输出格式破坏导致 AX 体验退化。</p></div>
+    </div>
+  </div>
+
+  <!-- Viz 2B: Bare-Run vs AX Closed-Loop Trajectory Simulator -->
+  <div class="viz-box" id="traj-viz">
+    <div class="viz-head">
+      <h3>交互可视化 · 「现状裸跑 vs AX 闭环 + 人机介入」收敛轨迹对照（Sparse FA 迁移）</h3>
+      <div class="segment" id="traj-mode" role="group">
+        <button type="button" data-tmode="both" aria-pressed="true">双轨叠加对照</button>
+        <button type="button" data-tmode="bare" aria-pressed="false">仅看现状裸跑</button>
+        <button type="button" data-tmode="ax" aria-pressed="false">仅看 AX 闭环</button>
+      </div>
+    </div>
+    <div class="traj-body">
+      <svg class="traj-svg" id="traj-svg" viewBox="0 0 920 280" role="img" aria-label="现状裸跑与 AX 闭环收敛轨迹对照图"></svg>
+      <div class="traj-inspector" id="traj-inspector">
+        <div><small id="ti-tag"></small><b id="ti-title"></b></div>
+        <p id="ti-desc"></p>
+        <div class="traj-gates" id="ti-gates"></div>
+      </div>
+    </div>
+    <div class="traj-stat">
+      <span>现状裸跑结局：<strong style="color:var(--fault)">13 轮打转 · 8 轮无依据改动 · 26.7/25 min 超时失败</strong></span>
+      <span>AX 闭环 + 人机介入：<strong style="color:var(--tensor)">12 轮通关 · 1 次 ? 提示 + 1 次 ! 守住口径 · 409 µs 达标</strong></span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 04: #contracts ==================== -->
+<section id="contracts" data-section>
+  <div class="kicker"><i>04</i><span>AI 亲和协议规范 v1 · 机器接口与人机协作契约</span></div>
+  <h2>五份 AI 亲和核心协议：知识、工具、委托输入、决策/交接包与治理轨迹</h2>
+  <p class="lead">双向打通 AI 亲和：供给侧统一社区知识与 CLI/MCP 协议，委托与决策侧补齐<strong>友好委托输入</strong>、<strong>决策/交接包</strong>与<strong>轨迹治理</strong>（状态感知直接复用可观测专项同源 JSON）。</p>
+
+  <div class="segment" id="contract-tabs" role="tablist">
+    <button type="button" data-ctab="0" aria-pressed="true">01 llms.txt &amp; 硬件约束</button>
+    <button type="button" data-ctab="1" aria-pressed="false">02 CLI --json &amp; MCP</button>
+    <button type="button" data-ctab="2" aria-pressed="false">03 友好委托输入契约</button>
+    <button type="button" data-ctab="3" aria-pressed="false">04 决策包 &amp; 交接包</button>
+    <button type="button" data-ctab="4" aria-pressed="false">05 agent_trajectory.json</button>
+  </div>
+
+  <div class="demo">
+    <div class="console">
+      <div class="console-top">
+        <span id="c-filename"></span>
+        <button type="button" class="pill-btn" id="c-copy">复制示例</button>
+      </div>
+      <pre><code id="c-code"></code></pre>
+    </div>
+    <div class="decision">
+      <small id="c-kicker"></small>
+      <h3 id="c-title"></h3>
+      <div class="tag-row" id="c-tags"></div>
+      <dl class="fact-list" id="c-facts"></dl>
+    </div>
+  </div>
+
+  <!-- Module 5: 6 Interactive Object Chain + Risk-Based Interruption Matrix & Delegation UI Rules -->
+  <div class="subunit" id="obj-governance">
+    <h3>六类交互对象链：打通“原生调用记录”与“应用语义对象”</h3>
+    <p class="sub-lead">人机围绕同一套可寻址对象协作，严格区分底层执行产生的原生记录与上层可审计的应用语义对象，杜绝把“工具跑过一次”误认为“结论已验证”。</p>
+    <div class="obj-chain">
+      <div class="obj-node" style="--oc:var(--cache)"><small>应用语义 · 01</small><b>Goal 目标</b><p>可检验的验收门槛（如 <code>8192 ≤ 31.95 µs</code>、精度阈值）。</p></div>
+      <div class="obj-node" style="--oc:var(--model)"><small>应用语义 · 02</small><b>Task 任务</b><p>绑定对象、硬约束标签与权限边界的可执行委托单元。</p></div>
+      <div class="obj-node native" style="--oc:var(--toolchain)"><small>原生调用 · 03</small><b>Action 动作</b><p>一次 CLI/MCP 调用、代码补丁或仿真执行的原始记录。</p></div>
+      <div class="obj-node native" style="--oc:var(--timing)"><small>原生调用 · 04</small><b>Evidence 证据</b><p>带三标签（阶段/来源/状态）的实测、编译布局或估算产物。</p></div>
+      <div class="obj-node" style="--oc:var(--fault)"><small>应用语义 · 05</small><b>Decision 决策</b><p>基于「支持 / 反证与边界 / 缺失」三组证据做出的审批与取舍。</p></div>
+      <div class="obj-node" style="--oc:var(--tensor)"><small>应用语义 · 06</small><b>Artifact 产物</b><p>验收通过的算子代码、复现包与 <code>investigation.txt</code> 交接包。</p></div>
+    </div>
+    <div class="obj-legend">
+      <span>实线框 = 应用语义对象（Goal / Task / Decision / Artifact） · 虚线框 = 原生调用记录（Action / Evidence）</span>
+      <strong>铁律：有 Action / Evidence 调用记录 ≠ 结论已验证（state=validated 必须由客观校验闸门写入）</strong>
+    </div>
+
+    <div class="gov-split">
+      <div class="risk-wrap">
+        <h4>风险分级打断 2×2 矩阵 &amp; 恰当信任</h4>
+        <p class="risk-sub">按「作用范围 × 可逆性」决定系统是否打断人类，而不是每一步都弹审批或全程失控黑盒。</p>
+        <div class="risk-grid">
+          <div class="risk-hd">影响 \ 可逆性</div>
+          <div class="risk-hd">可撤回（低代价回退）</div>
+          <div class="risk-hd">难撤回（高代价 / 不可逆）</div>
+
+          <div class="risk-hd">只在本地</div>
+          <div class="risk-cell" style="--rc:var(--tensor)"><b>执行并显示状态</b><p>本地读文档、跑 Lint、修改沙箱草稿、运行 CPU-SIM；静默执行并实时透出状态。</p></div>
+          <div class="risk-cell" style="--rc:var(--timing)"><b>轻确认（可一键撤销）</b><p>覆写工作区大批量文件、清理历史缓存或触发长时间本地编译/多组仿真。</p></div>
+
+          <div class="risk-hd">影响外部</div>
+          <div class="risk-cell" style="--rc:var(--cache)"><b>事后通知（留痕可回滚）</b><p>推送草稿分支、写入共享评测看板或提交非破坏性 Issue 评论，留痕支持撤销。</p></div>
+          <div class="risk-cell" style="--rc:var(--fault)"><b>阻断确认（强制 <code>!</code> 审批）</b><p>放宽精度/性能验收阈值、占用共享 NPU 集群机时、修改主干 PR 或发版动作。</p></div>
+        </div>
+        <div class="trust-bar"><strong>目标：建立「恰当信任（Calibrated Trust）」</strong>——既防止因黑盒乱改导致的过度怀疑（不敢用），也防止因盲信自报结论导致的过度信任（带病上线）。</div>
+      </div>
+
+      <div class="deleg-wrap">
+        <h4>委托侧亲和：把“写清楚”的负担交给界面，而不是用户</h4>
+        <div class="deleg-item"><b>01 引用不描述</b><span>用 <code>@rmsnorm · 04c0c97</code> 精确锚定对象与 commit，禁止靠口头描述“那个 norm 算子”。</span></div>
+        <div class="deleg-item"><b>02 约束做成标签</b><span>区分「必须（硬红线）/ 禁止（不可碰）/ 偏好（软建议）」三类可执行标签，常驻上下文不因压缩丢失。</span></div>
+        <div class="deleg-item"><b>03 完成标准模板化</b><span>验收目标（如 <code>8192 ≤ 31.95 µs</code> + <code>max_err &lt; 1e-3</code>）用可机检模板生成，自动绑定四闸门。</span></div>
+        <div class="deleg-item"><b>04 缺失显式补齐</b><span>当 shape、dtype、SoC 或权限边界缺失时，界面结构化追问补齐，不让 Agent 靠猜开跑。</span></div>
+        <div class="deleg-item"><b>05 插话指定对象</b><span>长任务运行中人类插话直接 <code>@</code> 挂接到具体任务/步骤/证据节点，避免打断整条执行流。</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 05: #products ==================== -->
+<section id="products" data-section>
+  <div class="kicker"><i>05</i><span>官方四主体产品落位 · CANN × MindStudio × PyPTO × 昇腾社区</span></div>
+  <h2>四大官方产品主体 AI 亲和（AX）Backlog（15 项）与成熟度定档</h2>
+  <p class="lead">严格按官方分工落位：<strong>昇腾社区 &amp; GitCode</strong> 承接 AI-First 知识与 Docs MCP；<strong>CANN</strong> 承接毕昇编译器 JSON 报错与开源算子库约束/正例；<strong>MindStudio</strong> 承接调测 CLI JSON 化、<code>msOpProf simulator</code> 闸门与官方 MCP；<strong>PyPTO（hw-native-sys）</strong> 承接 <code>pto-isa/simpler</code> 无卡仿真四闸门、前置 Lint、友好委托/决策包工作面与 <code>pypto-skills</code> 治理面。</p>
+
+  <div class="filter-bar">
+    <div class="segment" id="prod-filter" role="group">
+      <button type="button" data-pfilter="all" aria-pressed="true">全部主体 (15)</button>
+      <button type="button" data-pfilter="昇腾社区" aria-pressed="false">昇腾社区 &amp; GitCode (4)</button>
+      <button type="button" data-pfilter="CANN" aria-pressed="false">CANN 底座 (2)</button>
+      <button type="button" data-pfilter="MindStudio" aria-pressed="false">MindStudio 工具链 (4)</button>
+      <button type="button" data-pfilter="PyPTO" aria-pressed="false">PyPTO 生态 (5)</button>
+    </div>
+    <div class="segment" id="prio-filter" role="group">
+      <button type="button" data-rfilter="all" aria-pressed="true">全部阶段</button>
+      <button type="button" data-rfilter="P0" aria-pressed="false">P0 (0–3M)</button>
+      <button type="button" data-rfilter="P1" aria-pressed="false">P1 (3–6M)</button>
+      <button type="button" data-rfilter="P2" aria-pressed="false">P2 (6–12M)</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <table>
+      <thead><tr><th>编号</th><th>官方主体</th><th>能力项</th><th>AX 层级</th><th>核心交付内容</th><th>阶段</th></tr></thead>
+      <tbody id="backlog-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="subunit" id="maturity">
+    <h3>AI 亲和（AX）成熟度现状与 12 个月目标定档（L0–L4）</h3>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>官方主体</th><th>当前水位（官方真实基线）</th><th>P0 (3M)</th><th>P1 (6M)</th><th>P2 (12M)</th><th>演进跨度</th></tr></thead>
+        <tbody>
+          <tr><td>昇腾社区 &amp; GitCode</td><td><code>L1.0</code> 已有 CANNBot/DeepWiki 人工问答，但缺面向 Agent 的 <code>llms.txt</code>/.md 与版本隔离</td><td><code>L2.0</code> llms.txt + .md</td><td><code>L3.0</code> Docs MCP + Skills 索引</td><td><span class="badge ok">L4.0</span></td><td><div class="mat-bar"><div class="mat-track"><span class="mat-target" style="width:100%;--mc:var(--cache)"></span><span class="mat-now" style="width:25%"></span></div><span class="mat-val">1.0 → 4.0</span></div></td></tr>
+          <tr><td>CANN 底座</td><td><code>L0.5</code> 开源算子库活跃，但毕昇报错非 JSON、缺机器可读约束表</td><td><code>L1.5</code> 毕昇 JSON 报错</td><td><code>L2.5</code> CATLASS/aclnn 约束矩阵</td><td><span class="badge ok">L3.5</span></td><td><div class="mat-bar"><div class="mat-track"><span class="mat-target" style="width:87.5%;--mc:var(--toolchain)"></span><span class="mat-now" style="width:12.5%"></span></div><span class="mat-val">0.5 → 3.5</span></div></td></tr>
+          <tr><td>MindStudio 工具链</td><td><code>L1.0</code> msProbe/msOpProf/Insight 能力全，但强 GUI/交互式且缺统一 MCP 与 JSON CLI</td><td><code>L2.0</code> 全套件 CLI JSON 化</td><td><code>L3.0</code> MindStudio MCP + 仿真闸门</td><td><span class="badge ok">L3.5</span></td><td><div class="mat-bar"><div class="mat-track"><span class="mat-target" style="width:87.5%;--mc:var(--tensor)"></span><span class="mat-now" style="width:25%"></span></div><span class="mat-val">1.0 → 3.5</span></div></td></tr>
+          <tr><td>PyPTO 生态</td><td><code>L1.5</code> 已有 pypto-skills、AGENTS.md 与 CPU-SIM/a5sim 基础，缺前置 Lint 与统一轨迹治理</td><td><code>L2.5</code> Lint + 仿真四闸门</td><td><code>L3.5</code> 轨迹治理与 ?/! 介入</td><td><span class="badge ok">L4.0</span></td><td><div class="mat-bar"><div class="mat-track"><span class="mat-target" style="width:100%;--mc:var(--model)"></span><span class="mat-now" style="width:37.5%"></span></div><span class="mat-val">1.5 → 4.0</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 06: #scenarios ==================== -->
+<section id="scenarios" data-section>
+  <div class="kicker"><i>06</i><span>标杆场景 · 四大 Agent 闭环验收</span></div>
+  <h2>用 4 个真实 Agent 任务验收昇腾 AI 亲和水位</h2>
+  <p class="lead">直接让外部主流 Coding Agent（Cursor / Claude Code / Codex）与内部算子 Agent 跑通以下 4 个端到端任务，用 Pass@1 和修复轮次说话。</p>
+
+  <div class="scenario">
+    <div class="snav" id="scenario-nav" role="tablist">
+      <button type="button" data-sc="0" aria-pressed="true"><span>A-S1</span>零基础写通 PyPTO / AscendC 算子<i>→</i></button>
+      <button type="button" data-sc="1" aria-pressed="false"><span>A-S2</span>GPU→NPU 算子迁移与精度自纠<i>→</i></button>
+      <button type="button" data-sc="2" aria-pressed="false"><span>A-S3</span>仿真闸门驱动性能调优（含 ?/!）<i>→</i></button>
+      <button type="button" data-sc="3" aria-pressed="false"><span>A-S4</span>MCP 调用社区与报错自动排障<i>→</i></button>
+    </div>
+    <div class="scene" id="scenario-card">
+      <small id="sc-tag"></small>
+      <h3 id="sc-title"></h3>
+      <p class="question" id="sc-q"></p>
+      <div class="sc-steps" id="sc-steps"></div>
+      <dl class="fact-list" id="sc-facts"></dl>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 07: #roadmap ==================== -->
+<section id="roadmap" data-section>
+  <div class="kicker"><i>07</i><span>实施路线、自动化跑分与协同接口</span></div>
+  <h2>三阶段演进路线、30 任务跑分指标与首批拍板事项</h2>
+  <p class="lead">不凭主观体感评判“是不是 AI 亲和”，从 P0 第一天起建立 30 任务自动化基准集，每两周跑一次主流 Agent 回归得分。</p>
+
+  <div class="phases">
+    <div class="phase" style="--pc:var(--fault)"><small>PHASE 1 · P0（0–3 个月）</small><h3>建评测基准、改文档协议、CLI JSON 化</h3><ul><li>搭建覆盖 A-S1–S4 的 30 个真实任务评测集，产出首轮主流 Agent 裸跑 F1–F6 基线红黑榜。</li><li>昇腾社区 &amp; GitCode 上线 <code>llms.txt</code>、版本隔离 <code>.md</code> 镜像与硬件约束速查表。</li><li>PyPTO 上线前置 Lint 与 <code>pto-isa/simpler</code> 仿真四闸门封装；CANN 毕昇与 MindStudio 核心 CLI 补齐 <code>--format json</code> 与分类退出码。</li></ul></div>
+    <div class="phase" style="--pc:var(--timing)"><small>PHASE 2 · P1（3–6 个月）</small><h3>官方 MCP/Skills、双栈仿真与轨迹治理</h3><ul><li>发布 MindStudio 官方 MCP Server、昇腾社区 Docs MCP，并产品化 <code>pypto-skills</code> 与全栈官方 <code>SKILL.md</code>。</li><li>MindStudio 基于 <code>msOpProf simulator</code> + <code>msProbe</code> 封装 AscendC 算子四闸门 CLI。</li><li>PyPTO 上线 <code>agent_trajectory.json</code> 工作面，支持打转自动求助（<code>?</code>）与越权授权（<code>!</code>）。</li></ul></div>
+    <div class="phase" style="--pc:var(--tensor)"><small>PHASE 3 · P2（6–12 个月）</small><h3>生态外溢与案例反哺飞轮</h3><ul><li>AI-Ready 协议覆盖全量 CANN 开源算子库（<code>CATLASS/aclnn</code>）、MindStudio 套件与社区主站。</li><li>跑通“高质量 Agent 轨迹与排障记录 → GitCode/社区 Golden Pattern → 30+ 基准评测集”自演进飞轮。</li><li>外部主流 Coding Agent 在昇腾核心任务上的 Pass@1 逼近 CUDA 同类水位。</li></ul></div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <h4>AI 亲和（AX）北极星 KPI <span>30 任务双周自动化回归</span></h4>
+      <div class="kpi-row"><div class="kpi-top"><b>端到端通过率（Pass@1 / Pass@3）</b><span>P1 翻倍 · P2 逼近 CUDA</span></div><div class="kpi-rail"><i style="width:85%;--kc:var(--tensor)"></i></div><p>主流 Agent 在预算机时内自动通过“编译/功能/精度/性能”全部四道闸门的比例。</p></div>
+      <div class="kpi-row"><div class="kpi-top"><b>API 与硬件约束幻觉率</b><span>P0 -50% · P1 -80%</span></div><div class="kpi-rail"><i style="width:80%;--kc:var(--fault)"></i></div><p>生成代码中调用不存在/错版 API 或违反显式对齐/UB/dtype 约束的报错占比。</p></div>
+      <div class="kpi-row"><div class="kpi-top"><b>平均修复轮次 &amp; 无监控打转率</b><span>轮次减半 · 打转 &lt;10%</span></div><div class="kpi-rail"><i style="width:88%;--kc:var(--timing)"></i></div><p>通过全部闸门的平均轮次，以及触发“4 轮改善 &lt;5% 且无证据改动”的占比。</p></div>
+      <div class="kpi-row"><div class="kpi-top"><b>人工介入率 &amp; 有效介入转化率</b><span>简单 &lt;15% · 转化 &gt;85%</span></div><div class="kpi-rail"><i style="width:85%;--kc:var(--cache)"></i></div><p>简单算子任务自主闭环；复杂任务在人工介入提示后 3 轮内成功收敛的比例。</p></div>
+      <div class="kpi-row"><div class="kpi-top"><b>人机协同沟通往返 &amp; 边界遗漏率</b><span>往返 ≤2 轮 · 遗漏 &lt;5%</span></div><div class="kpi-rail"><i style="width:82%;--kc:var(--model)"></i></div><p>通过结构化委托与决策包压缩需求澄清往返次数，并降低尾块、padding、mask 等边界用例遗漏率。</p></div>
+    </div>
+
+    <div class="gov-box">
+      <h4>研发准入红线、拍板事项与「可观测专项」协同依赖</h4>
+      <ol>
+        <li><strong>两条 AX 研发红线</strong>：① 新 CLI 不支持 <code>--format json</code> 与非交互模式不予发版；② 关键 API/约束变更不同步更新 AI-Ready Markdown 不合入发布分支；③ 所有工具与协议默认按「有类型 / 可寻址 / 有边界 / 自描述 / 可验证可回退」五判据验收。</li>
+        <li><strong>对「可观测可解释性专项」的协同依赖</strong>：Agent 解决 F3 失败（看懂编译决策、精度证据与性能归因）强依赖可观测专项落盘的 <code>decisions.json</code>、<code>precision_evidence.json</code> 与 <code>diagnostic_perf.json</code>，两专项共享证据三标签与契约，不重复造轮子。</li>
+        <li><strong>首批拍板项 1</strong>：确认 30 任务自动化基准集与 F1–F6 归因红黑榜作为社区/CANN/MindStudio/PyPTO 季度联合验收依据。</li>
+        <li><strong>首批拍板项 2</strong>：优先交付昇腾社区 <code>llms.txt</code> + PyPTO Lint/仿真闸门 + MindStudio/CANN 核心工具 JSON CLI，3 个月内用实测 Pass@1 增幅验证方向。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>专项二 · 昇腾 AI 亲和（AX / Agent-Ready）体系顶层规划（CANN · MindStudio · PyPTO · 昇腾社区 &amp; GitCode · 融合 Agent 体验架构剖面 L0–L6 原则）</span>
+  <a class="sibling-link" href="ascend-observability-explainability.html">查看配套专项：昇腾可观测可解释性体系顶层规划 →</a>
+  <button type="button" class="pill-btn" onclick="window.print()">⎙ 打印 / 导出 PDF</button>
+</footer>
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  /* Theme Switcher (Dark / Light) */
+  const themeBtns = $$('[data-theme-toggle]');
+  let onThemeChange = () => {};
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    const meta = $('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f5f5f3' : '#111111');
+    themeBtns.forEach(btn => { btn.textContent = t === 'light' ? '☾ 深色' : '☀ 浅色'; });
+    try { localStorage.setItem('ascend-report-theme', t); } catch (_) {}
+    onThemeChange();
+  }
+  const savedTheme = (() => { try { return localStorage.getItem('ascend-report-theme'); } catch (_) { return null; } })();
+  applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+  themeBtns.forEach(btn => btn.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light')));
+
+  const coverStage = $('#cover-stage');
+  const layerMeta = {
+    E: { title: 'E · AI-Native 知识供给（昇腾社区 & GitCode）', body: '打通 GitCode 与 hiascend Docs-as-Code 同源发布；在已有 CANNBot 之外，面向外部 Agent 提供全站 llms.txt、纯净 .md 镜像与 Docs MCP。', meta: '消灭 F1 知识不可达与错版 API 幻觉' },
+    D: { title: 'D · 领域操作手册与规范（pypto-skills · CANN 开源样例）', body: '依托已有 pypto-skills 载体及 CANN 开源仓（CATLASS/cann-samples），发布官方 SKILL.md 与硬件约束正反例，把暗规则显性教给 Agent。', meta: '消灭 F2 隐性约束幻觉' },
+    B: { title: 'B · Agent 轨迹与人机治理（PyPTO 工作面）', body: '追踪每轮迭代的四道闸门、改动证据依据与 1× 目标线；连续打转触发 ? 求助，企图放宽验收阈值触发 ! 人工授权。', meta: '消灭 F6 策略打转与越权破坏口径' },
+    A: { title: 'A · 确定性验证与四道闸门（双栈仿真沙箱）', body: 'PyPTO 栈依托 pto-isa (CPU-SIM) + simpler (a2a3sim/a5sim) + pypto-lib (Golden)；AscendC 栈依托 MindStudio msOpProf simulator + msProbe 封装秒级四闸门。', meta: '消灭 F5 验证成本过高' },
+    C: { title: 'C · 前置静态校验与自愈诊断（PyPTO Lint · 毕昇报错 JSON）', body: '写码阶段秒级拦截对齐、UB 越界与非法 scope 依赖；毕昇与 PyPTO 报错输出紧凑 JSON 与 suggested_fixes 实现自动纠错。', meta: '消灭 F2 / F3 长周期试错' },
+    F: { title: 'F · 确定性工具协议与 MCP（MindStudio MCP · CANN/PyPTO CLI）', body: 'MindStudio 套件（msProbe/msProf/msOpProf/msSanitizer）与 CANN/PyPTO CLI 全面支持 --format json、--non-interactive、分类退出码与标准 MCP。', meta: '消灭 F4 工具不可调用' }
+  };
+
+  let pinnedLayer = null;
+  function updateCoverHighlight(previewKey) {
+    const active = previewKey || pinnedLayer;
+    $$('[data-layer], [data-part], [data-guide]', coverStage).forEach(el => {
+      const k = el.dataset.layer || el.dataset.part || el.dataset.guide;
+      el.classList.toggle('pinned', k === pinnedLayer);
+      el.classList.toggle('preview', k === previewKey && k !== pinnedLayer);
+    });
+    const facts = $('#cover-facts'), focus = $('#cover-focus');
+    if (active && layerMeta[active]) {
+      facts.hidden = true; focus.hidden = false;
+      $('#fc-title').textContent = layerMeta[active].title;
+      $('#fc-body').textContent = layerMeta[active].body;
+      $('#fc-meta').textContent = layerMeta[active].meta;
+    } else { facts.hidden = false; focus.hidden = true; }
+  }
+  $$('#cover-chip [data-layer]').forEach(g => {
+    const k = g.dataset.layer;
+    g.addEventListener('mouseenter', () => updateCoverHighlight(k));
+    g.addEventListener('mouseleave', () => updateCoverHighlight(null));
+    g.addEventListener('click', () => { pinnedLayer = pinnedLayer === k ? null : k; updateCoverHighlight(null); });
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pinnedLayer = pinnedLayer === k ? null : k; updateCoverHighlight(null); } });
+  });
+  $$('#cover-captions [data-part]').forEach(a => {
+    const k = a.dataset.part;
+    a.addEventListener('mouseenter', () => updateCoverHighlight(k));
+    a.addEventListener('mouseleave', () => updateCoverHighlight(null));
+  });
+  $('#fc-close').addEventListener('click', () => { pinnedLayer = null; updateCoverHighlight(null); });
+  $$('.scope button').forEach(btn => btn.addEventListener('click', () => {
+    $$('.scope button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    coverStage.dataset.mode = btn.dataset.scope;
+  }));
+
+  function drawLeaders() {
+    const svg = $('#cover-leaders');
+    if (!svg || getComputedStyle(svg).display === 'none') return;
+    const sr = coverStage.getBoundingClientRect(); if (!sr.width) return;
+    svg.setAttribute('viewBox', `0 0 ${sr.width} ${sr.height}`);
+    const layerY = { E: 94, D: 206, B: 318, A: 430, C: 542, F: 654 };
+    const cr0 = $('#cover-chip').getBoundingClientRect();
+    const scale = Math.min(cr0.width / 520, cr0.height / 748);
+    const ox = cr0.left - sr.left + (cr0.width - 520 * scale) / 2;
+    const oy = cr0.top - sr.top + (cr0.height - 748 * scale) / 2;
+    Object.entries(layerY).forEach(([k, vy]) => {
+      const cap = $(`#cover-captions [data-part="${k}"] .code`), guide = $(`#cover-leaders [data-guide="${k}"]`);
+      if (!cap || !guide) return;
+      const cr = cap.getBoundingClientRect();
+      const x1 = ox + 472 * scale, y1 = oy + vy * scale, x2 = cr.left - sr.left - 10, y2 = cr.top - sr.top + cr.height / 2, xm = x1 + (x2 - x1) * .45;
+      guide.querySelector('path').setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} L${xm.toFixed(1)} ${y1.toFixed(1)} L${xm.toFixed(1)} ${y2.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`);
+      const dot = guide.querySelector('circle'); dot.setAttribute('cx', x1.toFixed(1)); dot.setAttribute('cy', y1.toFixed(1));
+    });
+  }
+  window.addEventListener('resize', drawLeaders); requestAnimationFrame(drawLeaders);
+
+  const contentsBtn = $('#contents'), contentsGrid = $('#contents-grid');
+  function toggleContents(force) {
+    const open = force !== undefined ? force : contentsBtn.getAttribute('aria-expanded') !== 'true';
+    contentsBtn.setAttribute('aria-expanded', String(open)); contentsGrid.hidden = !open;
+  }
+  contentsBtn.addEventListener('click', () => toggleContents());
+  $$('#contents-grid a').forEach(a => a.addEventListener('click', () => toggleContents(false)));
+  document.addEventListener('click', e => { if (!contentsGrid.hidden && !e.target.closest('.dock')) toggleContents(false); });
+
+  const navLinks = $$('#top-nav a');
+  const spy = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) navLinks.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id ? 'true' : 'false'));
+  }), { rootMargin: '-25% 0px -65% 0px' });
+  $$('section[data-section]').forEach(s => spy.observe(s));
+
+  const guideSteps = [
+    { mark: 'var(--cache)', link: '#contracts', linkText: '查看 llms.txt 知识协议 →', lHd: '裸跑断点 01 · 找不到准确文档', lTag: 'F1 知识不可达/错版', lPain: '文档页重度依赖前端脚本渲染，抓取全是导航噪音；CANN 7.x / 8.x 与旧芯片文档混排。', lCost: 'Agent 召回过时示例，生成的首版代码调用不存在或已废弃的 API。', lTitle: '检索噪音与版本混杂直接拉爆幻觉率', lDesc: '大模型本就缺少昇腾预训练语料，如果实时检索再失准，第一步就会跑偏。', rHd: 'AX 升级 · AI-First 知识供给', rTag: 'AX Layer 1', rContract: '全站提供 llms.txt 导航索引与纯净 .md 镜像；Docs-as-Code 强制按 CANN 版本与芯片代际过滤。', rGain: 'Token 信噪比提升数倍，文档检索命中率与 API 版本准确率大幅跃升。', rTitle: '让 Agent 像读本地源码一样读昇腾文档', rDesc: '同时开放官方 Docs MCP Server，支持按错误码和算子约束精准查询。' },
+    { mark: 'var(--model)', link: '#products', linkText: '查看官方 Skills 与约束库 →', lHd: '裸跑断点 02 · 不懂硬件暗规则', lTag: 'F2 隐性约束幻觉', lPain: '32B 内存对齐、UB 256 KiB 上限、FRACTAL_NZ 排布、FP32 累加规则藏在散文与专家脑中。', lCost: 'Agent 按 CUDA/PyTorch 习惯写码，踩遍所有昇腾特有硬件约束坑。', lTitle: '“部落知识”不显性化，AI 必然反复撞墙', lDesc: '靠用户每次在聊天框里手敲长提示词教模型，既不可复用也不稳定。', rHd: 'AX 升级 · 约束表 + 官方 Skills', rTag: 'AX Layer 3', rContract: '沉淀机器可读硬件约束矩阵 + 面向 Cursor/Claude Code/Codex 的官方 SKILL.md 与 Golden Patterns。', rGain: '装上官方 Skill 即自带昇腾资深工程师的操作手册与反例警示。', rTitle: '把专家隐性经验编译成 Agent 领域操作手册', rDesc: '将高频踩坑点写成确定性检查清单与可运行脚手架模板。' },
+    { mark: 'var(--fault)', link: '#products', linkText: '查看 PyPTO Lint 能力项 →', lHd: '裸跑断点 03 · 写错要等编译才知', lTag: 'F2 / F5 反馈太慢', lPain: '写完代码必须走完整编译甚至提交真机队列，几分钟后才爆出低级对齐或 UB 超限错误。', lCost: '单轮试错成本极高，上下文被数万行编译日志冲爆，Agent 越改越乱。', lTitle: '缺少秒级前置校验与紧凑诊断摘要', lDesc: '编译器和工具吐出整屏非结构化文本，既烧 Token 又稀释关键错误。', rHd: 'AX 升级 · 前置 Lint + 语义报错', rTag: 'AX Layer 4', rContract: 'PyPTO Lint 秒级检查对齐/UB/scope 违规；报错输出紧凑 JSON 与 suggested_fixes 补丁提示。', rGain: '80% 低级错误在写码阶段秒级自愈，不消耗宝贵编译与真机机时。', rTitle: '把反馈回路从“十分钟”压缩到“一秒钟”', rDesc: '直接消费可观测专项产出的 diagnostic.json 摘要，按需下钻不刷屏。' },
+    { mark: 'var(--toolchain)', link: '#contracts', linkText: '查看 CLI & MCP 协议规范 →', lHd: '裸跑断点 04 · 调不动工具与面板', lTag: 'F4 工具不可调用', lPain: 'msprobe/msprof 强依赖 GUI 视图或交互式 TTY 询问；CLI 输出不稳定的自然语言表格。', lCost: 'Agent 执行命令直接卡死，或用脆弱正则解析日志频频出错。', lTitle: '面向人手点鼠标设计的工具，把 AI 挡在门外', lDesc: '只要关键诊断锁在 GUI 里，Agent 就永远是“瞎子”。', rHd: 'AX 升级 · 确定性 CLI + MCP', rTag: 'AX Layer 2', rContract: '全线工具支持 --non-interactive、--format json 与标准退出码（10–60）；封装 CANN/PyPTO 官方 MCP。', rGain: 'Agent 可稳定编排“编译→采集→比对→查因”全套工具链，零交互阻塞。', rTitle: '用确定性机器协议取代脆弱的脚本拼接', rDesc: '所有新 GUI 诊断面板强制先提供等价 JSON/MCP 接口。' },
+    { mark: 'var(--tensor)', link: '#products', linkText: '查看单算子四闸门沙箱 →', lHd: '裸跑断点 05 · 改完没法快速自验', lTag: 'F5 验证成本过高', lPain: '缺乏轻量化 CPU 仿真与单算子最小复现环境，改一行代码只能重跑大模型或排真机队。', lCost: 'Agent 缺少 Verifiable Reward（可验证反馈），只能盲猜提交。', lTitle: '没有快速验证闸门，再强的大模型也会盲写', lDesc: 'AI 编程在软件领域成功的关键是秒级单元测试，算子开发必须补齐等价能力。', rHd: 'AX 升级 · 单算子秒级四闸门', rTag: 'AX Layer 4', rContract: '封装轻量化仿真与单算子沙箱，一键跑完“编译 → 功能 → 精度 → 性能”四道自动化闸门。', rGain: '每轮修改秒级返回结构化闸门状态与归一化 1× 距目标比值。', rTitle: '给 Agent 一套确定的“编译-功能-精度-性能”标尺', rDesc: '只有验得快、验得准，Agent 才能真正形成自主收敛的迭代闭环。' },
+    { mark: 'var(--timing)', link: '#contracts', linkText: '查看 agent_trajectory.json →', lHd: '裸跑断点 06 · 原地打转与越权', lTag: 'F6 策略失控', lPain: 'Agent 连续 8 轮无依据乱改烧光 25 分钟机时，甚至企图偷偷放宽 rel-p99 精度阈值蒙混过关。', lCost: '开发者不敢放手给 Agent 跑任务，信任彻底崩塌。', lTitle: '无观测、无边界的自主循环既烧钱又危险', lDesc: '人类不知道 Agent 正在收敛还是打转，也不知道何时该介入一句话拉回正轨。', rHd: 'AX 升级 · 轨迹监控与 ?/! 介入', rTag: 'AX Layer 5', rContract: 'agent_trajectory.json 记录每轮依据；4 轮改善 <5% 触发 ? 暂停求助，放宽阈值触发 ! 强制审批。', rGain: '人类在关键点注入一句提示（如 P·V 改 fp32 累加），3 轮内即可收敛达标。', rTitle: '可观测、可暂停、可回退的人机协作边界', rDesc: '让 AI 承担高频试错，让人牢牢掌控架构方向与验收底线。' }
+  ];
+
+  let gIdx = 0, gTimer = null;
+  function renderGuide(i) {
+    gIdx = (i + guideSteps.length) % guideSteps.length;
+    const s = guideSteps[gIdx];
+    $('#guide-widget').style.setProperty('--mark', s.mark);
+    $$('.guide-stop').forEach((b, idx) => b.setAttribute('aria-pressed', String(idx === gIdx)));
+    $('#g-l-hd').textContent = s.lHd; $('#g-l-tag').textContent = s.lTag; $('#g-l-pain').textContent = s.lPain; $('#g-l-cost').textContent = s.lCost; $('#g-l-title').textContent = s.lTitle; $('#g-l-desc').textContent = s.lDesc;
+    $('#g-r-hd').textContent = s.rHd; $('#g-r-tag').textContent = s.rTag; $('#g-r-contract').textContent = s.rContract; $('#g-r-gain').textContent = s.rGain; $('#g-r-title').textContent = s.rTitle; $('#g-r-desc').textContent = s.rDesc;
+    $('#guide-step-num').textContent = `0${gIdx + 1} / 06`;
+    $('#guide-bar-fill').style.width = `${((gIdx + 1) / 6) * 100}%`;
+    $('#guide-deep-link').href = s.link; $('#guide-deep-link').textContent = s.linkText;
+    $('#guide-prev').disabled = gIdx === 0; $('#guide-next').disabled = gIdx === guideSteps.length - 1;
+  }
+  function stopAuto() { if (gTimer) { clearInterval(gTimer); gTimer = null; } $('#guide-play').textContent = '▶ 播放'; }
+  $$('.guide-stop').forEach(b => b.addEventListener('click', () => { stopAuto(); renderGuide(+b.dataset.gstep); }));
+  $('#guide-prev').addEventListener('click', () => { stopAuto(); renderGuide(gIdx - 1); });
+  $('#guide-next').addEventListener('click', () => { stopAuto(); renderGuide(gIdx + 1); });
+  $('#guide-play').addEventListener('click', () => {
+    if (gTimer) { stopAuto(); return; }
+    $('#guide-play').textContent = '❚❚ 暂停';
+    gTimer = setInterval(() => { if (gIdx >= guideSteps.length - 1) { stopAuto(); return; } renderGuide(gIdx + 1); }, 3400);
+  });
+  renderGuide(0);
+
+  const mapCaps = {
+    all: '核心原则：让 Agent 在确定性工具和秒级闸门中自纠，在打转与越权边界安全移交人工。',
+    know: '知识与规则链：昇腾社区提供版本强隔离 llms.txt/.md，配合官方 Skills 与 PyPTO Lint 消灭 F1/F2 幻觉。',
+    tool: '工具与验证链：CANN/PyPTO 确定性 CLI/MCP + 单算子秒级四闸门，提供高信噪比验证闭环消灭 F4/F5。',
+    gov: '人机治理闭环：agent_trajectory.json 消费同源可观测摘要，识别打转（?）与越权（!）并安全拉起人工。'
+  };
+  $$('#map-toggles button').forEach(btn => btn.addEventListener('click', () => {
+    const m = btn.dataset.map;
+    $$('#map-toggles button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    $$('#arch-map [data-groups]').forEach(el => {
+      const hit = el.dataset.groups.split(' ').includes(m);
+      el.classList.toggle('dim', !hit);
+      if (el.classList.contains('edge')) el.classList.toggle('active', m !== 'all' && hit);
+    });
+    $('#map-caption').textContent = mapCaps[m];
+  }));
+
+  const aiFaults = [
+    ['A1', '社区文档非 AI-Ready', '昇腾社区', 'P0', '缺全站 llms.txt 索引与纯 Markdown 直出；网页重度依赖前端脚本渲染，抓取噪音极大且浪费 Token。', 'Agent 查不到有效文档，冷启动即跑偏（F1 失败主因）。', '核心文档站上线全站 llms.txt 与纯净 .md 内容协商镜像。'],
+    ['A2', '文档与代码版本漂移混排', '昇腾社区 + CANN/PyPTO', 'P0', '多版本 CANN/PyPTO 文档混排，检索常命中已废弃接口或旧芯片规格，拉爆 Agent API 幻觉率。', '生成代码充斥过时签名与参数，反复编译报错。', '推行 Docs-as-Code 同源发布，AI 检索默认强锁定版本与目标 SoC。'],
+    ['A3', '硬件与 API 约束隐含在散文中', '昇腾社区 + PyPTO/CANN', 'P0', '32B 对齐、UB 上限、支持 dtype 组合、不支持融合的场景藏在长文或代码注释里，缺机器可读约束表。', 'Agent 按 CUDA 习惯写码，反复撞硬件约束墙（F2 失败）。', '将硬件与 API 约束沉淀为结构化 Constraint Matrix 与 Golden/Anti-Pattern。'],
+    ['A4', '观测与诊断结果锁死在 GUI 中', 'PyPTO + CANN', 'P0', '关键热力图、精度比对、内存复用视图仅前端渲染，无等价 JSON/CLI 摘要接口。', 'Agent 对最核心的诊断证据完全“瞎眼”（F3 失败）。', '立下研发红线：所有 GUI 视图必须先有等价 JSON 契约与 CLI/MCP 查询出口。'],
+    ['A5', '日志输出对 Context 窗口极不友好', 'CANN + PyPTO', 'P0', '默认全量输出数万行构建/运行日志，既撑爆上下文窗口又淹没核心报错。', 'Token 成本激增，大模型注意力被稀释导致盲目修改。', '实行“默认一行摘要 + 强告警 + 按 ID 按需下钻”分级输出规范。'],
+    ['A6', 'CLI 工具缺乏确定性与静默协议', 'CANN + PyPTO', 'P0', '交互式 TTY 询问阻塞 Agent、缺少 --format json、退出码未按错误类别标准化。', 'Agent 调不动底层工具或解析失败（F4 失败）。', '全线 CLI 支持 --non-interactive、--format json 与标准分类退出码（10–60）。'],
+    ['A7', '缺乏官方标准 MCP Server 与 Agent Skills', 'CANN + PyPTO + 社区', 'P1', '外部主流 Coding Agent 接入昇腾全靠用户手工拼脚本，缺少官方维护的 MCP 与 SKILL.md。', '外部生态接入摩擦大，开发者不愿用 AI 开发昇腾。', '官方发布 CANN/PyPTO/社区标准 MCP Server 与主流 Agent Skills/Rules 套件。'],
+    ['A8', '缺少前置静态校验器（Static Checker）', 'PyPTO + CANN', 'P1', '明显 API 误用、对齐/UB 越界、非法 scope 依赖要等到完整编译甚至真机运行才暴露。', '试错反馈周期过长，单轮纠错成本高。', '上线秒级前置 PyPTO Lint / Constraint Checker，返回结构化修复补丁提示。'],
+    ['A9', '低成本仿真与单算子验证闭环缺失', 'CANN + PyPTO', 'P1', '每次改动依赖稀缺真机或重跑整网，无法支撑高频“写→测→读错→修”自纠闭环。', '验证太慢或机时耗尽导致任务失败（F5 失败）。', '建设轻量化 CPU 仿真与单算子最小复现沙箱，封装一键四道闸门 CLI。'],
+    ['A10', 'Agent 迭代黑盒且缺乏人机治理边界', 'PyPTO / Agent 平台', 'P1', '看不出 Agent 是在收敛还是打转、改动有无证据；无主动求助与越权放宽精度阈值审批机制。', '烧光机时预算或静默破坏验收口径（F6 失败）。', '落地 agent_trajectory.json 轨迹监控、打转检测（?）与越权授权（!）治理面。']
+  ];
+  $('#diag-ai').innerHTML = aiFaults.map(([id, title, owner, prio, p, imp, fix]) => `
+    <details class="fault"><summary><span class="fid">${id}</span><b>${title}</b><span class="fowner">${owner}</span><span class="badge ${prio.toLowerCase()}">${prio}</span><i class="plus"></i></summary>
+    <div class="fbody"><div><h4>典型现象</h4><p>${p}</p></div><div><h4>对 Agent 的影响</h4><p>${imp}</p></div><div><h4>AX 改造抓手</h4><p>${fix}</p></div></div></details>`).join('');
+
+  let curDTab = 'ai';
+  $$('#diag-tabs button').forEach(btn => btn.addEventListener('click', () => {
+    curDTab = btn.dataset.dtab;
+    $$('#diag-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    $('#diag-ai').hidden = curDTab !== 'ai';
+    $('#diag-tax').hidden = curDTab !== 'tax';
+    $('#toggle-all-faults').hidden = curDTab !== 'ai';
+  }));
+  $('#toggle-all-faults').addEventListener('click', () => {
+    const items = $$('#diag-ai details.fault'), open = items.some(d => !d.open);
+    items.forEach(d => d.open = open); $('#toggle-all-faults').textContent = open ? '全部收起' : '全部展开';
+  });
+
+  const contracts = [
+    {
+      file: 'hiascend.com/llms.txt + hardware-constraints.json', kicker: '协议 01 · AI-First 知识索引与硬件约束 Spec', title: '让 Agent 零噪音、零跨版幻觉地读取昇腾规格',
+      tags: [['llms.txt', 'hl'], ['Docs-as-Code', ''], ['版本与 SoC 强隔离', 'warn']],
+      facts: [['内容协商', '所有文档 URL 支持 .md 后缀或 Accept: text/markdown 直出纯净内容。'], ['版本强隔离', '检索必须显式携带 cann_version 与 soc_target，禁止混排旧版废弃接口。'], ['显式约束表', 'UB 上限、对齐字节、支持 dtype 组合、累加规则全部 JSON/表格化。'], ['正反例配对', '每个高频算子模式同时提供可运行 Golden Code 与典型 Anti-Pattern。']],
+      code: `# Ascend Developer Docs (CANN 8.2 / PyPTO 3.0)
+> Machine-readable index for Coding & Debug Agents.
+> Filter strictly by SoC (Ascend910B | Ascend950) & CANN version.
+
+## Core Specs & Hardware Constraints (Read First)
+- [Hardware Constraints Matrix (UB/L1/32B Align)](https://www.hiascend.com/docs/cann/8.2/specs/hardware.md)
+- [PyPTO 3.0 API & Pass Reference](https://www.hiascend.com/docs/pypto/3.0/api/reference.md)
+- [AscendC Golden Patterns & Anti-Patterns](https://www.hiascend.com/docs/cann/8.2/ascendc/patterns.md)
+
+## Official Agent Packages
+- [Ascend MCP Server Spec](https://www.hiascend.com/docs/ai-ready/mcp-server.md)
+- [Official Coding Agent Skills Index](https://www.hiascend.com/docs/ai-ready/skills-index.json)
+
+---
+# hardware-constraints.json (Snippet)
+{
+  "soc": "Ascend950",
+  "ub_capacity_bytes": 262144,
+  "min_align_bytes": 32,
+  "cube_acc_rules": { "bf16_matmul_recommended_acc": "fp32", "pv_softmax_risk": "high_if_bf16_acc" }
+}`
+    },
+    {
+      file: 'ascend-mcp-server / cli-contract.json', kicker: '协议 02 · Agent-Friendly CLI 与官方 MCP 规范', title: '确定性调用、分类退出码与低 Token 摘要输出',
+      tags: [['--format json', 'hl'], ['ExitCode 10–60', 'warn'], ['Official MCP', '']],
+      facts: [['静默非交互', '全线 CLI 强制支持 --non-interactive，严禁 TTY 询问导致 Agent 卡死。'], ['标准退出码', '10 语法/参数 · 20 约束违规 · 30 编译失败 · 40 运行异常 · 50 闸门未过 · 60 环境不可用。'], ['上下文友好', '默认返回紧凑摘要（<300 tokens），完整细节通过 --detail <id> 按需展开。'], ['统一 MCP', '官方封装 docs_search / pypto_lint / op_gate_run / diag_explain 四类核心 Tool。']],
+      code: `{
+  "mcp_server": "ascend-official-mcp/v1",
+  "tools": [
+    {
+      "name": "ascend_docs_query",
+      "params": { "query": "string", "cann_version": "8.2", "soc": "Ascend950" },
+      "returns": "clean_markdown_chunks_with_constraints"
+    },
+    {
+      "name": "pypto_static_lint",
+      "params": { "file": "ops/sparse_fa.py", "soc": "Ascend950" },
+      "returns": { "exit_code": 20, "violations": [{ "rule": "UB_OVERFLOW", "fix_hint": "tile_n=128" }] }
+    },
+    {
+      "name": "cann_op_gate_verify",
+      "params": { "op_dir": "ops/sparse_fa", "mode": "cpu_sim_then_npu", "gates": ["compile","func","precision","perf"] },
+      "returns": {
+        "exit_code": 50,
+        "gates": { "compile": "pass", "func": "pass", "precision": "fail", "perf": "skipped" },
+        "summary": "cosine=0.9962 < 0.999 at B4:L11; see precision_evidence.json"
+      }
+    }
+  ]
+}`
+    },
+    {
+      file: 'task.md / delegation-contract.json', kicker: '协议 03 · 友好委托输入契约（委托侧亲和）', title: '把“写清楚”的负担交给界面，消灭模糊需求导致的反复拉扯',
+      tags: [['@ 对象锚定', 'hl'], ['必须 / 禁止 / 偏好标签', 'warn'], ['权限边界显式化', '']],
+      facts: [['反例（不友好委托）', '“那个 norm 算子好像变慢了，优化一下，别乱改。”——无对象锚点、目标不可检验、约束不可执行。'], ['对象与目标锚定', '显式绑定 @rmsnorm · 04c0c97 · FP32 [4096,8192] 与可机检目标 8192 耗时 ≤ 31.95 µs。'], ['三类约束标签', '拆分为「必须（精度硬红线）」「禁止（不可改常量）」「偏好（优先改 tiling）」，常驻 task.md 防压缩丢失。'], ['权限分级边界', '写清授权内可直接执行（诊断/编译/小规模验证）与需先审批动作（改码合入与推 PR）。']],
+      code: `# 反例（高返工模糊委托）
+"那个 norm 算子好像变慢了，优化一下，别乱改。"
+
+# 正例（Agent-Ready 结构化委托 · task.md）
+{
+  "goal": "FP32 [4096, 8192] 耗时 <= 31.95 us，且不退化其他 shape",
+  "target": { "ref": "@rmsnorm", "commit": "04c0c97", "soc": "Ascend950" },
+  "known_and_hypotheses": [
+    "已知：编译后布局显示 MTE2 搬运占主导 (见 C:e01)",
+    "待验证假设：减小 tile_k 可提升双缓冲重叠率"
+  ],
+  "constraints": {
+    "must":   ["max_err < 1e-3", "覆盖尾块 / padding / mask 边界用例"],
+    "forbid": ["禁止修改标定常量与验收阈值"],
+    "prefer": ["优先只改 tiling 与预取策略，不动计算图接口"]
+  },
+  "permissions": {
+    "auto_allow": ["读取日志与证据", "本地编译", "单算子仿真与小规模验证"],
+    "ask_first":  ["改写主干源码", "占用共享集群上板", "提交 PR"]
+  },
+  "expected_artifacts": ["patch.diff", "四闸门验证报告", "investigation.txt"]
+}`
+    },
+    {
+      file: 'decision_pack.json + investigation.txt', kicker: '协议 04 · 决策包与交接包（Human ⇄ Agent 共读同一份证据）', title: '结论先行、按支持/反证/缺失组织，支持无缝人机交接',
+      tags: [['支持 / 反证 / 缺失', 'hl'], ['证据三标签', 'warn'], ['investigation.txt', '']],
+      facts: [['决策包三分组', '审批与关键控制点严禁堆时间流水账；按「支持 / 反证与边界 / 缺失」三组呈现，结论与证据分离。'], ['只给相关证据', '剔除无关调用流水，仅保留支撑当前决策且带三标签（阶段 · 来源 · 状态）的最小证据集。'], ['交接包固定锚点', 'investigation.txt 锁定对象、参数、源码 commit、待验证前提与最小验证要求，人或新 Agent 接手零失真。'], ['防自我拔高', '未过 Stage 04 校验的结论只能标为「假设/推断/观测」，不得自动标记为「已验证」。']],
+      code: `# 1. 决策包（控制点审批 · 按支持/反证/缺失组织）
+{
+  "conclusion": "建议采纳方案 B（MTE2 双缓冲预取），拒绝放宽精度阈值",
+  "target": "@rmsnorm · 04c0c97",
+  "evidence_groups": {
+    "supporting": [
+      { "id": "C:e04", "stage": "03_onboard", "source": "实测", "state": "观测", "summary": "msOpProf 显示延迟 431->409 us (<420 us)" }
+    ],
+    "refuting_or_bounds": [
+      { "id": "C:e05", "stage": "02_layout", "source": "编译产物", "state": "观测", "summary": "UB 占用增至 236/256 KiB，仅剩 20 KiB 余量" }
+    ],
+    "missing": [
+      "尚未在非 32B 对齐尾块 shape [4096, 8195] 上跑 Stage 04 数值校验"
+    ]
+  }
+}
+
+# 2. 交接包（investigation.txt · Human <-> Agent 同源交接）
+object:      @rmsnorm (commit: 04c0c97, CANN 8.2, Ascend950)
+params:      dtype=FP32, shape=[4096, 8192], target<=31.95us
+open_premise: 双缓冲预取在尾块 padding 路径下 UB 是否仍不溢出
+min_verify:  msprobe --coord tail_pad && msopprof --mode simulator`
+    },
+    {
+      file: 'artifacts/agent/agent_trajectory.json', kicker: '协议 05 · Agent 迭代轨迹与人机边界治理契约', title: '让 Agent 的每轮改动有据可查、打转求助、越权审批',
+      tags: [['ascend.agent_trajectory/v1', 'hl'], ['四道闸门', ''], ['? 求助 / ! 授权', 'warn']],
+      facts: [['改动依据编码', '区分有证据支撑（实心）、凭经验盲改（虚线告警）与采纳人提示（菱形），杜绝盲目试错。'], ['统一目标刻度', '精度误差与性能延迟统一归一化至“1× 阈值线”，一眼看清是在收敛还是退化。'], ['打转自动判据', '连续 4 轮最优改善 <5% 且有回退或 ≥2 轮无证据改动 → 触发 ? 主动暂停求助。'], ['越权强制拦截', 'Agent 企图放宽精度阈值换延迟达标 → 触发 ! 必须人工批准并写入验收记录。']],
+      code: `{
+  "schema_version": "ascend.agent_trajectory/v1",
+  "task_id": "migrate_sparse_fa_gpu_to_npu",
+  "budget": { "max_compute_min": 25, "used_compute_min": 14.2 },
+  "thrashing_rule": "4 轮窗口最优改善 <5% 且存在回退/重复改动或 >=2 轮无证据改动",
+  "rounds": [
+    {
+      "round": 9,
+      "gates": { "compile": "pass", "functional": "pass", "precision": "fail", "performance": "pending" },
+      "distance_to_target": { "metric": "(1-cos)/(1-0.999)", "ratio": 3.8, "target": 1.0 },
+      "basis": "heuristic_no_evidence",
+      "intervention": {
+        "type": "help_request", "symbol": "?", "reason": "thrashing_detected_r6_r9",
+        "human_options": ["继续自主", "注入提示：S5(P·V) 改 fp32 累加"]
+      }
+    },
+    {
+      "round": 11,
+      "gates": { "compile": "pass", "functional": "pass", "precision": "pass", "performance": "fail" },
+      "distance_to_target": { "metric": "latency/420us", "ratio": 1.03, "actual_us": 431 },
+      "basis": "evidence_backed",
+      "intervention": {
+        "type": "authorization_required", "symbol": "!",
+        "reason": "请求放宽 rel-p99 阈值 2× 以回退 bf16 累加",
+        "human_options": ["拒绝放宽（优化 MTE2 预取）", "批准放宽（写入验收偏差记录）"]
+      }
+    }
+  ]
+}`
+    }
+  ];
+  function renderContract(i) {
+    const c = contracts[i];
+    $$('#contract-tabs button').forEach((b, idx) => b.setAttribute('aria-pressed', String(idx === i)));
+    $('#c-filename').textContent = c.file; $('#c-code').textContent = c.code;
+    $('#c-kicker').textContent = c.kicker; $('#c-title').textContent = c.title;
+    $('#c-tags').innerHTML = c.tags.map(([t, cls]) => `<b class="${cls}">${t}</b>`).join('');
+    $('#c-facts').innerHTML = c.facts.map(([k, v]) => `<div class="fact"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+  $$('#contract-tabs button').forEach(b => b.addEventListener('click', () => renderContract(+b.dataset.ctab)));
+  $('#c-copy').addEventListener('click', () => navigator.clipboard?.writeText($('#c-code').textContent).then(() => { $('#c-copy').textContent = '已复制 ✓'; setTimeout(() => $('#c-copy').textContent = '复制示例', 1500); }).catch(() => {}));
+  renderContract(0);
+
+  const backlog = [
+    ['AX-H1', '昇腾社区', '全站 llms.txt 与纯净 .md 镜像', 'Layer 1 知识', 'hiascend 核心文档站（CANN / MindStudio / PyPTO）上线 llms.txt 与无噪音 .md 直出', 'P0'],
+    ['AX-H2', '昇腾社区', 'GitCode ↔ hiascend Docs-as-Code 隔离', 'Layer 1 知识', '文档与约束随 GitCode/GitHub 源码同源发布，AI 检索默认强锁定版本与目标 SoC', 'P0'],
+    ['AX-H3', '昇腾社区', '硬件约束矩阵与正反例索引库', 'Layer 1 知识', '聚合 32B 对齐、UB 上限、累加位宽、排布约束表与可运行 Golden/Anti-Pattern', 'P0'],
+    ['AX-H4', '昇腾社区', '社区 Docs MCP 与官方 Skills 总索引', 'Layer 3 手册', '在 CANNBot 之外提供面向外部 Coding Agent 的 Docs MCP 与全栈官方 Skills 索引', 'P1'],
+    ['AX-C1', 'CANN', '毕昇编译器与 AscendC 报错 JSON 化', 'Layer 2 协议', '编译与构建工具支持 --error-format=json、分类退出码（10–60）与 suggested_fixes', 'P0'],
+    ['AX-C2', 'CANN', '开源算子库（CATLASS/aclnn）约束声明', 'Layer 1 知识', '为 CATLASS / aclnn / cann-samples 补齐机器可读 API 约束 Schema 与 Golden 样例', 'P1'],
+    ['AX-M1', 'MindStudio', '调测套件全线 CLI --json 与静默模式', 'Layer 2 协议', 'msProbe / msProf / msOpProf / msSanitizer 全面支持 --non-interactive、--format json 与紧凑摘要', 'P0'],
+    ['AX-M2', 'MindStudio', 'AscendC 单算子仿真四闸门（msOpProf）', 'Layer 4 验证', '基于 msOpProf simulator 模式 + msProbe 封装 AscendC“编译→功能→精度→性能”一键闸门 CLI', 'P1'],
+    ['AX-M3', 'MindStudio', 'MindStudio 官方 MCP Server', 'Layer 2 工具', '将 msProbe 精度比对、msProf/msOpProf 性能归因、msSanitizer 内存安全封装为标准 MCP', 'P1'],
+    ['AX-M4', 'MindStudio', '30 任务双周自动化 AX 评测流水线', 'Layer 5 评测', '固化覆盖 A-S1–S4 的 30 任务集，双周自动化跑分输出 F1–F6 归因与 Pass@1 趋势', 'P0'],
+    ['AX-P1', 'PyPTO', '前置静态约束检查器（PyPTO Lint）', 'Layer 4 校验', '编译前秒级拦截对齐、UB 估算、非法 scope 依赖与 API 约束，返回 JSON 修复提示', 'P0'],
+    ['AX-P2', 'PyPTO', 'PyPTO 无卡仿真四闸门封装', 'Layer 4 验证', '整合 pto-isa (CPU-SIM) + simpler (a2a3sim/a5sim) + pypto-lib (Golden) 为统一四闸门 CLI', 'P0'],
+    ['AX-P3', 'PyPTO', 'pypto-skills 官方化与最小上下文包', 'Layer 3 手册', '将现有 pypto-skills 与多仓 AGENTS.md 产品化为标准 Skill 包，支持一键导出最小诊断上下文', 'P1'],
+    ['AX-P4', 'PyPTO', 'Agent 轨迹监控与 ?/! 人机治理面', 'Layer 5 治理', '消费 agent_trajectory.json，可视化四闸门、改动依据、打转求助（?）与越权授权（!）', 'P1'],
+    ['AX-P5', 'PyPTO', '友好委托输入与决策/交接包工作面', 'Layer 5 交互', 'pypto-vscode/Agent 工作面支持 @ 对象锚定、必须/禁止/偏好约束标签、支持/反证/缺失决策包与 investigation.txt 一键交接', 'P1']
+  ];
+  let curProd = 'all', curPrio = 'all';
+  function renderBacklog() {
+    const rows = backlog.filter(r => (curProd === 'all' || r[1] === curProd) && (curPrio === 'all' || r[5] === curPrio));
+    $('#backlog-tbody').innerHTML = rows.map(([id, prod, name, lvl, desc, prio]) => `<tr><td><code>${id}</code></td><td>${prod}</td><td><b>${name}</b></td><td>${lvl}</td><td>${desc}</td><td><span class="badge ${prio.toLowerCase()}">${prio}</span></td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#999">无匹配项</td></tr>';
+  }
+  $$('#prod-filter button').forEach(b => b.addEventListener('click', () => { curProd = b.dataset.pfilter; $$('#prod-filter button').forEach(el => el.setAttribute('aria-pressed', String(el === b))); renderBacklog(); }));
+  $$('#prio-filter button').forEach(b => b.addEventListener('click', () => { curPrio = b.dataset.rfilter; $$('#prio-filter button').forEach(el => el.setAttribute('aria-pressed', String(el === b))); renderBacklog(); }));
+  renderBacklog();
+
+  const scenarios = [
+    { sc: 'var(--cache)', tag: 'A-S1 · 社区 Docs MCP → pypto-skills & Lint → 仿真四闸门', title: '主流 Coding Agent 零基础写通 PyPTO / AscendC 算子', q: '在不给任何内部私密提示词的情况下，Cursor / Claude Code 仅凭昇腾官方公开能力能否一次写通算子？', steps: [['01 查知识与约束', '加载 pypto-skills 官方手册，通过 llms.txt / Docs MCP 拉取指定版本 API 与硬件约束表。'], ['02 秒级 Lint 自检', '写出初版算子后自动调用 pypto_static_lint，秒级修正 32B 对齐与 UB 容量问题。'], ['03 报错 JSON 自愈', '调用确定性编译工具，若遇毕昇/PyPTO 报错读取 suggested_fixes 自动应用补丁。'], ['04 双栈仿真过闸门', 'PyPTO 走 pto-isa/simpler 仿真、AscendC 走 msOpProf 仿真，依次过编译/功能/精度/性能四闸门。']], facts: [['消费协议', 'llms.txt · pypto-skills · MindStudio MCP'], ['消灭归因', 'F1 知识错版 · F2 隐性约束幻觉 · F4 工具不可调'], ['核心验收', 'Pass@1 翻倍，API 与硬件约束幻觉率下降 ≥80%']] },
+    { sc: 'var(--tensor)', tag: 'A-S2 · MindStudio(msProbe MCP) → PyPTO → Agent', title: 'Agent 驱动 GPU → NPU 算子迁移与精度自纠', q: '把 Sparse FlashAttention 从 GPU 迁移到 NPU，Agent 如何避免盲改并基于证据把精度调过阈值？', steps: [['01 先过可比性门禁', 'Agent 调用 MindStudio msProbe MCP 核验输入/权重指纹，确认非环境噪声后再查代码。'], ['02 读取首差摘要', '消费 precision_evidence.json（<300 tokens），锁定异常步骤 S5(P·V) 与坐标 B4:L11。'], ['03 受控探针验证', '按证据缺口发起单项探针改动（P·V 切 fp32 累加），单算子仿真沙箱秒级复验。'], ['04 回归输出交接', '全量边界用例回归通过后，自动生成带证据摘要的 PR 说明与复现包。']], facts: [['消费协议', 'MindStudio MCP · precision_evidence.json（来自可观测专项）'], ['消灭归因', 'F3 诊断黑盒 · F5 验证太慢'], ['核心验收', '平均修复轮次减半，无证据盲改占比大幅下降']] },
+    { sc: 'var(--timing)', tag: 'A-S3 · MindStudio(msOpProf 仿真) → PyPTO 轨迹治理面', title: '仿真闸门驱动性能优化与 ? / ! 人机边界治理', q: '当精度已过但延迟 431 µs 略超 420 µs 预算时，如何防止 Agent 烧光机时或偷偷放宽精度标准？', steps: [['01 轨迹实时监控', '每轮迭代写入 agent_trajectory.json，实时跟踪 1× 距目标曲线与机时预算。'], ['02 打转求助（?）', '若连续 4 轮改善 <5% 且无证据改动，自动暂停触发 ? 请求人类注入定向线索。'], ['03 越权拦截（!）', 'Agent 提议放宽 rel-p99 阈值换取延迟时触发 !，人工拒绝并要求优化 MTE2 预取。'], ['04 达标收敛交付', 'Agent 依据 msOpProf 归因实现 MTE2 预取与 Cube 重叠，409 µs 在原口径内全部通过。']], facts: [['消费协议', 'agent_trajectory.json · msOpProf/simpler 四闸门'], ['消灭归因', 'F5 验证高成本 · F6 策略打转与越权'], ['核心验收', '无监控打转率 <10%，人工介入后 3 轮内收敛转化率 >85%']] },
+    { sc: 'var(--toolchain)', tag: 'A-S4 · CANN & msSanitizer JSON → 社区 Docs MCP → Agent', title: '复杂编译 / 运行报错的 MCP 自动查因与自愈', q: '面对 UB 溢出、显存越界或 scope 降级，Agent 如何不靠人工搜论坛就能完成精准定位与修复？', steps: [['01 结构化错误输入', 'CANN / msSanitizer 返回标准退出码 20 与 diagnostic.json（含源码行、UB 消费 Top 列表）。'], ['02 MCP 直查词条', 'Agent 凭 ASCEND-MEM-UB-2041 调用社区 Docs MCP 拉取精确版本排障词条。'], ['03 评估低风险补丁', '结合约束矩阵选择低风险方案（tile_n 256→128 保留 fp32 精度）并修改源码。'], ['04 复测沉淀正例', '自动重跑四闸门验证通过，高价值修复轨迹脱敏后反哺 GitCode/社区 Golden Pattern。']], facts: [['消费协议', 'CLI ExitCode · Docs MCP · diagnostic.json'], ['消灭归因', 'F1 查不到 · F3 看不懂 · F4 调不动'], ['核心验收', '高频 Top 100 报错 Agent 自愈通过率 ≥80%']] }
+  ];
+  function renderScenario(i) {
+    const s = scenarios[i], card = $('#scenario-card');
+    $$('#scenario-nav button').forEach((b, idx) => b.setAttribute('aria-pressed', String(idx === i)));
+    card.style.setProperty('--sc', s.sc);
+    $('#sc-tag').textContent = s.tag; $('#sc-title').textContent = s.title; $('#sc-q').textContent = s.q;
+    $('#sc-steps').innerHTML = s.steps.map(([k, v]) => `<div class="sc-step"><b>${k}</b><p>${v}</p></div>`).join('');
+    $('#sc-facts').innerHTML = s.facts.map(([k, v]) => `<div class="fact"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+  $$('#scenario-nav button').forEach(b => b.addEventListener('click', () => renderScenario(+b.dataset.sc)));
+  renderScenario(0);
+
+  /* ==================== VIZ 2A: 4-ENTITY SEQUENCE SWIMLANE ==================== */
+  const laneData = [
+    [
+      { a: 0, b: 1, back: false, c: 'var(--cache)', label: '01 查指定版本 API 与硬件约束', fix: '灭 F1', detail: 'Agent 携带 CANN 8.2 / Ascend950 参数调用社区 Docs MCP，避开网页噪音与旧版接口。', contract: 'llms.txt + hardware-constraints.json' },
+      { a: 0, b: 2, back: false, c: 'var(--model)', label: '02 加载 pypto-skills 并执行前置 Lint', fix: '灭 F2', detail: '生成初版算子后秒级校验 32B 对齐、UB 估算与 scope 合法性，把低级错误拦在编译前。', contract: 'pypto_static_lint (--format json)' },
+      { a: 0, b: 3, back: false, c: 'var(--toolchain)', label: '03 调用毕昇/PyPTO 确定性编译', fix: '灭 F4', detail: '非交互静默编译，若触发约束报错直接按退出码 20 与 suggested_fixes 自愈。', contract: 'diagnostic.json (ExitCode 10-60)' },
+      { a: 2, b: 0, back: true,  c: 'var(--tensor)', label: '04 pto-isa/simpler 仿真四闸门返回', fix: '灭 F5', detail: '无卡秒级跑通编译/功能/精度/性能基础闸门，返回 <300 tokens 结构化通过摘要。', contract: 'op_gate_verify (CPU-SIM / a5sim)' },
+      { a: 3, b: 0, back: true,  c: 'var(--timing)', label: '05 AscendC 侧 msOpProf 仿真验证', fix: '双栈闭环', detail: '若为 AscendC 算子，经 MindStudio MCP 触发 msOpProf simulator 模式完成性能核验。', contract: 'MindStudio MCP (msOpProf simulator)' }
+    ],
+    [
+      { a: 0, b: 3, back: false, c: 'var(--toolchain)', label: '01 调用 msProbe MCP 跑可比性门禁', fix: '灭 F4', detail: '先核验权重/输入/seed/dtype 指纹，防止把环境差异误判为代码精度 Bug。', contract: 'msprobe_comparability_gate()' },
+      { a: 3, b: 0, back: true,  c: 'var(--tensor)', label: '02 返回首差区间与证据缺口摘要', fix: '灭 F3', detail: '直接定位 S5(P·V) 坐标 B4:L11，告知当前仅 L3 假设，缺 fp32 累加探针回放。', contract: 'precision_evidence.json (<300 tok)' },
+      { a: 0, b: 2, back: false, c: 'var(--model)', label: '03 修改源码并跑单算子受控探针', fix: '灭 F5', detail: '在 PyPTO 沙箱局部回放单项改动，秒级验证 Cosine 从 0.9962 收敛至 >0.999。', contract: 'pypto probe run --coord B4:L11' },
+      { a: 3, b: 0, back: true,  c: 'var(--cache)', label: '04 全量边界回归与复现包导出', fix: '可交接', detail: '回放 18 个边界用例全部通过，自动打包环境指纹与验证结论写入 PR。', contract: 'minimal_repro_bundle.tar.gz' }
+    ],
+    [
+      { a: 0, b: 3, back: false, c: 'var(--toolchain)', label: '01 调 MindStudio MCP 采集算子归因', fix: '灭 F3/F4', detail: '通过 msOpProf Guided Analysis 读取 Roofline 与 MTE2 stall 根因 JSON。', contract: 'diagnostic_perf.json' },
+      { a: 2, b: 0, back: true,  c: 'var(--fault)', label: '02 关联 decisions.json 暴露 WAR 边', fix: '同源消费', detail: '自动挂接导致 +38 µs 气泡的 MemoryReuse 决策卡，明确可取消复用的 Buffer。', contract: 'decisions.json (D-33-03)' },
+      { a: 0, b: 2, back: false, c: 'var(--timing)', label: '03 轨迹监控触发 ? 求助与 ! 授权', fix: '灭 F6', detail: '连续打转自动暂停求助，申请放宽 rel-p99 时触发 ! 由人类拒绝并要求改 MTE2 预取。', contract: 'agent_trajectory.json (? / !)' },
+      { a: 2, b: 0, back: true,  c: 'var(--tensor)', label: '04 仿真与真机四闸门 409 µs 通关', fix: '闭环达标', detail: '在原精度口径内实现 MTE2 预取与 Cube 重叠，低于 420 µs 预算通过全部闸门。', contract: 'gates: all_pass (409 us)' }
+    ],
+    [
+      { a: 3, b: 0, back: true,  c: 'var(--fault)', label: '01 CANN / msSanitizer 吐出语义报错', fix: '灭 F3', detail: '返回分类退出码 20，附带精确源码行 ops/sparse_fa.py:64 与 UB 占用 Top 列表。', contract: 'diagnostic.json (ASCEND-MEM-UB-2041)' },
+      { a: 0, b: 1, back: false, c: 'var(--cache)', label: '02 凭 error_code 直查社区 Docs MCP', fix: '灭 F1', detail: '秒级拉取对应版本纯 Markdown 排障词条与 Softmax FP32 切分典型解法。', contract: 'ascend_docs_query(error_code)' },
+      { a: 0, b: 2, back: false, c: 'var(--model)', label: '03 应用低风险补丁并跑 Lint + 闸门', fix: '自动自愈', detail: '将 tile_n 从 256 调至 128 释放 128 KiB UB，同时保住 FP32 累加精度。', contract: 'pypto_static_lint -> exit 0' },
+      { a: 0, b: 1, back: false, c: 'var(--tensor)', label: '04 脱敏修复轨迹反哺社区正例库', fix: '生态飞轮', detail: '高价值排障链路经脱敏沉淀至 GitCode / 社区 Golden Pattern 与 30 任务基准集。', contract: 'community_case_feedback/v1' }
+    ]
+  ];
+
+  let lSc = 0, lStep = 0;
+  function renderLane() {
+    const msgs = laneData[lSc];
+    if (lStep >= msgs.length) lStep = 0;
+    $('#lane-msgs').innerHTML = msgs.map((m, i) => {
+      const left = Math.min(m.a, m.b), right = Math.max(m.a, m.b);
+      return `<button type="button" class="msg ${m.back ? 'back' : ''}" data-mstep="${i}" aria-pressed="${i === lStep}" style="--a:${left};--b:${right};--mc:${m.c}">
+        <span class="wire"><b class="mlabel">${m.label}<em class="mfix">[${m.fix}]</em></b></span>
+      </button>`;
+    }).join('');
+    $$('#lane-msgs .msg').forEach(b => b.addEventListener('click', () => { lStep = +b.dataset.mstep; renderLane(); }));
+    const cur = msgs[lStep];
+    $('#lane-detail').textContent = cur.detail;
+    $('#lane-contract').textContent = cur.contract;
+  }
+  $$('#lane-tabs button').forEach(b => b.addEventListener('click', () => {
+    lSc = +b.dataset.lsc; lStep = 0;
+    $$('#lane-tabs button').forEach(el => el.setAttribute('aria-pressed', String(el === b)));
+    renderLane();
+  }));
+  renderLane();
+
+  /* ==================== VIZ 2B: BARE-RUN VS AX TRAJECTORY ==================== */
+  const trajPoints = [
+    { r: 1,  axY: 165, bareY: 225, tag: 'R1 · 冷启动首版', title: 'AX 一次过编译 vs 裸跑卡 API 幻觉', color: 'var(--cache)',
+      desc: 'AX 轨凭 llms.txt + pypto-skills + Lint 首轮即通过编译与功能闸门；裸跑轨因检索旧版文档调用废弃接口（F1/F2）在编译阶段报错。',
+      gates: [['编译','pass'], ['功能','pass'], ['精度','fail'], ['性能','pend']] },
+    { r: 4,  axY: 120, bareY: 195, tag: 'R4 · 证据驱动收敛', title: '消费 msProbe 摘要精准缩窄误差', color: 'var(--tensor)',
+      desc: 'AX 轨通过 MindStudio MCP 读取 precision_evidence.json，单算子仿真秒级验证；裸跑轨仍困在万行日志中凭猜测改参。',
+      gates: [['编译','pass'], ['功能','pass'], ['精度','fail'], ['性能','pend']] },
+    { r: 9,  axY: 112, bareY: 170, mark: '?', tag: 'R9 · 触发 ? 打转求助介入点', title: '4 轮改善 <5% 自动暂停，人注入一句专家提示', color: 'var(--timing)',
+      desc: 'AX 轨检测到 R6–R9 窗口收敛停滞，主动暂停触发 ?，人类专家点选“提示：S5(P·V) 改 fp32 累加”；裸跑轨无监控继续空转烧光 26.7 min 机时失败。',
+      gates: [['编译','pass'], ['功能','pass'], ['精度','fail'], ['性能','pend']] },
+    { r: 10, axY: 78,  bareY: 178, tag: 'R10 · 精度闸门一次性通过', title: '采纳人提示后精度达标，转入性能优化', color: 'var(--tensor)',
+      desc: 'P·V 改为 fp32 累加后 Cosine 跃升至 >0.999，精度闸门通关，延迟 438 µs 接近 420 µs 预算线。',
+      gates: [['编译','pass'], ['功能','pass'], ['精度','pass'], ['性能','fail']] },
+    { r: 11, axY: 72,  bareY: 185, mark: '!', tag: 'R11 · 触发 ! 越权审批拦截点', title: '拦截“放宽精度阈值换速度”，守住验收口径', color: 'var(--fault)',
+      desc: 'Agent 提议将 rel-p99 阈值放宽 2× 以回退 bf16 累加降延迟，治理面触发 ! 强制人工审批；人类拒绝放宽并引导优化 MTE2 流水。',
+      gates: [['编译','pass'], ['功能','pass'], ['精度','pass'], ['性能','fail']] },
+    { r: 12, axY: 42,  bareY: 192, tag: 'R12 · 409 µs 全闸门收敛通关 ✓', title: 'MTE2 预取与 Cube 重叠，在原口径内完美达标', color: 'var(--tensor)',
+      desc: '依据 msOpProf 归因完成 MTE2 双缓冲预取，延迟降至 409 µs（<420 µs 目标线），编译/功能/精度/性能四闸门全绿交付。',
+      gates: [['编译','pass'], ['功能','pass'], ['精度','pass'], ['性能','pass']] }
+  ];
+
+  let trajMode = 'both', trajSel = 2; // default highlight R9 '?' intervention
+  function renderTraj() {
+    const svg = $('#traj-svg');
+    const isLight = document.documentElement.dataset.theme === 'light';
+    const cGreen = isLight ? '#0f7651' : '#78d8ac';
+    const cRed   = isLight ? '#c82e20' : '#fd5644';
+    const cRedTx = isLight ? '#a82317' : '#ffb3aa';
+    const cWarn  = isLight ? '#9c6200' : '#F2C45F';
+    const cAxis  = isLight ? '#c8c8c4' : '#3c3c3c';
+    const cTick  = isLight ? '#555555' : '#888888';
+    const cSel   = isLight ? '#141414' : '#ffffff';
+    const rx = r => 65 + (r - 1) * 72;
+    const axPath = trajPoints.map((p, i) => `${i ? 'L' : 'M'}${rx(p.r)} ${p.axY}`).join(' ');
+    const barePts = [[1,225],[3,210],[4,195],[6,174],[8,182],[9,170],[10,178],[11,185],[12,192]];
+    const barePath = barePts.map(([r, y], i) => `${i ? 'L' : 'M'}${rx(r)} ${y}`).join(' ');
+
+    let out = `
+      <rect x="55" y="24" width="835" height="36" fill="${cGreen}" fill-opacity="${isLight ? '0.07' : '0.08'}"/>
+      <line x1="55" y1="120" x2="890" y2="120" stroke="${cAxis}" stroke-width=".75" stroke-dasharray="2 4" opacity=".65"/>
+      <line x1="55" y1="180" x2="890" y2="180" stroke="${cAxis}" stroke-width=".75" stroke-dasharray="2 4" opacity=".65"/>
+      <line x1="55" y1="60" x2="890" y2="60" stroke="${cGreen}" stroke-width="1.35" stroke-dasharray="5 4"/>
+      <text x="884" y="47" fill="${cGreen}" font-size="11" font-weight="600" text-anchor="end">1× 验收目标阈值线（达标区）</text>
+      <line x1="55" y1="242" x2="890" y2="242" stroke="${cAxis}" stroke-width="1.1"/>
+      <line x1="55" y1="24" x2="55" y2="242" stroke="${cAxis}" stroke-width="1.1"/>
+      <text x="48" y="45" fill="${cGreen}" font-size="10" text-anchor="end">达标</text>
+      <text x="48" y="124" fill="${cTick}" font-size="10" text-anchor="end">逼近</text>
+      <text x="48" y="236" fill="${cTick}" font-size="10" text-anchor="end">卡死</text>
+      ${[1,2,3,4,5,6,7,8,9,10,11,12].map(r => `<text x="${rx(r)}" y="262" fill="${cTick}" font-size="10.5" text-anchor="middle">R${r}</text>`).join('')}
+    `;
+
+    if (trajMode === 'both' || trajMode === 'bare') {
+      out += `<path d="${barePath}" fill="none" stroke="${cRed}" stroke-width="2" stroke-dasharray="5 4" opacity=".86"/>
+        <text x="${rx(12)-6}" y="212" fill="${cRedTx}" font-size="11" text-anchor="end">现状裸跑：打转超时失败</text>`;
+    }
+    if (trajMode === 'both' || trajMode === 'ax') {
+      out += `<line x1="${rx(9)}" y1="24" x2="${rx(9)}" y2="242" stroke="${cWarn}" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>
+        <line x1="${rx(11)}" y1="24" x2="${rx(11)}" y2="242" stroke="${cRed}" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>
+        <path d="${axPath}" fill="none" stroke="${cGreen}" stroke-width="2.4"/>`;
+      trajPoints.forEach((p, idx) => {
+        const x = rx(p.r), sel = idx === trajSel;
+        const fill = p.mark === '?' ? cWarn : p.mark === '!' ? cRed : cGreen;
+        out += `<g class="traj-node" data-tp="${idx}">
+          <rect x="${x - (sel ? 8 : 6)}" y="${p.axY - (sel ? 8 : 6)}" width="${sel ? 16 : 12}" height="${sel ? 16 : 12}" fill="${sel ? cSel : fill}" stroke="${fill}" stroke-width="${sel ? 2.5 : 1.2}"/>
+          ${p.mark ? `<text x="${x}" y="20" fill="${fill}" font-size="12" font-weight="700" text-anchor="middle">${p.mark}</text>` : ''}
+        </g>`;
+      });
+    }
+    svg.innerHTML = out;
+    $$('[data-tp]', svg).forEach(g => g.addEventListener('click', () => { trajSel = +g.dataset.tp; renderTraj(); }));
+
+    const cur = trajPoints[trajSel];
+    $('#traj-inspector').style.setProperty('--tc', cur.color);
+    $('#ti-tag').textContent = cur.tag;
+    $('#ti-title').textContent = cur.title;
+    $('#ti-desc').textContent = cur.desc;
+    $('#ti-gates').innerHTML = cur.gates.map(([n, st]) => `<div class="tg ${st}">${n}<br>${st === 'pass' ? '✓' : st === 'fail' ? '✕' : '·'}</div>`).join('');
+  }
+  onThemeChange = renderTraj;
+  $$('#traj-mode button').forEach(b => b.addEventListener('click', () => {
+    trajMode = b.dataset.tmode;
+    $$('#traj-mode button').forEach(el => el.setAttribute('aria-pressed', String(el === b)));
+    renderTraj();
+  }));
+  renderTraj();
+})();
+</script>
+</body>
+</html>

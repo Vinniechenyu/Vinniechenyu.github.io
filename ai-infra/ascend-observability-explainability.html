@@ -1,0 +1,1682 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>昇腾可观测可解释性体系 · 顶层规划与全景拆解</title>
+<style>
+:root {
+  --ss-bg: #111111;
+  --ss-surface: #181818;
+  --ss-inspector: #202020;
+  --ss-text: #e8e8e8;
+  --ss-text-secondary: #b4b4b4;
+  --ss-text-muted: #989898;
+  --ss-divider: #333333;
+  --ss-selection: #f2f2f2;
+  --ss-anomaly: #fd5644;
+  --ss-radius-panel: 0px;
+  --ss-ui-panel-radius: 0px;
+  --ss-motion-feedback: 160ms;
+  --ss-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Six semantic accents aligned with hw-native-sys-overview */
+  --cache: #aed3f8;
+  --tensor: #78d8ac;
+  --result: #ffb91b;
+  --model: #BCA0F3;
+  --timing: #F2C45F;
+  --fault: #fd5644;
+  --toolchain: #80E5D3;
+
+  --ink: #f0f0f0;
+  --text: #cfcfcf;
+  --muted: #a9a9a9;
+  --hair: #343434;
+  --paper: #111111;
+  --sans: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+  --mono: "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --pad: clamp(1.5rem, 4.6vw, 4.75rem);
+  --bar-height: 4.1rem;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--bar-height); overflow-anchor: none; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.76 var(--sans); -webkit-font-smoothing: antialiased; letter-spacing: .004em; }
+main { max-width: min(98vw, 89rem); margin: auto; }
+h1, h2, h3, h4, p, dl, dt, dd, figure, pre, ul, ol { margin: 0; }
+h1, h2, h3, h4 { font-family: var(--sans); font-weight: 430; color: #f0f0f0; }
+h2 { font-size: clamp(1.7rem, 2.55vw, 2.35rem); line-height: 1.35; letter-spacing: -.035em; text-wrap: balance; }
+h3 { font-size: clamp(1.22rem, 1.55vw, 1.48rem); line-height: 1.42; letter-spacing: -.02em; text-wrap: balance; }
+h4 { font-size: 1.04rem; line-height: 1.5; font-weight: 520; }
+p, dd, td, li { color: var(--text); text-wrap: pretty; }
+a, button, summary { cursor: pointer; color: inherit; text-decoration: none; touch-action: manipulation; }
+button { border: 0; background: none; font: inherit; padding: 0; }
+::selection { background: #3c3c3c; color: #fff; }
+[hidden] { display: none !important; }
+.mono, code { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+code { font-size: .88em; color: #e2e2e2; background: #202020; padding: .1em .38em; border-radius: 0; }
+pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: none; text-decoration: underline 2px; text-underline-offset: .28em; }
+.sg { display: inline-block; width: 1.12em; height: 1.12em; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.2em; flex-shrink: 0; }
+
+[data-liquid-glass="control"] { background: rgb(255 255 255 / 5%); border: 1px solid #3a3a3a; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 8px 24px rgb(0 0 0 / 28%); }
+[data-liquid-glass="panel"] { background: rgb(28 28 28 / 95%); border: 1px solid #3c3c3c; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 20px 56px rgb(0 0 0 / 50%); }
+
+[data-layer="E"], [data-part="E"], [data-guide="E"] { --path: var(--cache); }
+[data-layer="D"], [data-part="D"], [data-guide="D"] { --path: var(--model); }
+[data-layer="B"], [data-part="B"], [data-guide="B"] { --path: var(--timing); }
+[data-layer="A"], [data-part="A"], [data-guide="A"] { --path: var(--tensor); }
+[data-layer="C"], [data-part="C"], [data-guide="C"] { --path: var(--fault); }
+[data-layer="F"], [data-part="F"], [data-guide="F"] { --path: var(--toolchain); }
+
+/* Cover */
+.cover { display: flex; flex-direction: column; justify-content: center; min-height: min(100svh, 66rem); padding: 1.65rem clamp(1.5rem, 4vw, 4rem) 2rem; background: var(--paper); }
+.mast { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.mast-brand { display: flex; align-items: center; gap: .68rem; font-size: 1.05rem; font-weight: 500; letter-spacing: -.02em; }
+.mast-brand svg { width: 1.55rem; height: 1.55rem; }
+.mast-brand i { font: normal .95rem var(--mono); color: #8c8c8c; }
+.mast-brand strong { color: #b6b6b6; font-weight: 400; }
+.mast time { font: .86rem var(--mono); color: var(--muted); letter-spacing: .06em; }
+
+.stage { flex: auto; display: grid; grid-template-columns: 31% 39% 27%; justify-content: space-between; grid-template-rows: minmax(22rem, 1.65fr) minmax(9.5rem, 1fr) 3.7rem; position: relative; gap: .6rem 0; margin-top: 1.1rem; max-height: 60rem; }
+.identity { grid-area: 1/1/2/2; align-self: center; z-index: 2; }
+.identity h1 { font-size: clamp(2.15rem, 3.15vw, 3.15rem); font-weight: 520; line-height: 1.24; letter-spacing: -.032em; margin-bottom: 1.25rem; }
+.identity > p { color: var(--muted); font-size: .98rem; line-height: 1.82; max-width: 22.5em; }
+.start { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.25rem; margin-top: 1.6rem; }
+.start a { display: inline-flex; align-items: center; min-height: 2.55rem; gap: .46rem; padding: .3rem .12rem; font-size: .88rem; font-weight: 500; border-bottom: 1px solid #6e6e6e; transition: color .16s, border-color .16s, background .16s; }
+.start a:hover { color: #fff; border-color: #fff; }
+.start .cta-primary { background: #f0f0f0; color: #121212; border-radius: 0; padding: .48rem 1.1rem; border: 0; }
+.start .cta-primary:hover { background: #fff; color: #000; }
+
+.assembly { grid-area: 1/2/3/3; position: relative; min-height: 28rem; }
+.chip { position: absolute; inset: 0; display: block; margin: auto; width: 100%; height: 100%; overflow: visible; }
+.chip [data-layer] { cursor: pointer; outline: 0; color: var(--path); transition: color var(--ss-motion-feedback); }
+.chip [data-layer]:not(.preview, .pinned) { --path: #c8c8c8; }
+.chip [data-layer] .facet { fill-opacity: .065; stroke: #8d8d8d; stroke-opacity: .82; transition: fill-opacity .16s, stroke .16s; }
+.chip [data-layer] .rim { color: #9c9c9c; transition: color .16s; }
+.chip [data-layer] .field { color: #848484; pointer-events: none; }
+.chip [data-layer]:is(.preview, .pinned, :focus-visible) .facet { fill: currentColor; fill-opacity: .22; stroke: currentColor; stroke-opacity: 1; }
+.chip [data-layer].pinned .facet { fill-opacity: .34; }
+.chip [data-layer]:is(.preview, .pinned) .rim { color: var(--path); }
+
+.captions { grid-area: 1/3/3/4; align-self: center; display: grid; grid-template-rows: repeat(6, 1fr); position: relative; z-index: 2; height: 92%; max-height: 46rem; align-items: center; }
+.tagline { display: grid; grid-template-columns: 1.95rem minmax(0, 1fr) 1.05rem; align-items: start; gap: .52rem; padding: .52rem 0; color: #e2e2e2; line-height: 1.42; }
+.tagline:not(.preview, .pinned) { --path: #c8c8c8; }
+.tagline .code { display: grid; place-items: center; font: .86rem var(--mono); width: 1.62rem; aspect-ratio: 1; color: #c5c5c5; background: #232323; border-radius: 0; transition: background .16s, color .16s; }
+.layer-name b { display: block; font-weight: 490; font-size: 1.04rem; transition: color .16s; }
+.layer-name small { display: block; margin-top: .25rem; color: #a4a4a4; font-size: .82rem; line-height: 1.56; }
+.tagline .sg { color: #8e8e8e; width: 1rem; height: 1rem; margin-top: .2rem; transition: transform .16s, color .16s; }
+.tagline:is(.preview, .pinned) .code { background: var(--path); color: #111; font-weight: 600; }
+.tagline:is(.preview, .pinned) .layer-name b { color: color-mix(in srgb, var(--path) 82%, white); }
+.tagline:is(.preview, .pinned) .sg { color: var(--path); transform: translate(.1rem, -.1rem); }
+.tagline.pinned .layer-name b { text-decoration: underline; text-underline-offset: 5px; }
+.stage[data-mode="arch"] [data-prod], .stage[data-mode="prod"] [data-arch] { display: none; }
+
+.leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.leaders path { stroke: #646464; stroke-width: 1px; fill: none; transition: stroke .16s; }
+.leaders circle { fill: #909090; transition: fill .16s; }
+.leaders g:is(.preview, .pinned) path { stroke: var(--path); stroke-width: 1.5px; }
+.leaders g:is(.preview, .pinned) circle { fill: var(--path); }
+
+.reading { grid-area: 2/1/3/2; align-self: center; z-index: 2; }
+.facts { display: flex; gap: clamp(.9rem, 1.8vw, 2rem); flex-wrap: wrap; }
+.facts div { display: flex; flex-direction: column-reverse; gap: .3rem; }
+.facts dd { font: 380 2.05rem/1.1 var(--mono); color: #efefef; letter-spacing: -.05em; }
+.facts dt { font-size: .8rem; color: #a3a3a3; }
+.focuscopy { border-top: 1px solid #4c4c4c; padding-top: .55rem; max-width: 23rem; }
+.focuscopy-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.focuscopy b { font-size: 1.02rem; font-weight: 520; }
+.focuscopy button { width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border-radius: 0; color: #c4c4c4; }
+.focuscopy button:hover { background: #2c2c2c; color: #fff; }
+.focuscopy p { font-size: .9rem; line-height: 1.66; margin-top: .32rem; color: #ccc; }
+.focuscopy small { display: block; margin-top: .45rem; font: .78rem var(--mono); color: #9c9c9c; }
+
+.scope { grid-area: 3/1/4/3; justify-self: start; align-self: end; display: inline-flex; gap: .2rem; padding: .28rem; border-radius: 0; z-index: 2; }
+.scope button { font-size: .88rem; padding: .4rem 1.02rem; border-radius: 0; min-height: 36px; color: #cfcfcf; font-weight: 500; transition: background .16s, color .16s; }
+.scope button[aria-pressed="true"] { background: #fff; color: #111; }
+.scope button:not([aria-pressed="true"]):hover { background: rgb(255 255 255 / 11%); color: #fff; }
+.indexLink { grid-area: 3/3/4/4; justify-self: end; align-self: end; display: inline-flex; align-items: center; gap: .45rem; font-size: .88rem; min-height: 2.5rem; color: #cfcfcf; }
+.indexLink:hover { color: #fff; }
+
+/* Sticky Dock */
+.dock { position: sticky; top: 0; z-index: 40; background: rgb(17 17 17 / 96%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding-inline: var(--pad); border-bottom: 1px solid #303030; }
+.strip { display: flex; align-items: center; justify-content: space-between; min-height: 4rem; gap: 1rem; }
+.top { display: flex; align-items: center; gap: .58rem; white-space: nowrap; min-height: 44px; }
+.top b { font-size: .98rem; font-weight: 560; letter-spacing: -.02em; }
+.strip nav { display: flex; align-self: stretch; align-items: stretch; gap: clamp(1rem, 2.7vw, 2.8rem); justify-content: center; overflow-x: auto; scrollbar-width: none; }
+.strip nav::-webkit-scrollbar { display: none; }
+.strip nav a { position: relative; display: flex; align-items: center; padding: .6rem 0; font-size: .92rem; color: #a8a8a8; white-space: nowrap; transition: color .16s; }
+.strip nav a:hover { color: #f0f0f0; }
+.strip nav a[aria-current="true"] { color: #f8f8f8; font-weight: 520; }
+.strip nav a::after { content: ""; position: absolute; bottom: -1px; left: 0; width: 100%; height: 2px; background: #777; transform: scaleX(0); transition: transform .18s var(--ss-ease); }
+.strip nav a:hover::after, .strip nav a[aria-current="true"]::after { transform: scaleX(1); }
+.strip nav a[aria-current="true"]::after { background: #f2f2f2; }
+
+#contents { display: inline-flex; align-items: center; gap: .55rem; font-size: .86rem; color: #e6e6e6; min-height: 44px; padding-inline: .3rem; white-space: nowrap; }
+#contents i { width: 1.05rem; height: .54rem; position: relative; display: block; }
+#contents i::before, #contents i::after { content: ""; position: absolute; left: 0; right: 0; height: 1.5px; background: currentColor; transition: transform .2s; }
+#contents i::before { top: 0; }
+#contents i::after { bottom: 0; }
+#contents[aria-expanded="true"] i::before { transform: translateY(3.6px) rotate(45deg); }
+#contents[aria-expanded="true"] i::after { transform: translateY(-3.6px) rotate(-45deg); }
+#contents-grid { position: absolute; left: 1rem; right: 1rem; top: calc(100% + .35rem); padding: 1.5rem 2.2rem 2rem; max-height: calc(100dvh - 5rem); border-radius: 0; overflow: auto; }
+.index-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; }
+.index-cols b { display: block; padding-bottom: .7rem; margin-bottom: .4rem; border-bottom: 1px solid #444; font-size: .95rem; font-weight: 560; color: #f0f0f0; }
+.index-cols a, .index-cols button { display: block; width: 100%; text-align: left; padding: .48rem .65rem; border-radius: 0; font-size: .86rem; color: #d0d0d0; line-height: 1.45; transition: background .14s, color .14s; }
+.index-cols a i { font: .74rem var(--mono); color: #9c9c9c; margin-right: .55rem; }
+.index-cols a:hover, .index-cols button:hover { background: #444; color: #fff; }
+
+/* Sections */
+section[data-section] { padding: clamp(3.6rem, 5.5vw, 5.75rem) var(--pad); border-top: 1px solid #2b2b2b; background: var(--paper); }
+.kicker { display: flex; gap: .9rem; align-items: center; margin-bottom: 1.25rem; font-size: .88rem; }
+.kicker i { font: .88rem var(--mono); color: #efefef; }
+.kicker span { display: flex; align-items: center; gap: .85rem; color: #b4b4b4; font-weight: 500; }
+.kicker span::before { content: ""; display: block; width: 2.2rem; height: 1px; background: #646464; }
+.lead { max-width: 54rem; color: #b8b8b8; line-height: 1.78; margin: 1rem 0 2.6rem; font-size: 1.02rem; }
+.subunit { margin-top: 3.4rem; }
+.subunit > h3 { margin-bottom: .85rem; }
+.sub-lead { color: #b4b4b4; font-size: .96rem; max-width: 52rem; margin-bottom: 1.5rem; }
+
+.segment, .toggles { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem; padding: .22rem; border-radius: 0; background: #1a1a1a; border: 1px solid #333; }
+.segment button, .toggles button { border-radius: 0; padding: .42rem .98rem; min-height: 36px; font-size: .86rem; font-weight: 500; color: #c8c8c8; transition: background .15s, color .15s; }
+.segment button:hover, .toggles button:hover { background: rgb(255 255 255 / 9%); color: #fff; }
+.segment button[aria-pressed="true"], .toggles button[aria-pressed="true"] { background: #fff; color: #111; font-weight: 600; }
+.pill-btn { display: inline-flex; align-items: center; gap: .4rem; min-height: 36px; padding: .36rem 1rem; border-radius: 0; background: #272727; color: #eee; font-size: .85rem; font-weight: 500; transition: background .15s; }
+.pill-btn:hover { background: #3e3e3e; color: #fff; }
+
+/* Guide Storyboard */
+.guide-rail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid #353535; }
+.guide-stop { display: flex; align-items: center; justify-content: center; gap: .5rem; position: relative; padding: .82rem .4rem .92rem; font-size: .92rem; color: #b5b5b5; transition: color .15s, background .15s; }
+.guide-stop .g-idx { font: .78rem var(--mono); opacity: .75; }
+.guide-stop::after { content: ""; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: transparent; }
+.guide-stop:hover { color: #fff; background: #181818; }
+.guide-stop[aria-pressed="true"] { color: var(--mark, var(--tensor)); font-weight: 560; }
+.guide-stop[aria-pressed="true"]::after { background: var(--mark, var(--tensor)); }
+
+.guide-stage { border: 1px solid #2e2e2e; border-radius: 0; overflow: hidden; background: #161616; }
+.guide-screen { display: grid; grid-template-columns: 1fr 1fr; }
+.movie-side { display: flex; flex-direction: column; min-width: 0; }
+.life-side { background: #1c1b19; }
+.tech-side { background: #16181a; border-left: 1px solid #303030; }
+.scene-hd { display: flex; justify-content: space-between; align-items: center; padding: .95rem 1.5rem .75rem; font-size: .84rem; font-weight: 520; color: #cccccc; }
+.scene-hd span { display: flex; align-items: center; gap: .52rem; }
+.scene-hd span::before { content: ""; width: .48rem; height: .48rem; border-radius: 0; background: var(--mark, var(--tensor)); }
+.life-side .scene-hd span::before { background: #eda681; }
+.scene-tag { font: .76rem var(--mono); color: #9c9c9c; background: #262626; padding: .16rem .55rem; border-radius: 0; font-style: normal; }
+.scene-canvas { margin: 0 1.5rem; padding: 1.15rem 1.25rem; border-radius: 0; min-height: 11.2rem; display: flex; flex-direction: column; justify-content: center; gap: .7rem; }
+.life-side .scene-canvas { background: #141312; border: 1px solid #2c2926; }
+.tech-side .scene-canvas { background-color: #111315; background-image: radial-gradient(#34383d .8px, transparent .85px); background-size: .95rem .95rem; border: 1px solid #282c31; }
+.diff-box { display: grid; grid-template-columns: 4.5rem 1fr; gap: .5rem .8rem; align-items: baseline; font-size: .88rem; line-height: 1.58; }
+.diff-badge { font: .74rem var(--mono); text-align: center; padding: .16rem .45rem; border-radius: 0; }
+.diff-badge.before { background: color-mix(in srgb, var(--fault) 18%, #111); color: #ffb3aa; }
+.diff-badge.after { background: color-mix(in srgb, var(--tensor) 18%, #111); color: var(--tensor); }
+.diff-badge.contract { background: color-mix(in srgb, var(--cache) 18%, #111); color: var(--cache); }
+.film-voice { padding: 1.1rem 1.5rem 1.25rem; }
+.film-voice h3 { font-size: 1.14rem; font-weight: 520; margin-bottom: .35rem; color: #f2f2f2; }
+.film-voice p { font-size: .92rem; line-height: 1.68; color: #c4c4c4; }
+.film-player { display: flex; align-items: center; gap: 1.1rem; flex-wrap: wrap; background: #1f1f1f; border-top: 1px solid #323232; padding: .72rem 1.25rem; }
+.film-transport { display: flex; align-items: center; gap: .38rem; }
+.film-player button { min-height: 2.35rem; min-width: 2.35rem; display: inline-flex; justify-content: center; align-items: center; gap: .38rem; border-radius: 0; font-size: .86rem; color: #e6e6e6; padding-inline: .65rem; }
+.film-player button:hover:not(:disabled) { background: #343434; }
+.film-player button:disabled { color: #666; cursor: default; }
+#guide-play { background: #efefef; color: #121212; font-weight: 560; padding-inline: 1rem; }
+#guide-play:hover { background: #fff; color: #000; }
+.film-progress-wrap { flex: 1; display: flex; align-items: center; gap: .75rem; min-width: 11rem; }
+.film-bar { flex: 1; height: 4px; background: #3d3d3d; border-radius: 0; overflow: hidden; }
+.film-bar > i { display: block; height: 100%; background: var(--mark, var(--tensor)); transition: width .28s var(--ss-ease); }
+#guide-step-num { font: .82rem var(--mono); color: var(--mark, var(--tensor)); white-space: nowrap; }
+#guide-deep-link { margin-left: auto; font-size: .85rem; color: #dcdcdc; text-decoration: underline; text-underline-offset: .26rem; text-decoration-color: #666; }
+
+/* Cards, Stack, Tables */
+.stack-layers { display: grid; gap: .6rem; margin-top: 1.25rem; }
+.stack-row { display: grid; grid-template-columns: 11.5rem 16rem 1fr; gap: 1.2rem; align-items: center; padding: 1.05rem 1.35rem; border-radius: 0; background: #181818; border-left: 3px solid var(--layer-c, #888); }
+.stack-row .st-tag { font: .8rem var(--mono); color: var(--layer-c, #ccc); }
+.stack-row b { font-size: 1.02rem; font-weight: 540; color: #f0f0f0; }
+.stack-row p { font-size: .9rem; color: #c2c2c2; line-height: 1.62; }
+.tri-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.15rem; }
+.quad-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: .95rem; margin-top: 1.15rem; }
+.tcard { background: #181818; border: 1px solid #2b2b2b; border-radius: 0; padding: 1.35rem 1.45rem; }
+.tcard small { display: block; font: .78rem var(--mono); color: var(--c, #aaa); margin-bottom: .45rem; }
+.tcard h4 { font-size: 1.03rem; margin-bottom: .5rem; color: #f0f0f0; }
+.tcard p { font-size: .89rem; line-height: 1.66; color: #c0c0c0; }
+.note { padding: 1rem 1.35rem; margin-top: 1.5rem; border-left: 2px solid #8a8a8a; background: #171717; border-radius: 0; }
+.note strong { display: block; font-size: .98rem; color: #f0f0f0; margin-bottom: .28rem; }
+.note p { font-size: .92rem; color: #c4c4c4; }
+
+.wrap { overflow-x: auto; margin-top: 1rem; }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: .9rem; line-height: 1.62; }
+thead { border-top: 1.5px solid #dcdcdc; }
+th, td { border-bottom: 1px solid #303030; padding: .82rem .72rem; vertical-align: top; }
+thead th { background: #191919; color: #cccccc; font-weight: 520; font-size: .84rem; white-space: nowrap; }
+td:first-child { color: #efefef; font-weight: 520; }
+.badge { display: inline-block; font: .75rem var(--mono); padding: .12rem .5rem; border-radius: 0; background: #282828; color: #e2e2e2; white-space: nowrap; }
+.badge.p0 { background: color-mix(in srgb, var(--fault) 22%, #181818); color: #ffb4ab; }
+.badge.p1 { background: color-mix(in srgb, var(--timing) 20%, #181818); color: var(--timing); }
+.badge.p2 { background: color-mix(in srgb, var(--cache) 18%, #181818); color: var(--cache); }
+.badge.ok { background: color-mix(in srgb, var(--tensor) 18%, #181818); color: var(--tensor); }
+
+/* Architecture Map & Ribbon */
+.map-box { border: 1px solid #2f2f2f; border-radius: 0; overflow: hidden; background: #111; }
+.map-head { padding: 1.15rem 1.45rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid #2b2b2b; }
+.map { position: relative; aspect-ratio: 1000 / 380; background-image: radial-gradient(circle, #353535 .8px, transparent 1px); background-size: 1.15rem 1.15rem; background-color: #111; }
+.map > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.edge { color: #7d7d7d; }
+.edge path { stroke: currentColor; fill: none; stroke-width: 1.65; transition: opacity .2s, stroke .2s; }
+.edge.aux { color: #8d8d8d; }
+.edge.aux path { stroke-dasharray: 5 4; }
+.edge rect { fill: #111; stroke: #2b2b2b; stroke-width: 1px; }
+.edge text { text-anchor: middle; fill: #d0d0d0; font-size: 12.5px; font-weight: 500; transition: opacity .2s, fill .2s; }
+.edge.active { color: var(--edge-c, #fff); }
+.edge.active path { stroke: var(--edge-c, #fff); stroke-width: 2.1; }
+.edge.active rect { stroke: var(--edge-c, #fff); }
+.edge.active text { fill: var(--edge-c, #fff); }
+.map .dim { opacity: .22; }
+.map-node { position: absolute; border-radius: 0; padding: .62rem .82rem; display: flex; flex-direction: column; justify-content: center; gap: .18rem; background: color-mix(in srgb, var(--nc, #ccc) 15%, #121212); border: 1px solid color-mix(in srgb, var(--nc, #ccc) 45%, #222); color: #efefef; cursor: pointer; transition: opacity .2s, background .18s, border-color .18s; text-align: left; }
+.map-node:hover { background: color-mix(in srgb, var(--nc, #ccc) 26%, #121212); border-color: var(--nc, #fff); opacity: 1 !important; }
+.map-node.hub { background: var(--tensor); color: #111; border-color: var(--tensor); }
+.map-node.hub small { color: #1d2d25; }
+.map-node b { font-size: .92rem; font-weight: 580; line-height: 1.25; }
+.map-node small { font-size: .76rem; color: #c4c4c4; line-height: 1.35; }
+.map-foot { padding: .82rem 1.45rem; display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; border-top: 1px solid #2b2b2b; font-size: .84rem; color: #b6b6b6; }
+.map-key { display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; color: #9c9c9c; }
+.map-key i { display: inline-block; width: 1.3rem; border-top: 2px solid #9a9a9a; }
+.map-key.dash i { border-top-style: dashed; }
+#map-caption { margin-left: auto; color: #e2e2e2; }
+
+.ribbon { display: grid; grid-template-columns: repeat(4, 1fr); margin: 2.4rem 0 2rem; padding-block: 1.65rem; border-block: 1px solid #323232; }
+.rib-item { padding-inline: 1.45rem; display: flex; flex-direction: column; gap: .62rem; }
+.rib-item + .rib-item { border-left: 1px solid #303030; }
+.rib-item:first-child { padding-left: 0; }
+.rib-item:last-child { padding-right: 0; }
+.rib-head { display: flex; align-items: center; gap: .6rem; }
+.rib-head i { font: 500 .92rem var(--mono); color: var(--rc); }
+.rib-head b { font-size: 1.04rem; font-weight: 540; color: #f0f0f0; }
+.rib-item p { font-size: .89rem; line-height: 1.68; color: #b8b8b8; }
+
+/* Fault Accordions */
+.fault-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.faults { border-top: 1.5px solid #dcdcdc; }
+.fault { border-bottom: 1px solid #3c3c3c; }
+.fault summary { list-style: none; display: grid; grid-template-columns: 4.2rem 1fr 14rem 4.2rem 1.2rem; gap: .85rem; align-items: center; padding: 1.15rem .45rem; transition: background .14s; }
+.fault summary::-webkit-details-marker { display: none; }
+.fault summary:hover { background: #191919; }
+.fault summary .fid { font: .84rem var(--mono); color: var(--fault); }
+.fault summary b { font-size: 1.02rem; font-weight: 520; color: #f0f0f0; }
+.fault summary .fowner { font-size: .84rem; color: #a8a8a8; }
+.fault summary i.plus { width: 1rem; height: 1rem; display: grid; place-items: center; }
+.fault summary i.plus::before, .fault summary i.plus::after { content: ""; grid-area: 1/1; width: .85rem; height: 1.4px; background: #c5c5c5; }
+.fault summary i.plus::after { transform: rotate(90deg); }
+.fault[open] summary i.plus::after { display: none; }
+.fbody { display: grid; grid-template-columns: 1.35fr 1fr 1fr; background: #171717; border-radius: 0; padding: 1.25rem 0; margin: 0 0 1.05rem; }
+.fbody > div { padding: 0 1.35rem; }
+.fbody > div + div { border-left: 1px solid #2e2e2e; }
+.fbody h4 { font-size: .84rem; color: #9c9c9c; margin-bottom: .4rem; font-weight: 500; }
+.fbody > div:last-child h4 { color: var(--tensor); }
+.fbody p { font-size: .9rem; line-height: 1.66; color: #d0d0d0; }
+
+/* Contract Inspector */
+.demo { display: grid; grid-template-columns: 1.28fr 1fr; gap: 1rem; margin-top: 1.25rem; align-items: stretch; }
+.console { background: #18191b; border: 1px solid #2e3136; border-radius: 0; padding: 1.35rem 1.5rem; display: flex; flex-direction: column; min-width: 0; }
+.console-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-bottom: .85rem; margin-bottom: .85rem; border-bottom: 1px solid #2b2e33; }
+.console-top span { font: .82rem var(--mono); color: var(--toolchain); }
+.console pre { font: .8rem/1.64 var(--mono); color: #dce3ec; overflow: auto; max-height: 30rem; white-space: pre; tab-size: 2; }
+.decision { background: #181818; border: 1px solid #2c2c2c; border-radius: 0; padding: 1.5rem 1.65rem; display: flex; flex-direction: column; gap: 1rem; }
+.decision small { font: .8rem var(--mono); color: var(--tensor); }
+.decision h3 { font-size: 1.32rem; }
+.tag-row { display: flex; gap: .45rem; flex-wrap: wrap; }
+.tag-row b { font: .78rem var(--mono); padding: .22rem .65rem; border-radius: 0; background: #262626; color: #e2e2e2; font-weight: 500; }
+.tag-row b.hl { background: color-mix(in srgb, var(--tensor) 18%, #181818); color: var(--tensor); }
+.tag-row b.warn { background: color-mix(in srgb, var(--timing) 18%, #181818); color: var(--timing); }
+.fact-list { display: grid; gap: .78rem; }
+.fact { display: grid; grid-template-columns: 6.2rem 1fr; gap: .7rem; font-size: .9rem; line-height: 1.62; }
+.fact dt { color: #9f9f9f; font-weight: 520; }
+.fact dd { color: #d6d6d6; }
+
+/* Products, Scenarios, Roadmap */
+.filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.mat-bar { display: flex; align-items: center; gap: .45rem; }
+.mat-track { flex: 1; height: 8px; background: #262626; border-radius: 0; overflow: hidden; min-width: 5.5rem; position: relative; }
+.mat-now { height: 100%; background: #666; position: absolute; left: 0; top: 0; }
+.mat-target { height: 100%; background: var(--mc, var(--tensor)); opacity: .88; position: absolute; left: 0; top: 0; }
+.mat-val { font: .78rem var(--mono); color: #dcdcdc; min-width: 5.2rem; }
+
+.scenario { display: grid; grid-template-columns: 29% 1fr; gap: 4.5%; margin-top: 1.5rem; }
+.snav { border-top: 1.5px solid #e5e5e5; align-self: start; }
+.snav button { display: flex; align-items: center; gap: .95rem; width: 100%; padding: 1.05rem .85rem; border-bottom: 1px solid #3b3b3b; text-align: left; font-size: .98rem; color: #c8c8c8; border-radius: 0; transition: background .15s, color .15s; }
+.snav button span { font: .82rem var(--mono); color: #9c9c9c; white-space: nowrap; flex-shrink: 0; }
+.snav button i { margin-left: auto; font-style: normal; color: #7e7e7e; flex-shrink: 0; }
+.snav button:hover { background: #1c1c1c; color: #fff; }
+.snav button[aria-pressed="true"] { background: #efefef; color: #121212; font-weight: 580; border-radius: 0; border-bottom-color: #efefef; }
+.snav button[aria-pressed="true"] span, .snav button[aria-pressed="true"] i { color: #121212; }
+.scene { background: #181818; border: 1px solid #2e2e2e; border-radius: 0; padding: 1.85rem 2.1rem; min-height: 24rem; }
+.scene small { font: .8rem var(--mono); color: var(--sc, var(--tensor)); }
+.scene h3 { font-size: 1.48rem; margin: .45rem 0 .4rem; }
+.scene .question { color: #b8b8b8; font-size: .95rem; margin-bottom: 1.35rem; }
+.sc-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; margin-bottom: 1.45rem; }
+.sc-step { background: #121212; border: 1px solid #2d2d2d; border-top: 2px solid var(--sc, var(--tensor)); border-radius: 0; padding: .9rem .95rem; }
+.sc-step b { display: block; font: .76rem var(--mono); color: var(--sc, var(--tensor)); margin-bottom: .32rem; }
+.sc-step p { font-size: .85rem; line-height: 1.56; color: #d0d0d0; }
+
+.phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.25rem; }
+.phase { background: #181818; border: 1px solid #2e2e2e; border-top: 2px solid var(--pc); border-radius: 0; padding: 1.45rem 1.5rem; }
+.phase small { font: .78rem var(--mono); color: var(--pc); }
+.phase h3 { font-size: 1.18rem; margin: .35rem 0 .85rem; }
+.phase ul { padding-left: 1.15rem; display: grid; gap: .52rem; }
+.phase li { font-size: .89rem; line-height: 1.62; color: #c8c8c8; }
+
+.kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; margin-top: 1.25rem; }
+.kpi-card { background: #181818; border: 1px solid #2c2c2c; border-radius: 0; padding: 1.45rem 1.6rem; }
+.kpi-card h4 { font-size: 1.05rem; margin-bottom: 1.05rem; display: flex; justify-content: space-between; align-items: baseline; }
+.kpi-card h4 span { font: .78rem var(--mono); color: #9c9c9c; font-weight: 400; }
+.kpi-row { padding: .7rem 0; border-top: 1px solid #2b2b2b; }
+.kpi-top { display: flex; justify-content: space-between; gap: .8rem; font-size: .9rem; margin-bottom: .42rem; }
+.kpi-top b { color: #f0f0f0; font-weight: 520; }
+.kpi-top span { font: .82rem var(--mono); color: var(--kc, var(--tensor)); }
+.kpi-rail { height: 7px; background: #262626; border-radius: 0; overflow: hidden; }
+.kpi-rail i { display: block; height: 100%; background: var(--kc, var(--tensor)); border-radius: 0; }
+.kpi-row p { font-size: .82rem; color: #a4a4a4; margin-top: .32rem; }
+
+.gov-box { background: #181818; border: 1px solid #2c2c2c; border-radius: 0; padding: 1.4rem 1.55rem; }
+.gov-box h4 { margin-bottom: .8rem; font-size: 1.05rem; }
+.gov-box ol { padding-left: 1.2rem; display: grid; gap: .58rem; }
+.gov-box li { font-size: .9rem; line-height: 1.65; }
+.gov-box li strong { color: #f0f0f0; }
+
+/* Viz 1A: 5-Layer X-Ray Peel-Down */
+.viz-box { margin-top: 2.6rem; border: 1px solid #303030; background: #141414; }
+.viz-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.05rem 1.35rem; border-bottom: 1px solid #2b2b2b; background: #181818; }
+.viz-head h3 { font-size: 1.15rem; font-weight: 540; }
+.viz-tools { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.xray-grid { display: grid; grid-template-columns: 1.05fr 1.15fr; min-height: 22rem; }
+.xray-stack { padding: 1.25rem 1.35rem; border-right: 1px solid #2b2b2b; display: flex; flex-direction: column; gap: .45rem; position: relative; }
+.xray-slab {
+  display: grid; grid-template-columns: 4.8rem 1fr auto; gap: .75rem; align-items: center;
+  padding: .82rem .95rem; background: #191919; border: 1px solid #2e2e2e; border-left: 3px solid var(--xc);
+  text-align: left; color: #d5d5d5; transition: background .14s, border-color .14s;
+}
+.xray-slab:hover { background: #222; border-color: #555; border-left-color: var(--xc); }
+.xray-slab[aria-pressed="true"] { background: color-mix(in srgb, var(--xc) 16%, #141414); border-color: var(--xc); color: #fff; }
+.xray-slab .xlvl { font: .76rem var(--mono); color: var(--xc); }
+.xray-slab b { display: block; font-size: .92rem; font-weight: 540; color: #f0f0f0; }
+.xray-slab small { display: block; font-size: .78rem; color: #a8a8a8; margin-top: .12rem; }
+.xray-slab .xanchor { font: .72rem var(--mono); color: #b8b8b8; background: #111; border: 1px solid #333; padding: .15rem .45rem; white-space: nowrap; }
+.xray-detail { padding: 1.35rem 1.5rem; display: flex; flex-direction: column; gap: 1rem; background: #121212; }
+.xray-meta { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; padding-bottom: .75rem; border-bottom: 1px solid #2a2a2a; }
+.xray-meta small { font: .8rem var(--mono); color: var(--xc, var(--tensor)); }
+.xray-meta span { font: .76rem var(--mono); color: #9c9c9c; }
+.xray-code { background: #181a1c; border: 1px solid #2d3136; padding: .95rem 1.05rem; font: .8rem/1.62 var(--mono); color: #dce4ee; overflow-x: auto; white-space: pre; }
+.hw-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: .38rem; }
+.hw-unit { padding: .5rem .4rem; border: 1px solid #303030; background: #181818; text-align: center; font: .74rem var(--mono); color: #8c8c8c; }
+.hw-unit.hot { border-color: var(--fault); background: color-mix(in srgb, var(--fault) 20%, #141414); color: #ffd2cc; font-weight: 600; }
+.hw-unit.active { border-color: var(--timing); background: color-mix(in srgb, var(--timing) 18%, #141414); color: var(--timing); font-weight: 600; }
+.xray-note { font-size: .88rem; line-height: 1.65; color: #c4c4c4; border-left: 2px solid #555; padding-left: .85rem; }
+
+/* Viz 1B: Cross-Product Dependency DAG */
+.dag-wrap { position: relative; padding: 1.25rem 1.35rem 1rem; overflow-x: auto; }
+.dag-board { position: relative; min-width: 52rem; }
+.dag-cols { display: grid; grid-template-columns: 9.5rem repeat(3, 1fr); gap: .9rem; margin-bottom: .75rem; padding-bottom: .55rem; border-bottom: 1px solid #303030; }
+.dag-cols span { font: .8rem var(--mono); color: #a8a8a8; }
+.dag-lanes { display: grid; gap: .75rem; position: relative; z-index: 2; }
+.dag-lane { display: grid; grid-template-columns: 9.5rem repeat(3, 1fr); gap: .9rem; align-items: stretch; }
+.dag-label { display: flex; flex-direction: column; justify-content: center; padding: .6rem .75rem; background: #191919; border-left: 3px solid var(--lc); }
+.dag-label b { font-size: .88rem; color: #f0f0f0; }
+.dag-label small { font: .72rem var(--mono); color: #9c9c9c; margin-top: .15rem; }
+.dag-cell { display: flex; flex-direction: column; gap: .45rem; }
+.dag-node {
+  padding: .62rem .72rem; background: #191919; border: 1px solid #323232;
+  text-align: left; transition: opacity .16s, border-color .16s, background .16s;
+}
+.dag-node:hover { border-color: #888; background: #222; }
+.dag-node code { font-size: .72rem; padding: .08rem .32rem; margin-right: .35rem; background: #111; color: var(--lc, #ddd); }
+.dag-node b { font-size: .84rem; font-weight: 540; color: #efefef; }
+.dag-node small { display: block; font-size: .75rem; color: #a2a2a2; margin-top: .22rem; line-height: 1.4; }
+.dag-node.is-selected { border-color: #fff; background: #262626; }
+.dag-node.is-up { border-color: var(--timing); background: color-mix(in srgb, var(--timing) 14%, #151515); }
+.dag-node.is-down { border-color: var(--tensor); background: color-mix(in srgb, var(--tensor) 14%, #151515); }
+.dag-node.is-dim { opacity: .24; }
+.dag-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.dag-svg path { fill: none; stroke: #444; stroke-width: 1.25; stroke-dasharray: 4 3; transition: stroke .16s, opacity .16s; }
+.dag-svg path.hi-up { stroke: var(--timing); stroke-width: 2; stroke-dasharray: none; }
+.dag-svg path.hi-down { stroke: var(--tensor); stroke-width: 2; stroke-dasharray: none; }
+.dag-svg path.is-dim { opacity: .15; }
+.dag-foot { padding: .82rem 1.35rem; border-top: 1px solid #2b2b2b; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: .84rem; color: #c4c4c4; background: #181818; }
+.dag-legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .78rem; color: #a8a8a8; }
+.dag-legend i { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; vertical-align: -1px; }
+@media (max-width: 900px) { .xray-grid { grid-template-columns: 1fr; } .xray-stack { border-right: 0; border-bottom: 1px solid #2b2b2b; } }
+
+footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.8rem var(--pad); border-top: 1px solid #2e2e2e; font-size: .85rem; color: #a5a5a5; }
+.sibling-link { color: var(--cache); text-decoration: underline; text-underline-offset: 4px; }
+.dock-actions, .mast-right { display: flex; align-items: center; gap: .85rem; }
+.theme-toggle { display: inline-flex; align-items: center; gap: .38rem; font: .82rem var(--mono); color: #e2e2e2; border: 1px solid #4a4a4a; background: #1c1c1c; padding: .34rem .78rem; min-height: 34px; white-space: nowrap; transition: background .15s, color .15s, border-color .15s; }
+.theme-toggle:hover { background: #2e2e2e; color: #fff; border-color: #888; }
+
+/* ================= LIGHT MODE (Swiss Architectural Paper) ================= */
+html[data-theme="light"] {
+  --ss-bg: #f5f5f3;
+  --ss-surface: #ffffff;
+  --ss-text: #141414;
+  --ss-text-secondary: #525252;
+  --ss-text-muted: #6e6e6e;
+  --ss-divider: #d4d4d0;
+  --ss-selection: #141414;
+  --ss-anomaly: #c82e20;
+  --cache: #1d5fa7;
+  --tensor: #0f7651;
+  --result: #a86b00;
+  --model: #633da8;
+  --timing: #9c6200;
+  --fault: #c82e20;
+  --toolchain: #0d7268;
+  --ink: #141414;
+  --text: #363636;
+  --muted: #5c5c5c;
+  --hair: #d4d4d0;
+  --paper: #f5f5f3;
+  color-scheme: light;
+}
+html[data-theme="light"] ::selection { background: #141414; color: #fff; }
+html[data-theme="light"] h1, html[data-theme="light"] h2, html[data-theme="light"] h3, html[data-theme="light"] h4,
+html[data-theme="light"] .facts dd, html[data-theme="light"] .kicker i, html[data-theme="light"] .top b,
+html[data-theme="light"] .stack-row b, html[data-theme="light"] .tcard h4, html[data-theme="light"] .note strong,
+html[data-theme="light"] td:first-child, html[data-theme="light"] .rib-head b, html[data-theme="light"] .fault summary b,
+html[data-theme="light"] .kpi-top b, html[data-theme="light"] .gov-box li strong, html[data-theme="light"] .film-voice h3,
+html[data-theme="light"] .dag-label b, html[data-theme="light"] .dag-node b, html[data-theme="light"] .xray-slab b { color: #141414; }
+html[data-theme="light"] .mast-brand strong, html[data-theme="light"] .lead, html[data-theme="light"] .sub-lead,
+html[data-theme="light"] .identity > p, html[data-theme="light"] .layer-name small, html[data-theme="light"] .facts dt,
+html[data-theme="light"] .kicker span, html[data-theme="light"] .tcard p, html[data-theme="light"] .stack-row p,
+html[data-theme="light"] .note p, html[data-theme="light"] .rib-item p, html[data-theme="light"] .fbody p,
+html[data-theme="light"] .film-voice p, html[data-theme="light"] .phase li, html[data-theme="light"] .xray-note,
+html[data-theme="light"] .sc-step p, html[data-theme="light"] .scene .question, html[data-theme="light"] .fact dd { color: #444; }
+html[data-theme="light"] .fact dt, html[data-theme="light"] .fbody h4, html[data-theme="light"] .kpi-row p,
+html[data-theme="light"] .dag-node small, html[data-theme="light"] .xray-slab small, html[data-theme="light"] footer { color: #636363; }
+html[data-theme="light"] section[data-section], html[data-theme="light"] footer { border-color: #d6d6d2; }
+html[data-theme="light"] .dock { background: rgb(245 245 243 / 96%); border-bottom-color: #d0d0cc; }
+html[data-theme="light"] .strip nav a { color: #5c5c5c; }
+html[data-theme="light"] .strip nav a:hover, html[data-theme="light"] .strip nav a[aria-current="true"] { color: #111; }
+html[data-theme="light"] .strip nav a[aria-current="true"]::after { background: #111; }
+html[data-theme="light"] #contents, html[data-theme="light"] .indexLink { color: #1a1a1a; }
+html[data-theme="light"] .theme-toggle { color: #1a1a1a; background: #fff; border-color: #bdbdb8; }
+html[data-theme="light"] .theme-toggle:hover { background: #141414; color: #fff; border-color: #141414; }
+html[data-theme="light"] [data-liquid-glass="panel"] { background: rgb(255 255 255 / 96%); border-color: #c8c8c4; box-shadow: 0 18px 48px rgb(0 0 0 / 12%); }
+html[data-theme="light"] [data-liquid-glass="control"] { background: #eaeae6; border-color: #cccccc; box-shadow: none; }
+html[data-theme="light"] .index-cols b { color: #141414; border-bottom-color: #d4d4d0; }
+html[data-theme="light"] .index-cols a, html[data-theme="light"] .index-cols button { color: #333; }
+html[data-theme="light"] .index-cols a:hover, html[data-theme="light"] .index-cols button:hover { background: #e8e8e4; color: #000; }
+html[data-theme="light"] .start a { border-bottom-color: #888; color: #141414; }
+html[data-theme="light"] .start .cta-primary, html[data-theme="light"] #guide-play { background: #141414; color: #fff; }
+html[data-theme="light"] .start .cta-primary:hover, html[data-theme="light"] #guide-play:hover { background: #000; color: #fff; }
+html[data-theme="light"] .segment, html[data-theme="light"] .toggles { background: #ecece8; border-color: #cececa; }
+html[data-theme="light"] .segment button, html[data-theme="light"] .toggles button, html[data-theme="light"] .scope button { color: #444; }
+html[data-theme="light"] .segment button:hover, html[data-theme="light"] .toggles button:hover, html[data-theme="light"] .scope button:hover { background: rgb(0 0 0 / 6%); color: #000; }
+html[data-theme="light"] .segment button[aria-pressed="true"], html[data-theme="light"] .toggles button[aria-pressed="true"], html[data-theme="light"] .scope button[aria-pressed="true"] { background: #141414; color: #fff; }
+html[data-theme="light"] .pill-btn { background: #e6e6e2; color: #1a1a1a; border: 1px solid #cccccc; }
+html[data-theme="light"] .pill-btn:hover { background: #141414; color: #fff; border-color: #141414; }
+html[data-theme="light"] code { background: #e8e8e4; color: #1a1a1a; }
+html[data-theme="light"] .chip > path { stroke: #b8b8b2; opacity: .7; }
+html[data-theme="light"] .chip #grain circle { fill: #8a8a84; opacity: .28; }
+html[data-theme="light"] .chip [data-layer]:not(.preview, .pinned) { --path: #767670; }
+html[data-theme="light"] .chip [data-layer] path[fill="#151515"] { fill: #ffffff; }
+html[data-theme="light"] .chip [data-layer] path[fill="#131313"] { fill: #e2e2dc; }
+html[data-theme="light"] .chip [data-layer] circle[fill="#111"],
+html[data-theme="light"] .chip [data-layer] circle[fill="#1a1a1a"] { fill: #ffffff; }
+html[data-theme="light"] .chip [data-layer] .rim { opacity: .42; }
+html[data-theme="light"] .chip [data-layer] .facet { stroke: #a6a6a0; fill: #ffffff; fill-opacity: .04; stroke-opacity: .9; }
+html[data-theme="light"] .chip [data-layer]:is(.preview, .pinned) .facet { fill: currentColor; fill-opacity: .11; stroke: currentColor; stroke-width: 1.35; }
+html[data-theme="light"] .chip [data-layer]:is(.preview, .pinned) .rim { opacity: .75; }
+html[data-theme="light"] .tagline { color: #222; }
+html[data-theme="light"] .tagline .code { background: #e8e8e4; color: #3a3a38; border: 1px solid #d4d4ce; }
+html[data-theme="light"] .tagline:is(.preview, .pinned) .code { background: var(--path); color: #fff; border-color: var(--path); }
+html[data-theme="light"] .tagline:is(.preview, .pinned) .layer-name b { color: var(--path); }
+html[data-theme="light"] .leaders path { stroke: #bcbcb6; }
+html[data-theme="light"] .leaders circle { fill: #989892; }
+html[data-theme="light"] .focuscopy { border-top-color: #c4c4be; }
+html[data-theme="light"] .focuscopy p { color: #333; }
+html[data-theme="light"] .guide-stage, html[data-theme="light"] .map-box, html[data-theme="light"] .viz-box { background: #fff; border-color: #d0d0cc; }
+html[data-theme="light"] .guide-rail, html[data-theme="light"] .map-head, html[data-theme="light"] .viz-head, html[data-theme="light"] .map-foot, html[data-theme="light"] .dag-foot, html[data-theme="light"] .film-player { background: #efefec; border-color: #d4d4d0; }
+html[data-theme="light"] .guide-stop { color: #555; }
+html[data-theme="light"] .guide-stop:hover { background: #e6e6e2; color: #000; }
+html[data-theme="light"] .life-side { background: #faf9f6; }
+html[data-theme="light"] .tech-side { background: #f4f6f8; border-left-color: #d4d4d0; }
+html[data-theme="light"] .life-side .scene-canvas { background: #ffffff; border-color: #d8d5ce; }
+html[data-theme="light"] .tech-side .scene-canvas { background-color: #ffffff; background-image: radial-gradient(#cfd4da .85px, transparent .9px); border-color: #cfd5dc; }
+html[data-theme="light"] .scene-hd { color: #333; }
+html[data-theme="light"] .scene-tag { background: #e5e5e1; color: #444; }
+html[data-theme="light"] .diff-badge.before { background: #fdecea; color: #a82317; }
+html[data-theme="light"] .diff-badge.after { background: #e6f6ef; color: #0c6645; }
+html[data-theme="light"] .diff-badge.contract { background: #e8f1fb; color: #195291; }
+html[data-theme="light"] .film-player button { color: #222; }
+html[data-theme="light"] .film-player button:hover:not(:disabled) { background: #dcdcd6; }
+html[data-theme="light"] .film-bar, html[data-theme="light"] .kpi-rail, html[data-theme="light"] .mat-track { background: #dcdcd8; }
+html[data-theme="light"] #guide-deep-link { color: #222; }
+html[data-theme="light"] .stack-row, html[data-theme="light"] .tcard, html[data-theme="light"] .note,
+html[data-theme="light"] .decision, html[data-theme="light"] .scene, html[data-theme="light"] .phase,
+html[data-theme="light"] .kpi-card, html[data-theme="light"] .gov-box, html[data-theme="light"] .fbody,
+html[data-theme="light"] .dag-label, html[data-theme="light"] .dag-node, html[data-theme="light"] .xray-slab,
+html[data-theme="light"] .xray-detail { background: #ffffff; border-color: #d4d4d0; }
+html[data-theme="light"] .sc-step { background: #f8f8f6; border-color: #d8d8d4; }
+html[data-theme="light"] .console, html[data-theme="light"] .xray-code { background: #f0f1f3; border-color: #d0d4da; color: #1b222c; }
+html[data-theme="light"] .console-top { border-bottom-color: #d2d6dc; }
+html[data-theme="light"] .console pre { color: #1b222c; }
+html[data-theme="light"] thead { border-top-color: #141414; }
+html[data-theme="light"] thead th { background: #eaeae6; color: #222; }
+html[data-theme="light"] th, html[data-theme="light"] td, html[data-theme="light"] .fault, html[data-theme="light"] .kpi-row, html[data-theme="light"] .ribbon, html[data-theme="light"] .rib-item { border-color: #d4d4d0; }
+html[data-theme="light"] .faults, html[data-theme="light"] .snav { border-top-color: #141414; }
+html[data-theme="light"] .fault summary:hover, html[data-theme="light"] .snav button:hover, html[data-theme="light"] .xray-slab:hover, html[data-theme="light"] .dag-node:hover { background: #ecece8; color: #000; }
+html[data-theme="light"] .snav button { color: #333; border-bottom-color: #d4d4d0; }
+html[data-theme="light"] .snav button[aria-pressed="true"] { background: #141414; color: #fff; border-bottom-color: #141414; }
+html[data-theme="light"] .snav button[aria-pressed="true"] span, html[data-theme="light"] .snav button[aria-pressed="true"] i { color: #fff; }
+html[data-theme="light"] .badge { background: #e6e6e2; color: #222; }
+html[data-theme="light"] .badge.p0 { background: #fdecea; color: #a82317; }
+html[data-theme="light"] .badge.p1 { background: #fbf2de; color: #8c5700; }
+html[data-theme="light"] .badge.p2 { background: #e8f1fb; color: #195291; }
+html[data-theme="light"] .badge.ok { background: #e6f6ef; color: #0c6645; }
+html[data-theme="light"] .tag-row b { background: #eaeae6; color: #222; }
+html[data-theme="light"] .tag-row b.hl { background: #e6f6ef; color: #0c6645; }
+html[data-theme="light"] .tag-row b.warn { background: #fbf2de; color: #8c5700; }
+html[data-theme="light"] .map { background-color: #fafaf8; background-image: radial-gradient(circle, #d4d4ce .8px, transparent 1px); background-size: 1.2rem 1.2rem; }
+html[data-theme="light"] .edge { color: #8c8c86; }
+html[data-theme="light"] .edge.aux { color: #9a9a94; }
+html[data-theme="light"] .edge rect { fill: #ffffff; stroke: #dcdcd6; stroke-width: 1px; }
+html[data-theme="light"] .edge text { fill: #2c2c2a; font-weight: 520; }
+html[data-theme="light"] .edge.active { color: var(--edge-c, #141414); }
+html[data-theme="light"] .edge.active rect { fill: #ffffff; stroke: var(--edge-c, #141414); stroke-width: 1.2px; }
+html[data-theme="light"] .edge.active text { fill: var(--edge-c, #141414); font-weight: 600; }
+html[data-theme="light"] .map-node {
+  background: #ffffff;
+  border: 1px solid #d4d4ce;
+  border-left: 3.5px solid var(--nc, #555);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 4%);
+  color: #141414;
+}
+html[data-theme="light"] .map-node:hover {
+  background: color-mix(in srgb, var(--nc, #333) 5%, #ffffff);
+  border-color: var(--nc, #141414);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 7%);
+}
+html[data-theme="light"] .map-node b { color: #141414; }
+html[data-theme="light"] .map-node small { color: #555552; }
+html[data-theme="light"] .map-node.hub {
+  background: #ffffff;
+  color: #141414;
+  border: 1.5px solid #1c1c1a;
+  border-top: 4px solid var(--tensor);
+  border-left: 1.5px solid #1c1c1a;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 7%);
+}
+html[data-theme="light"] .map-node.hub:hover { background: #f6fbf9; border-color: var(--tensor); }
+html[data-theme="light"] .map-node.hub b { color: #0f5c40; }
+html[data-theme="light"] .map-node.hub small { color: #444442; }
+html[data-theme="light"] .map .dim { opacity: .28; }
+html[data-theme="light"] #map-caption, html[data-theme="light"] .dag-foot, html[data-theme="light"] .mat-val { color: #222; }
+html[data-theme="light"] .xray-stack { background: #f4f4f0; border-color: #d4d4d0; }
+html[data-theme="light"] .xray-slab { background: #ffffff; border: 1px solid #d6d6d0; border-left: 3px solid var(--xc); box-shadow: 0 1px 3px rgb(0 0 0 / 3%); }
+html[data-theme="light"] .xray-slab[aria-pressed="true"] { background: color-mix(in srgb, var(--xc) 6%, #ffffff); border-color: var(--xc); border-left-width: 4px; color: #141414; box-shadow: 0 4px 12px rgb(0 0 0 / 6%); }
+html[data-theme="light"] .xray-slab .xanchor { background: #f4f4f0; border-color: #d2d2cc; color: #333; }
+html[data-theme="light"] .hw-unit { background: #f5f5f2; border-color: #d2d2cc; color: #555; }
+html[data-theme="light"] .hw-unit.hot { background: #fdf0ee; border-color: var(--fault); color: #a82317; }
+html[data-theme="light"] .hw-unit.active { background: #fdf6e6; border-color: var(--timing); color: #8c5700; }
+html[data-theme="light"] .dag-wrap { background: #fafaf8; }
+html[data-theme="light"] .dag-cols { border-bottom-color: #d0d0ca; }
+html[data-theme="light"] .dag-cols span { color: #555; font-weight: 540; }
+html[data-theme="light"] .dag-label { background: #ffffff; border: 1px solid #d6d6d0; border-left: 3.5px solid var(--lc); }
+html[data-theme="light"] .dag-node { background: #ffffff; border: 1px solid #d6d6d0; box-shadow: 0 1px 3px rgb(0 0 0 / 3%); }
+html[data-theme="light"] .dag-node code { background: #f2f2ee; border: 1px solid #dcdcd6; color: var(--lc); }
+html[data-theme="light"] .dag-node.is-selected { border: 1.5px solid #141414; background: #ffffff; box-shadow: 0 6px 16px rgb(0 0 0 / 9%); }
+html[data-theme="light"] .dag-node.is-up { background: #fef9ed; border-color: var(--timing); }
+html[data-theme="light"] .dag-node.is-down { background: #effaf5; border-color: var(--tensor); }
+html[data-theme="light"] .dag-svg path { stroke: #c4c4be; stroke-width: 1.35; }
+html[data-theme="light"] .dag-svg path.hi-up { stroke: var(--timing); stroke-width: 2.2; }
+html[data-theme="light"] .dag-svg path.hi-down { stroke: var(--tensor); stroke-width: 2.2; }
+html[data-theme="light"] .fbody > div + div { border-left-color: #dcdcd8; }
+
+@media (max-width: 1100px) {
+  .demo { grid-template-columns: 1fr; }
+  .ribbon, .quad-cards { grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  .rib-item:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .sc-steps { grid-template-columns: 1fr 1fr; }
+  .index-cols { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 820px) {
+  .stage { grid-template-columns: 1fr; grid-template-rows: auto 23rem auto auto auto; gap: 1.1rem; }
+  .identity { grid-area: 1/1/2/2; } .assembly { grid-area: 2/1/3/2; min-height: 22rem; }
+  .captions { grid-area: 3/1/4/2; height: auto; } .reading { grid-area: 4/1/5/2; } .scope { grid-area: 5/1/6/2; }
+  .indexLink, .leaders, .strip nav { display: none; }
+  .guide-screen, .tri-cards, .quad-cards, .phases, .kpi-grid, .scenario, .ribbon, .sc-steps { grid-template-columns: 1fr; }
+  .tech-side { border-left: 0; border-top: 1px solid #303030; }
+  .guide-rail { grid-template-columns: repeat(3, 1fr); }
+  .stack-row { grid-template-columns: 1fr; gap: .35rem; }
+  .fault summary { grid-template-columns: 3.4rem 1fr 1.2rem; }
+  .fault summary .fowner, .fault summary .badge { display: none; }
+  .fbody { grid-template-columns: 1fr; gap: .8rem; }
+  .fbody > div + div { border-left: 0; border-top: 1px solid #2c2c2c; padding-top: .8rem; }
+  .rib-item { border-left: 0 !important; padding-inline: 0 !important; }
+  .map { aspect-ratio: auto; min-height: 28rem; }
+}
+@media print {
+  .dock, .scope, .indexLink, .film-player, .segment, .toggles, .pill-btn, .start { display: none !important; }
+  body, main, section, .cover { background: #fff !important; color: #111 !important; }
+  p, dd, td, li, h1, h2, h3, h4, b, strong { color: #111 !important; }
+}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ==================== COVER ==================== -->
+<section id="intro" class="cover" aria-labelledby="main-title">
+  <div class="mast">
+    <div class="mast-brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M12 2 1.5 7.5 12 13l10.5-5.5zM1.5 12l10.5 5.5L22.5 12M1.5 16.5 12 22l10.5-5.5"/>
+      </svg>
+      <span>ascend-observability</span><i>/</i><strong>专项一 · 可观测可解释性体系</strong>
+    </div>
+    <div class="mast-right">
+      <time datetime="2026-12-26">2026.12.26 · v1.0</time>
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅色模式">☀ 浅色</button>
+    </div>
+  </div>
+
+  <div class="stage" id="cover-stage" data-mode="arch">
+    <div class="identity">
+      <h1 id="main-title">昇腾可观测与<br>可解释性体系</h1>
+      <p>系统性消除编译自动化与底层硬件的「信任赤字」：让编译态、精度态、性能态与运行异常态从“算完即弃的黑盒”，升级为“契约先行、跨层可溯、因果可解释”的透明体系。</p>
+      <div class="start">
+        <a class="cta-primary" href="#guide">从 6 个排障时刻读起 <svg viewBox="0 0 20 20" class="sg"><path d="M10 3v14M4.5 11.5 10 17l5.5-5.5"/></svg></a>
+        <a href="#contracts">查看核心契约 <svg viewBox="0 0 20 20" class="sg"><path d="M10 3v14M4.5 11.5 10 17l5.5-5.5"/></svg></a>
+      </div>
+    </div>
+
+    <div class="assembly">
+      <svg class="chip" id="cover-chip" viewBox="0 0 520 748" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="可观测可解释性六层体系">
+        <defs><pattern id="grain" x="-98" y="-98" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.2" fill="#c4c4c4" opacity="0.32"/></pattern></defs>
+        <path d="M48 94v560M472 94v560M260 170v560" fill="none" stroke="#8f8f8f" stroke-width="1" opacity="0.4" stroke-dasharray="2 7" pointer-events="none"/>
+
+        <g data-layer="F" tabindex="0">
+          <g transform="translate(0 654)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 654)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><path d="M-74 24H74M-52 24Q-32 24 -24 0T4 -26H36Q52 -26 56 0T74 24" fill="none" stroke="currentColor" stroke-width="4" opacity=".82"/><circle cx="-74" cy="24" r="10" fill="currentColor"/><circle cx="-24" cy="24" r="10" fill="currentColor"/><circle cx="24" cy="24" r="10" fill="currentColor"/><circle cx="74" cy="24" r="10" fill="currentColor"/><circle cx="2" cy="-26" r="10" fill="currentColor"/><circle cx="36" cy="-26" r="10" fill="currentColor"/></g>
+        </g>
+
+        <g data-layer="C" tabindex="0">
+          <g transform="translate(0 542)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 542)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><path d="M-78 0H-52L-39 -20L-27 16L-15 0H-2L14 -56L30 48L43 -12L53 0H78" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="14" cy="-56" r="16" fill="currentColor" opacity=".22"/><circle cx="14" cy="-56" r="9" fill="currentColor"/></g>
+        </g>
+
+        <g data-layer="A" tabindex="0">
+          <g transform="translate(0 430)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 430)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><g transform="translate(6 6) scale(.92)"><rect x="-68" y="-68" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="-33" y="-68" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="2" y="-68" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="37" y="-68" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="-68" y="-33" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="-33" y="-33" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="2" y="-33" width="30" height="30" rx="0" opacity="1" fill="currentColor"/><rect x="37" y="-33" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="-68" y="2" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="-33" y="2" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><rect x="2" y="2" width="30" height="30" rx="0" opacity=".68" fill="currentColor"/><rect x="37" y="2" width="30" height="30" rx="0" opacity=".26" fill="currentColor"/><circle cx="17" cy="-18" r="6" fill="#111"/></g></g>
+        </g>
+
+        <g data-layer="B" tabindex="0">
+          <g transform="translate(0 318)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 318)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><g transform="translate(6 6) scale(.92)"><rect x="-78" y="-54" width="156" height="17" rx="0" opacity=".12" fill="currentColor"/><rect x="-78" y="-54" width="38" height="17" rx="0" fill="currentColor"/><rect x="-32" y="-54" width="56" height="17" rx="0" fill="currentColor"/><rect x="-78" y="-24" width="156" height="17" rx="0" opacity=".12" fill="currentColor"/><rect x="-70" y="-24" width="58" height="17" rx="0" opacity=".62" fill="currentColor"/><rect x="-4" y="-24" width="52" height="17" rx="0" fill="currentColor"/><rect x="-78" y="6" width="156" height="17" rx="0" opacity=".12" fill="currentColor"/><rect x="-36" y="6" width="36" height="17" rx="0" opacity=".62" fill="currentColor"/><rect x="8" y="6" width="52" height="17" rx="0" fill="currentColor"/></g></g>
+        </g>
+
+        <g data-layer="D" tabindex="0">
+          <g transform="translate(0 206)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 206)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><g transform="translate(6 6) scale(.92)"><path d="M-66 -26L-22 -58M-66 -26L-22 -18M-66 26L-22 -18M-66 26L-22 22M-22 -58L24 -44M-22 -18L24 0M-22 22L24 0M24 -44L66 -24M24 0L66 -24M24 0L66 24" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".6"/><circle cx="-66" cy="-26" r="9.5" fill="currentColor"/><circle cx="-66" cy="26" r="9.5" fill="currentColor"/><circle cx="-22" cy="-58" r="9.5" fill="currentColor"/><circle cx="-22" cy="-18" r="9.5" fill="currentColor"/><circle cx="-22" cy="22" r="9.5" fill="currentColor"/><circle cx="24" cy="-44" r="9.5" fill="currentColor"/><circle cx="24" cy="0" r="9.5" fill="currentColor"/><circle cx="66" cy="-24" r="9.5" fill="currentColor"/><circle cx="66" cy="24" r="9.5" fill="currentColor"/></g></g>
+        </g>
+
+        <g data-layer="E" tabindex="0">
+          <g transform="translate(0 94)"><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#131313" transform="translate(0 5)"/><path class="rim" d="M48 0v5l212 76.32L472 5V0L260 76.32Z" fill="currentColor" opacity=".27"/><path d="M260 -76.32L472 0 260 76.32 48 0Z" fill="#151515"/><path class="facet" d="M260 -76.32L472 0 260 76.32 48 0Z" fill="currentColor" stroke-width="1.05"/><path class="rim" d="M48 0L260 76.32L472 0" fill="none" stroke="currentColor" stroke-width="1.5"/></g>
+          <g transform="matrix(1 .36 -1 .36 260 94)"><g class="field"><rect x="-98" y="-98" width="196" height="196" opacity=".68" fill="url(#grain)"/><path d="M-93 -75v-18h18M75 -93h18v18M93 75v18h-18M-75 93h-18v-18" fill="none" stroke="currentColor" stroke-width="1.8"/></g><circle cx="-68" cy="-32" r="8" fill="currentColor"/><circle cx="-36" cy="-32" r="8" fill="currentColor"/><circle cx="-4" cy="-32" r="8" fill="currentColor"/><circle cx="28" cy="-32" r="8" fill="currentColor"/><circle cx="-68" cy="4" r="8" fill="currentColor"/><circle cx="-36" cy="4" r="8" fill="currentColor"/><circle cx="-4" cy="4" r="8" fill="currentColor"/><circle cx="28" cy="4" r="8" fill="currentColor" opacity=".25"/><circle cx="-68" cy="40" r="8" fill="currentColor"/><circle cx="-36" cy="40" r="8" fill="currentColor" opacity=".25"/></g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="captions" id="cover-captions">
+      <a class="tagline" href="#products" data-part="E"><span class="code">E</span><span class="layer-name"><b data-arch>知识与排障案例图谱</b><b data-prod>昇腾社区 · GitCode</b><small data-arch>症状→证据→根因→解法的结构化案例与硬件原理图谱。</small><small data-prod>hiascend 词条与 GitCode Issue/案例直链反哺排障。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#atlas" data-part="D"><span class="code">D</span><span class="layer-name"><b data-arch>多视图联动消费面</b><b data-prod>MindStudio Insight · pypto-vscode</b><small data-arch>CLI 摘要先行，联动工作台承接，IDE 轻量内联预告。</small><small data-prod>一份契约驱动多消费面，终结“七个孤立 Dashboard”。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#contracts" data-part="B"><span class="code">B</span><span class="layer-name"><b data-arch>性能与内存安全归因</b><b data-prod>MindStudio msProf · msOpProf · msSanitizer</b><small data-arch>Roofline 瓶颈、流水 Bubble、显存越界与数据竞争。</small><small data-prod>从原始 PMU/波形升级为 Guided Analysis 规则归因。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#contracts" data-part="A"><span class="code">A</span><span class="layer-name"><b data-arch>精度对齐与五级证据账本</b><b data-prod>MindStudio msProbe · PyPTO 12 模式</b><small data-arch>可比性门禁、首差夹逼、输入替换隔离根因与传播。</small><small data-prod>整合现有配置检查与交叉打桩，按五级账本不越级。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#contracts" data-part="C"><span class="code">C</span><span class="layer-name"><b data-arch>编译决策与运行轨迹记录</b><b data-prod>PyPTO · PTOAS · simpler · CANN GE</b><small data-arch>decisions.json 落盘、稳定 decision_id 与 L3 强告警。</small><small data-prod>暴露“推翻了什么用户意图、代价是多少、怎么 --fix”。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+      <a class="tagline" href="#products" data-part="F"><span class="code">F</span><span class="layer-name"><b data-arch>底层事实源头与源码映射</b><b data-prod>CANN（ACL · 毕昇 · Runtime · HCCL）</b><small data-arch>暴露硬件 PMU/异常现场、错误码语义与 -lineinfo 映射。</small><small data-prod>打通源码行 ↔ Pass/IR ↔ AscendC/pto-isa ↔ 硬件事件。</small></span><svg viewBox="0 0 20 20" class="sg"><path d="M5 15 15 5M6 5h9v9"/></svg></a>
+    </div>
+
+    <svg class="leaders" id="cover-leaders" aria-hidden="true">
+      <g data-guide="E"><path/><circle r="2.8"/></g><g data-guide="D"><path/><circle r="2.8"/></g>
+      <g data-guide="B"><path/><circle r="2.8"/></g><g data-guide="A"><path/><circle r="2.8"/></g>
+      <g data-guide="C"><path/><circle r="2.8"/></g><g data-guide="F"><path/><circle r="2.8"/></g>
+    </svg>
+
+    <div class="reading" aria-live="polite">
+      <dl class="facts" id="cover-facts">
+        <div><dt>观测对象域</dt><dd>04</dd></div>
+        <div><dt>核心病灶</dt><dd>10</dd></div>
+        <div><dt>公共契约</dt><dd>03</dd></div>
+        <div><dt>标杆场景</dt><dd>04</dd></div>
+      </dl>
+      <div class="focuscopy" id="cover-focus" hidden>
+        <div class="focuscopy-head"><b id="fc-title"></b><button type="button" id="fc-close" aria-label="返回总览"><svg viewBox="0 0 20 20" class="sg"><path d="M4 4l12 12M16 4 4 16"/></svg></button></div>
+        <p id="fc-body"></p><small id="fc-meta"></small>
+      </div>
+    </div>
+
+    <div class="scope" data-liquid-glass="control" role="group" aria-label="切换分层标注视角">
+      <button type="button" data-scope="arch" aria-pressed="true">能力分层</button>
+      <button type="button" data-scope="prod" aria-pressed="false">产品承接</button>
+    </div>
+
+    <a class="indexLink" href="ascend-ai-friendly.html"><span>关联专项：AI 亲和体系规划 →</span></a>
+  </div>
+</section>
+
+<!-- ==================== STICKY DOCK ==================== -->
+<div class="dock">
+  <div class="strip">
+    <a class="top" href="#intro"><svg width="21" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 1.5 7.5 12 13l10.5-5.5zM1.5 12l10.5 5.5L22.5 12M1.5 16.5 12 22l10.5-5.5"/></svg><b>可观测可解释性体系</b></a>
+    <nav id="top-nav" aria-label="报告分篇">
+      <a href="#guide">全景扫盲</a>
+      <a href="#atlas">四层架构</a>
+      <a href="#diagnosis">病灶清单</a>
+      <a href="#contracts">核心契约</a>
+      <a href="#products">产品落位</a>
+      <a href="#scenarios">标杆场景</a>
+      <a href="#roadmap">路线与指标</a>
+    </nav>
+    <div class="dock-actions">
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="切换深浅色模式">☀ 浅色</button>
+      <button type="button" id="contents" aria-expanded="false" aria-controls="contents-grid"><span>目录</span><i></i></button>
+    </div>
+  </div>
+  <div id="contents-grid" data-liquid-glass="panel" hidden>
+    <div class="index-cols">
+      <div><b>一 · 扫盲与物理真相</b><a href="#intro"><i>00</i>封面 · 六层体系视图</a><a href="#guide"><i>01</i>6 个排障时刻对照导览</a><a href="#stack-primer"><i>01b</i>昇腾四层版图与硬件三真相</a><a href="#concepts"><i>01c</i>四概念辨析与行业标杆</a></div>
+      <div><b>二 · 架构与病灶诊断</b><a href="#atlas"><i>02</i>四层能力架构与四铁律</a><a href="#xray-viz"><i>02b</i>五层 X 光穿透切面图</a><a href="#diagnosis"><i>03</i>10 项核心病灶（O1–O10）</a><a href="#precision-scenes"><i>03b</i>三类精度场景与 12 模式</a></div>
+      <div><b>三 · 契约与产品落位</b><a href="#contracts"><i>04</i>三份核心可观测契约 v1</a><a href="#products"><i>05</i>四主体官方 Backlog</a><a href="#dag-viz"><i>05b</i>跨主体依赖排期 DAG</a><a href="#maturity"><i>05c</i>L0–L4 成熟度定档矩阵</a></div>
+      <div><b>四 · 场景、路线与协同</b><a href="#scenarios"><i>06</i>四大北极星场景（O-S1–S4）</a><a href="#roadmap"><i>07</i>演进路线、KPI 与拍板项</a><a href="ascend-ai-friendly.html"><i>↗</i>跳转：AI 亲和体系专项</a><button type="button" onclick="window.print()">⎙ 打印 / 导出 PDF</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SECTION 01: #guide ==================== -->
+<section id="guide" data-section>
+  <div class="kicker"><i>01</i><span>全景知识扫盲 · 从黑盒考古到因果透明</span></div>
+  <h2>定位一次昇腾问题的 6 个时刻：为什么今天只能靠专家“考古”？</h2>
+  <p class="lead">缺的从来不是画图能力，而是系统在执行那一刻掌握的事实没有留下结构化痕迹。点击下方 6 个排障时刻，对比<strong>当前黑盒现状</strong>与<strong>可观测可解释性体系</strong>的差异。</p>
+
+  <div class="guide-stage" id="guide-widget">
+    <div class="guide-rail" role="tablist">
+      <button type="button" class="guide-stop" data-gstep="0" aria-pressed="true"><span class="g-idx">01</span>采信号</button>
+      <button type="button" class="guide-stop" data-gstep="1" aria-pressed="false"><span class="g-idx">02</span>建映射</button>
+      <button type="button" class="guide-stop" data-gstep="2" aria-pressed="false"><span class="g-idx">03</span>判意图</button>
+      <button type="button" class="guide-stop" data-gstep="3" aria-pressed="false"><span class="g-idx">04</span>查精度</button>
+      <button type="button" class="guide-stop" data-gstep="4" aria-pressed="false"><span class="g-idx">05</span>找瓶颈</button>
+      <button type="button" class="guide-stop" data-gstep="5" aria-pressed="false"><span class="g-idx">06</span>交结论</button>
+    </div>
+
+    <div class="guide-screen">
+      <div class="movie-side life-side">
+        <div class="scene-hd"><span id="g-l-hd">当前现状 · 黑盒排障</span><em class="scene-tag" id="g-l-tag">信任赤字</em></div>
+        <div class="scene-canvas">
+          <div class="diff-box"><span class="diff-badge before">真实痛点</span><div id="g-l-pain"></div></div>
+          <div class="diff-box"><span class="diff-badge before">直接后果</span><div id="g-l-cost"></div></div>
+        </div>
+        <div class="film-voice"><h3 id="g-l-title"></h3><p id="g-l-desc"></p></div>
+      </div>
+
+      <div class="movie-side tech-side">
+        <div class="scene-hd"><span id="g-r-hd">体系目标 · 契约与可解释</span><em class="scene-tag" id="g-r-tag">L1–L4 能力</em></div>
+        <div class="scene-canvas">
+          <div class="diff-box"><span class="diff-badge contract">底层契约</span><div id="g-r-contract"></div></div>
+          <div class="diff-box"><span class="diff-badge after">体验跃迁</span><div id="g-r-gain"></div></div>
+        </div>
+        <div class="film-voice"><h3 id="g-r-title"></h3><p id="g-r-desc"></p></div>
+      </div>
+    </div>
+
+    <div class="film-player">
+      <div class="film-transport">
+        <button type="button" id="guide-prev">← 上一步</button>
+        <button type="button" id="guide-play">▶ 播放</button>
+        <button type="button" id="guide-next">下一步 →</button>
+      </div>
+      <div class="film-progress-wrap"><span id="guide-step-num">01 / 06</span><div class="film-bar"><i id="guide-bar-fill" style="width:16.66%"></i></div></div>
+      <a id="guide-deep-link" href="#contracts">查看对应契约规范 →</a>
+    </div>
+  </div>
+
+  <!-- 1b: Stack & Hardware Truths -->
+  <div class="subunit" id="stack-primer">
+    <h3>昇腾全栈官方五层版图与达芬奇硬件三大物理真相</h3>
+    <div class="stack-layers">
+      <div class="stack-row" style="--layer-c:var(--cache)"><span class="st-tag">L5 · 知识与开源生态</span><b>昇腾社区（hiascend.com）&amp; GitCode</b><p>文档中心、错误码结构化词条、硬件架构原理图谱、GitCode 开源仓 Issue/SIG 与实战排障案例库。</p></div>
+      <div class="stack-row" style="--layer-c:var(--model)"><span class="st-tag">L4 · 全流程调测工具链</span><b>MindStudio 工具链（独立工具品牌）</b><p><code>msProbe</code>（全场景精度调试与比对）、<code>msProf</code> / <code>msOpProf</code>（整网/单算子剖析与仿真）、<code>MindStudio Insight</code>（可视化调优平台）、<code>msSanitizer</code>（内存安全/竞态）、<code>msDebug</code>（在板单步调试）。</p></div>
+      <div class="stack-row" style="--layer-c:var(--tensor)"><span class="st-tag">L3 · 高层编程与编译栈</span><b>PyPTO 生态（hw-native-sys）</b><p><code>pypto</code>（多级 IR 与 Pass）+ <code>PTOAS</code>（LLVM/MLIR 后端）+ <code>simpler</code>（设备调度/DFX）+ <code>pto-isa</code>（跨代 Tile ISA）+ <code>pypto-vscode</code>（三栏联动 Toolkit）。</p></div>
+      <div class="stack-row" style="--layer-c:var(--toolchain)"><span class="st-tag">L2 · 异构计算架构底座</span><b>CANN（底层事实源头）</b><p><code>AscendCL (ACL)</code>、<code>GE</code>（图引擎）、<code>AscendC</code>、<code>毕昇编译器</code>、<code>AOL/aclnn/CATLASS</code> 算子库、<code>Runtime/Driver</code>、<code>HCCL</code>、<code>AOE</code> 与 plog 异常栈。</p></div>
+      <div class="stack-row" style="--layer-c:var(--timing)"><span class="st-tag">L1 · 物理执行层</span><b>昇腾 NPU（达芬奇架构）</b><p>Cube / Vector / Scalar 计算单元 + MTE1–3 / FixPipe 搬运引擎 + 显式多级存储（HBM ↔ L2 ↔ L1 / L0A·B·C / UB）。</p></div>
+    </div>
+
+    <div class="tri-cards">
+      <div class="tcard"><small style="--c:var(--fault)">物理真相 01 · 片上内存刚性受限</small><h4>UB / L1 必须显式切分与复用</h4><p>不同于大缓存自动兜底，NPU 算子若 Pass 内存复用失效、32B 对齐违规或双缓冲超限，直接触发 UB OOM 或回退串行，必须显性解释容量与生命周期。</p></div>
+      <div class="tcard"><small style="--c:var(--timing)">物理真相 02 · 流水掩盖决定性能</small><h4>慢在 Bubble 与同步边，而非纯算力</h4><p>MTE 搬运与 Cube/Vector 计算是否重叠、是否被 WAR 同步边或保守串行化打断，是性能调优的核心因果，必须从波形翻译为归因结论。</p></div>
+      <div class="tcard"><small style="--c:var(--tensor)">物理真相 03 · 数值与布局高度敏感</small><h4>累加位宽、归约顺序与布局变换</h4><p>FP16/BF16 与 FP32 累加策略（如 P·V）、ND ↔ FRACTAL_NZ 物理落位、Tile 切分归约与融合重排均会影响数值，必须有门禁与逐级证据账本。</p></div>
+    </div>
+  </div>
+
+  <!-- 1c: Concepts, 4 Domains & Industry Benchmarks -->
+  <div class="subunit" id="concepts">
+    <h3>概念辨析、昇腾四域观测全景与行业标杆对标</h3>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>概念</th><th>回答的核心问题</th><th>昇腾体系具体落点</th><th>当前主要短板</th></tr></thead>
+        <tbody>
+          <tr><td>监控 Monitoring</td><td>挂了没？慢了没？偏了没？</td><td>利用率告警、Cosine 超阈、编译退出码</td><td>只亮红绿灯，不告诉原因与方向</td></tr>
+          <tr><td>可观测性 Observability</td><td>系统内部发生了什么？</td><td>暴露编译、精度、性能、运行异常四域信号</td><td>工具多而割裂，采集开销与配置门槛高</td></tr>
+          <tr><td>可追踪性 Traceability</td><td>对应哪行源码 / 哪次决策？</td><td>稳定 <code>decision_id</code> + 源码 ↔ IR ↔ Kernel ↔ 硬件四向映射</td><td><strong>核心断点</strong>：目录重构失联、融合后丢源码行</td></tr>
+          <tr><td>可解释性 Explainability</td><td><strong>为什么会这样？怎么改？</strong></td><td>L3 意图推翻告警、可比性门禁、Roofline/Bubble 自动归因、<code>--fix</code></td><td><strong>最大短板</strong>：编译器算完即弃，排障靠源码考古</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="quad-cards" style="margin-top:1.35rem">
+      <div class="tcard"><small style="--c:var(--fault)">观测域 01 · 编译态</small><h4>Graph / IR / Pass 决策</h4><p>融合、Tiling 尺寸、内存空间推导、内存复用五道门、同步插入，以及用户显式意图是否被静默降级。</p></div>
+      <div class="tcard"><small style="--c:var(--tensor)">观测域 02 · 精度态</small><h4>数值对齐与误差传播</h4><p>整网→层→算子→Tile→元素位级；Cosine / Max Abs / Rel-p99 / NaN；CPU Golden / GPU vs NPU 对照。</p></div>
+      <div class="tcard"><small style="--c:var(--timing)">观测域 03 · 性能态</small><h4>通信、调度与微架构</h4><p>HCCL 通信掩盖、Host ACL 下发、Roofline 算力/带宽瓶颈、Cube/Vector/MTE 利用率与流水 Bubble。</p></div>
+      <div class="tcard"><small style="--c:var(--cache)">观测域 04 · 运行异常态</small><h4>报错栈与硬件现场</h4><p>Host/Device 异常栈、AICore 越界/非法地址、显存与片上 UB 溢出、多卡死锁与同步信号丢失。</p></div>
+    </div>
+
+    <div class="wrap" style="margin-top:1.45rem">
+      <table>
+        <thead><tr><th>行业标杆</th><th>核心亮点</th><th>对昇腾可观测可解释性体系的借鉴</th></tr></thead>
+        <tbody>
+          <tr><td>NVIDIA Nsight Systems / Compute</td><td>硬件 PMU 颗粒度细；<code>-lineinfo</code> 直指源码行；<strong>Guided Analysis</strong> 自动把原始指标翻译为 Roofline 瓶颈与优化建议</td><td>CANN 毕昇补齐 <code>-lineinfo</code> 级映射，MindStudio <code>msProf / msOpProf</code> 升级 Guided Analysis 归因引擎</td></tr>
+          <tr><td>PyTorch <code>dynamo.explain</code> / <code>tlparse</code></td><td>专门破解自动编译黑盒，结构化输出每次 Graph Break 的原因、源码位置与影响</td><td>PyPTO <code>decisions.json</code> 与 L3 意图冲突告警应上升为全栈编译可解释标准</td></tr>
+          <tr><td>Rust 编译器（<code>rustc</code>）</td><td>报错精确到具体代码 span、带错误编号直连文档、阐明违反的约束并给 <code>help:</code> 补丁</td><td>CANN 与 PyPTO 报错统一语义化，给出硬件消费现场与可执行修复出口</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 02: #atlas ==================== -->
+<section id="atlas" data-section>
+  <div class="kicker"><i>02</i><span>顶层架构 · 一份契约，三端消费</span></div>
+  <h2>产品不是界面，是事实与决策记录；CLI、Studio 与 IDE 是它的消费面</h2>
+  <p class="lead">按 <strong>L1 可观测采集 → L2 跨层可关联 → L3 因果可解释 → L4 修复可行动</strong> 搭统一骨架。上游把决策与事实落盘为唯一契约，所有界面与 CI 门禁同源消费，绝不各自重算。</p>
+
+  <div class="map-box">
+    <div class="map-head">
+      <h3>全栈可观测可解释数据与消费流</h3>
+      <div class="toggles" id="map-toggles" role="group">
+        <button type="button" data-map="all" aria-pressed="true">全景总览</button>
+        <button type="button" data-map="compile" aria-pressed="false">编译决策链</button>
+        <button type="button" data-map="precision" aria-pressed="false">精度证据链</button>
+        <button type="button" data-map="perf" aria-pressed="false">性能与异常链</button>
+      </div>
+    </div>
+
+    <div class="map" id="arch-map">
+      <svg viewBox="0 0 1000 380" preserveAspectRatio="none">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1.5 8.5 5 1 8.5z" fill="currentColor"/></marker></defs>
+        <g class="edge" data-groups="all compile" style="--edge-c:var(--fault)"><path d="M235 95 H376" marker-end="url(#arr)"/><rect x="255" y="81" width="102" height="22" rx="0"/><text x="306" y="96">decisions.json</text></g>
+        <g class="edge" data-groups="all precision" style="--edge-c:var(--tensor)"><path d="M235 190 H376" marker-end="url(#arr)"/><rect x="252" y="176" width="108" height="22" rx="0"/><text x="306" y="191">precision_evid</text></g>
+        <g class="edge" data-groups="all perf" style="--edge-c:var(--timing)"><path d="M235 285 H376" marker-end="url(#arr)"/><rect x="252" y="271" width="108" height="22" rx="0"/><text x="306" y="286">diagnostic/perf</text></g>
+        <g class="edge" data-groups="all compile precision perf" style="--edge-c:var(--tensor)"><path d="M618 190 H748" marker-end="url(#arr)"/><rect x="634" y="176" width="100" height="22" rx="0"/><text x="684" y="191">Finding↔Decision</text></g>
+        <g class="edge aux" data-groups="all compile perf" style="--edge-c:var(--cache)"><path d="M862 140 V240" marker-end="url(#arr)"/><rect x="810" y="178" width="104" height="22" rx="0"/><text x="862" y="193">错误码 / 案例直链</text></g>
+      </svg>
+
+      <button type="button" class="map-node" data-groups="all compile" style="--nc:var(--fault); left:3%; top:14%; width:20.5%; height:22%"><b>编译态源头（PyPTO · PTOAS · GE）</b><small>Pass 决策、意图冲突、内存复用五道门</small></button>
+      <button type="button" class="map-node" data-groups="all precision" style="--nc:var(--tensor); left:3%; top:40%; width:20.5%; height:22%"><b>精度态源头（MindStudio msProbe）</b><small>配置检查门禁、分层 dump、交叉打桩回放</small></button>
+      <button type="button" class="map-node" data-groups="all perf" style="--nc:var(--timing); left:3%; top:66%; width:20.5%; height:22%"><b>性能与异常（msProf/OpProf · CANN）</b><small>PMU/Pipe 计数、msSanitizer、Runtime 异常栈</small></button>
+
+      <button type="button" class="map-node hub" data-groups="all compile precision perf" style="--nc:var(--tensor); left:38%; top:33%; width:23.8%; height:34%"><b>统一可观测契约与溯源层</b><small>稳定 decision_id / op_uid · 四向映射（源码↔IR↔Kernel↔硬件）· 五级证据账本</small></button>
+
+      <button type="button" class="map-node" data-groups="all compile precision perf" style="--nc:var(--model); left:75%; top:14%; width:22%; height:24%"><b>多消费面（CLI · Insight · pypto-vscode）</b><small>CLI L3 摘要与 CI 门禁 · Insight / Studio 联动 · IDE 内联</small></button>
+      <button type="button" class="map-node" data-groups="all compile perf" style="--nc:var(--cache); left:75%; top:62%; width:22%; height:24%"><b>昇腾社区 &amp; GitCode 案例图谱</b><small>结构化错误词条 · 硬件原理 · Issue 实战反哺</small></button>
+    </div>
+
+    <div class="map-foot">
+      <span class="map-key"><i></i>主观测与契约流</span>
+      <span class="map-key dash"><i></i>社区知识直链与反哺</span>
+      <span id="map-caption">所有消费面严格读取同一份上游契约，禁止各界面私自重算。</span>
+    </div>
+  </div>
+
+  <!-- 4 Iron Rules -->
+  <div class="ribbon">
+    <div class="rib-item" style="--rc:var(--tensor)"><div class="rib-head"><i>01</i><b>契约优先于界面</b></div><p>核心交付物是上游落盘的 <code>decisions.json</code> 与诊断契约，CLI、Studio、IDE 均是它的消费面，共享唯一真相。</p></div>
+    <div class="rib-item" style="--rc:var(--fault)"><div class="rib-head"><i>02</i><b>默认一行，L3 强打断</b></div><p>L0 永不刷屏；只有“可机器判定地推翻用户显式意图”才触发 L3 强制告警，并记录 ack 后的修复行为校准判据。</p></div>
+    <div class="rib-item" style="--rc:var(--model)"><div class="rib-head"><i>03</i><b>证据等级不越级</b></div><p>先过可比性门禁再谈差异；端到端首差不等于确认根因；逐级校验必需证据，显式指出缺口与下一步探针。</p></div>
+    <div class="rib-item" style="--rc:var(--timing)"><div class="rib-head"><i>04</i><b>override 落源码不落 UI</b></div><p>所有修复建议以“复制源码 override 补丁”形式进入 Git 与 Code Review，杜绝配置漂移与跨环境静默丢失。</p></div>
+  </div>
+
+  <!-- Viz 1A: 5-Layer Vertical Peel-Down X-Ray -->
+  <div class="viz-box" id="xray-viz">
+    <div class="viz-head">
+      <h3>交互可视化 · 五层 X 光穿透切面图（源码 ↔ 达芬奇硬件）</h3>
+      <div class="viz-tools">
+        <div class="segment" id="xray-case" role="group" aria-label="切换案例">
+          <button type="button" data-xcase="0" aria-pressed="true">Case 1 · MemoryReuse WAR (+38 µs)</button>
+          <button type="button" data-xcase="1" aria-pressed="false">Case 2 · Sparse FA UB 溢出 (+16 KiB)</button>
+        </div>
+        <div class="segment" id="xray-view" role="group" aria-label="切换人机消费视角">
+          <button type="button" data-xview="human" aria-pressed="true">人类工作台视角</button>
+          <button type="button" data-xview="ai" aria-pressed="false">AI 同源摘要视角</button>
+        </div>
+      </div>
+    </div>
+    <div class="xray-grid">
+      <div class="xray-stack" id="xray-stack"></div>
+      <div class="xray-detail" id="xray-detail">
+        <div class="xray-meta"><small id="xd-layer"></small><span id="xd-owner"></span></div>
+        <h4 id="xd-title"></h4>
+        <div class="xray-code" id="xd-code"></div>
+        <div class="hw-strip" id="xd-hw"></div>
+        <p class="xray-note" id="xd-note"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="subunit">
+    <h3>消费面落地优先级：CLI 先行 → 独立 Studio 承接 → IDE 内联最后</h3>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>消费面</th><th>在场时机</th><th>核心承载功能</th><th>为什么这样分工</th><th>阶段</th></tr></thead>
+        <tbody>
+          <tr><td>CLI &amp; CI 门禁</td><td>编译完成 / 自动化回归</td><td>一行摘要、L3 强告警、<code>explain --fix</code>、<code>--diff</code>、CI <code>--fail-on-l3</code></td><td>最便宜的需求验证面：如果 CLI 一行摘要没人点开，GUI 也不会有人看；CI 可永久拦住决策漂移</td><td><span class="badge p0">P0 先行</span></td></tr>
+          <tr><td>独立 Studio 工作台</td><td>带着错值或慢来深度排查</td><td>对象时间线、地址×生命周期、执行序泳道、精度 12 模式、跨仓决策 diff</td><td>排查跨仓（pypto → PTOAS → CANN），需要多栏对象级联动选中，IDE 侧栏塞不下</td><td><span class="badge p1">P1 承接</span></td></tr>
+          <tr><td>IDE 内联（Toolkit）</td><td>编写代码当下</td><td>轻量化决策清单、L3 ack、点击跳源码行、编译前内联预告</td><td>决策与源码强相关，但前置轻量分析成本最高，须在前两者跑通后补齐</td><td><span class="badge p2">P2 补齐</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 03: #diagnosis ==================== -->
+<section id="diagnosis" data-section>
+  <div class="kicker"><i>03</i><span>现状病灶 · 自动化与底层的信任赤字</span></div>
+  <h2>10 项核心可观测可解释性病灶（O1–O10）与三类精度场景</h2>
+  <p class="lead">围绕编译态、精度态、性能态与运行异常态，系统拆解当前导致开发者“看不见、串不起、讲不清、交不出”的 10 个根因病灶。</p>
+
+  <div class="fault-bar">
+    <h3>可观测可解释性病灶清单（点击展开实证与治本抓手）</h3>
+    <button type="button" class="pill-btn" id="toggle-all-faults">全部展开</button>
+  </div>
+  <div id="diag-obs" class="faults"></div>
+
+  <div class="subunit" id="precision-scenes">
+    <h3>精度专项深拆：三类用户场景 × 四阶段 12 模式</h3>
+    <p class="sub-lead">精度调试不应按工具模块切分，而应按“用户已知状态”分流，共享同一条「可比性门禁 → 定位夹逼 → 定向取证 → 五级结论与复现交接」诊断子旅程。</p>
+    <div class="tri-cards">
+      <div class="tcard"><small style="--c:var(--tensor)">精度场景 01 · 位置未知</small><h4>整网 → 算子递进定位</h4><p>仅知最终 Loss/推理指标异常。通过首差区间夹逼与输入替换隔离上游传播层，从 46 层整网快速收敛到首个及第二独立根因算子。</p></div>
+      <div class="tcard"><small style="--c:var(--cache)">精度场景 02 · 对象已知</small><h4>GPU → NPU 迁移结果验证</h4><p>已有迁移对象与双端结果。先过可比性门禁剔除 seed/权重/配置噪声，再做语义对照与融合边界展开、三路对照与受控探针验收。</p></div>
+      <div class="tcard"><small style="--c:var(--timing)">精度场景 03 · 算子自验证</small><h4>CPU Golden vs AscendC 对标</h4><p>算子开发阶段尚未进整网。在 Block×Loop 执行矩阵中锁定最早超阈坐标，切换 ND/FRACTAL_NZ 元素物理落位与边界补测定位数值或搬运问题。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 04: #contracts ==================== -->
+<section id="contracts" data-section>
+  <div class="kicker"><i>04</i><span>核心公共契约 v1 · 工程接口规范</span></div>
+  <h2>三份可观测可解释性核心契约：唯一数据源定义</h2>
+  <p class="lead">CANN、PyPTO 与社区共同遵循以下三份结构化 JSON Schema（同时天然作为「AI 亲和专项」中 Agent 读取系统状态的同源上下文）。</p>
+
+  <div class="segment" id="contract-tabs" role="tablist">
+    <button type="button" data-ctab="0" aria-pressed="true">01 decisions.json（编译决策）</button>
+    <button type="button" data-ctab="1" aria-pressed="false">02 precision_evidence.json（精度账本）</button>
+    <button type="button" data-ctab="2" aria-pressed="false">03 diagnostic_perf.json（异常与流水归因）</button>
+  </div>
+
+  <div class="demo">
+    <div class="console">
+      <div class="console-top">
+        <span id="c-filename"></span>
+        <button type="button" class="pill-btn" id="c-copy">复制示例</button>
+      </div>
+      <pre><code id="c-code"></code></pre>
+    </div>
+    <div class="decision">
+      <small id="c-kicker"></small>
+      <h3 id="c-title"></h3>
+      <div class="tag-row" id="c-tags"></div>
+      <dl class="fact-list" id="c-facts"></dl>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 05: #products ==================== -->
+<section id="products" data-section>
+  <div class="kicker"><i>05</i><span>官方四主体产品落位 · CANN × MindStudio × PyPTO × 昇腾社区</span></div>
+  <h2>四大官方产品主体可观测可解释性 Backlog（14 项）与成熟度定档</h2>
+  <p class="lead">严格按昇腾官方边界拆分：<strong>CANN</strong> 做底层事实与源码映射源头；<strong>MindStudio</strong>（<code>msProbe</code>/<code>msProf</code>/<code>msOpProf</code>/<code>Insight</code>/<code>msSanitizer</code>/<code>msDebug</code>）做全栈采集、自动归因与统一可视化平台；<strong>PyPTO（hw-native-sys）</strong> 做编译决策契约与三栏联动样板；<strong>昇腾社区 &amp; GitCode</strong> 做错误码与排障案例图谱。</p>
+
+  <div class="filter-bar">
+    <div class="segment" id="prod-filter" role="group">
+      <button type="button" data-pfilter="all" aria-pressed="true">全部主体 (14)</button>
+      <button type="button" data-pfilter="CANN" aria-pressed="false">CANN 底座 (3)</button>
+      <button type="button" data-pfilter="MindStudio" aria-pressed="false">MindStudio 工具链 (4)</button>
+      <button type="button" data-pfilter="PyPTO" aria-pressed="false">PyPTO 生态 (5)</button>
+      <button type="button" data-pfilter="昇腾社区" aria-pressed="false">昇腾社区 &amp; GitCode (2)</button>
+    </div>
+    <div class="segment" id="prio-filter" role="group">
+      <button type="button" data-rfilter="all" aria-pressed="true">全部阶段</button>
+      <button type="button" data-rfilter="P0" aria-pressed="false">P0 (0–3M)</button>
+      <button type="button" data-rfilter="P1" aria-pressed="false">P1 (3–6M)</button>
+      <button type="button" data-rfilter="P2" aria-pressed="false">P2 (6–12M)</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <table>
+      <thead><tr><th>编号</th><th>官方主体</th><th>能力项</th><th>观测域</th><th>核心交付内容</th><th>阶段</th></tr></thead>
+      <tbody id="backlog-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Viz 1B: Cross-Product Dependency DAG -->
+  <div class="viz-box" id="dag-viz">
+    <div class="viz-head">
+      <h3>交互可视化 · 四主体 × 三阶段关键依赖排期 DAG（点击节点高亮阻塞链）</h3>
+      <button type="button" class="pill-btn" id="dag-reset">重置高亮</button>
+    </div>
+    <div class="dag-wrap">
+      <div class="dag-board" id="dag-board">
+        <div class="dag-cols"><span>官方主体</span><span>P0 · 0–3M（立契约）</span><span>P1 · 3–6M（打通联动）</span><span>P2 · 6–12M（外溢反哺）</span></div>
+        <svg class="dag-svg" id="dag-svg"></svg>
+        <div class="dag-lanes" id="dag-lanes"></div>
+      </div>
+    </div>
+    <div class="dag-foot">
+      <span id="dag-info">点击任意任务节点，查看它的<strong>上游硬前置依赖（橙黄）</strong>与<strong>下游解锁特性（青绿）</strong>。</span>
+      <div class="dag-legend">
+        <span><i style="background:var(--timing)"></i>上游前置阻塞</span>
+        <span><i style="background:#fff"></i>当前选中</span>
+        <span><i style="background:var(--tensor)"></i>下游解锁项</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="subunit" id="maturity">
+    <h3>可观测可解释性成熟度现状与 12 个月目标定档（L0–L4）</h3>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>官方主体</th><th>当前水位（官方真实基线）</th><th>P0 (3M)</th><th>P1 (6M)</th><th>P2 (12M)</th><th>演进跨度</th></tr></thead>
+        <tbody>
+          <tr><td>CANN 底座</td><td><code>L1.0</code> 底层事件与日志丰富，但 GE 决策/毕昇源码映射/报错语义化偏弱</td><td><code>L1.5</code> Top100 报错语义化</td><td><code>L2.5</code> 源码映射与 GE 决策暴露</td><td><span class="badge ok">L3.5</span></td><td><div class="mat-bar"><div class="mat-track"><span class="mat-target" style="width:87.5%;--mc:var(--toolchain)"></span><span class="mat-now" style="width:25%"></span></div><span class="mat-val">1.0 → 3.5</span></div></td></tr>
+          <tr><td>MindStudio 工具链</td><td><code>L1.5</code> msProbe 已有配置检查与交叉打桩、Insight/msOpProf 成型，但跨工具割裂且缺统一归因契约</td><td><code>L2.0</code> 门禁与契约统一</td><td><code>L3.0</code> Guided Analysis 与统一对象模型</td><td><span class="badge ok">L4.0</span></td><td><div class="mat-bar"><div class="mat-track"><span class="mat-target" style="width:100%;--mc:var(--tensor)"></span><span class="mat-now" style="width:37.5%"></span></div><span class="mat-val">1.5 → 4.0</span></div></td></tr>
+          <tr><td>PyPTO 生态</td><td><code>L1.5</code> pypto-vscode 已有三栏联动、决策与精度原型已验证，缺 pypto/PTOAS/simpler 默认落盘</td><td><code>L2.0</code> decisions + CLI L3</td><td><code>L3.0</code> 跨仓映射与联动工作台</td><td><span class="badge ok">L4.0</span></td><td><div class="mat-bar"><div class="mat-track"><span class="mat-target" style="width:100%;--mc:var(--model)"></span><span class="mat-now" style="width:37.5%"></span></div><span class="mat-val">1.5 → 4.0</span></div></td></tr>
+          <tr><td>昇腾社区 &amp; GitCode</td><td><code>L1.0</code> 已有文档中心与 GitCode 仓，缺错误码↔案例结构化图谱直链</td><td><code>L1.5</code> 错误码索引对齐</td><td><code>L2.5</code> 症状-根因图谱直链</td><td><span class="badge ok">L3.5</span></td><td><div class="mat-bar"><div class="mat-track"><span class="mat-target" style="width:87.5%;--mc:var(--cache)"></span><span class="mat-now" style="width:25%"></span></div><span class="mat-val">1.0 → 3.5</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 06: #scenarios ==================== -->
+<section id="scenarios" data-section>
+  <div class="kicker"><i>06</i><span>标杆场景 · 四大可观测可解释闭环</span></div>
+  <h2>用 4 个高频真实排障场景验收体系穿透力</h2>
+  <p class="lead">检验可观测可解释性体系是否真正落地，不看做了多少图表，看开发者在这 4 个场景里是否彻底告别“翻底层源码考古”。</p>
+
+  <div class="scenario">
+    <div class="snav" id="scenario-nav" role="tablist">
+      <button type="button" data-sc="0" aria-pressed="true"><span>O-S1</span>编译决策透明与 CI 门禁<i>→</i></button>
+      <button type="button" data-sc="1" aria-pressed="false"><span>O-S2</span>GPU→NPU 迁移精度剥洋葱定位<i>→</i></button>
+      <button type="button" data-sc="2" aria-pressed="false"><span>O-S3</span>算子与推理性能流水归因<i>→</i></button>
+      <button type="button" data-sc="3" aria-pressed="false"><span>O-S4</span>复杂报错跨层溯源与案例直链<i>→</i></button>
+    </div>
+    <div class="scene" id="scenario-card">
+      <small id="sc-tag"></small>
+      <h3 id="sc-title"></h3>
+      <p class="question" id="sc-q"></p>
+      <div class="sc-steps" id="sc-steps"></div>
+      <dl class="fact-list" id="sc-facts"></dl>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 07: #roadmap ==================== -->
+<section id="roadmap" data-section>
+  <div class="kicker"><i>07</i><span>实施路线、验收指标与协同接口</span></div>
+  <h2>三阶段演进路线、4 项北极星指标与首批拍板事项</h2>
+  <p class="lead">坚持“先落契约与 CLI、再建联动 Studio、最后补齐 IDE 与生态反哺”，避免高投入做出没人打开的孤立大屏。</p>
+
+  <div class="phases">
+    <div class="phase" style="--pc:var(--fault)"><small>PHASE 1 · P0（0–3 个月）</small><h3>冻契约、CLI 先行、止血高频痛点</h3><ul><li>冻结 <code>decisions.json</code> / <code>precision_evidence.json</code> / <code>diagnostic_perf.json</code> v1 契约。</li><li>PyPTO（<code>pypto</code>/<code>PTOAS</code>）落地核心 Pass 决策落盘、稳定 <code>decision_id</code>、一行摘要 + L3 强告警与 4 个 CLI 子命令。</li><li>CANN 完成 ACL/GE/AscendC Top 100 报错语义化；MindStudio <code>msProbe</code> 将现有配置检查收束为统一可比性门禁。</li></ul></div>
+    <div class="phase" style="--pc:var(--timing)"><small>PHASE 2 · P1（3–6 个月）</small><h3>跨层映射、自动归因与联动工作台</h3><ul><li>打通 CANN 毕昇 ↔ PyPTO 四向源码映射与 Finding ↔ Decision ↔ Artifact 三向溯源。</li><li>MindStudio <code>msProbe</code> 升级五级证据账本；<code>msProf / msOpProf</code> 上线 Roofline/Bubble 自动归因；<code>msSanitizer/msDebug</code> 接入统一诊断契约。</li><li>升级 <code>MindStudio Insight</code> 与 <code>pypto-vscode</code> / 独立工作台，消费同源契约实现多视图联动。</li></ul></div>
+    <div class="phase" style="--pc:var(--tensor)"><small>PHASE 3 · P2（6–12 个月）</small><h3>全栈覆盖、IDE 内联与案例反哺</h3><ul><li>CI 决策门禁（<code>--fail-on-l3</code> / <code>--diff-baseline</code>）成为核心模型仓默认准入项。</li><li><code>pypto-vscode</code> 上线编译前轻量内联预告与一键导出最小复现交接包。</li><li>打通“工作台脱敏导出排障包 → 昇腾社区 &amp; GitCode 结构化案例图谱”的正向反哺闭环。</li></ul></div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <h4>可观测可解释性北极星 KPI <span>对比 P0 基线</span></h4>
+      <div class="kpi-row"><div class="kpi-top"><b>首次根因定位耗时（MTTD）</b><span>P1 -50% · P2 -70%</span></div><div class="kpi-rail"><i style="width:70%;--kc:var(--tensor)"></i></div><p>从发现异常到产出 L4 级确认根因的中位耗时（覆盖精度、性能与编译排障）。</p></div>
+      <div class="kpi-row"><div class="kpi-top"><b>黑盒断层率（翻底层源码/问专家占比）</b><span>P1 &lt;25% · P2 &lt;10%</span></div><div class="kpi-rail"><i style="width:90%;--kc:var(--model)"></i></div><p>排障过程中被迫翻编译器/CANN 底层 C++ 源码或咨询内部专家的 Case 比例。</p></div>
+      <div class="kpi-row"><div class="kpi-top"><b>结构化归因与证据链覆盖率</b><span>P0 ≥60% · P2 ≥95%</span></div><div class="kpi-rail"><i style="width:95%;--kc:var(--cache)"></i></div><p>核心编译决策、Top 报错及精度/性能异常自动输出带源码锚点契约的比例。</p></div>
+      <div class="kpi-row"><div class="kpi-top"><b>CI 决策回归提前拦截率</b><span>P1 ≥80% · P2 ≥95%</span></div><div class="kpi-rail"><i style="width:95%;--kc:var(--toolchain)"></i></div><p>隐式意图降级、意外内存串行等退化在 PR/CI 阶段被门禁拦住的比例。</p></div>
+    </div>
+
+    <div class="gov-box">
+      <h4>研发红线、拍板事项与「AI 亲和专项」衔接接口</h4>
+      <ol>
+        <li><strong>研发准入红线</strong>：凡新增编译 Pass、诊断能力或 GUI 视图，必须先合入对应 JSON 契约，严禁下游面板私自解析日志或重算逻辑。</li>
+        <li><strong>与「AI 亲和专项」的唯一接口</strong>：本专项产出的三份结构化 JSON 契约与分级摘要（默认一行 + 按 ID 下钻），直接作为 AI 亲和专项中 Coding/Debug Agent 感知系统状态的同源输入，实现一次建设、人机双赢。</li>
+        <li><strong>首批拍板项 1</strong>：确认 <code>decisions.json</code>、<code>precision_evidence.json</code>、<code>diagnostic_perf.json</code> 为 CANN、MindStudio 与 PyPTO 跨团队强制对接标准。</li>
+        <li><strong>首批拍板项 2</strong>：锁定 PyPTO 3.0 + MindStudio <code>msProbe</code>/<code>msOpProf</code> + CANN Top 100 报错为 P0 试点组合，3 个月内跑通 CLI + CI 最小闭环。</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>专项一 · 昇腾可观测可解释性体系顶层规划（CANN · MindStudio · PyPTO · 昇腾社区 &amp; GitCode）</span>
+  <a class="sibling-link" href="ascend-ai-friendly.html">查看配套专项：昇腾 AI 亲和体系顶层规划 →</a>
+  <button type="button" class="pill-btn" onclick="window.print()">⎙ 打印 / 导出 PDF</button>
+</footer>
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+  /* Theme Switcher (Dark / Light) */
+  const themeBtns = $$('[data-theme-toggle]');
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    const meta = $('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#f5f5f3' : '#111111');
+    themeBtns.forEach(btn => { btn.textContent = t === 'light' ? '☾ 深色' : '☀ 浅色'; });
+    try { localStorage.setItem('ascend-report-theme', t); } catch (_) {}
+  }
+  const savedTheme = (() => { try { return localStorage.getItem('ascend-report-theme'); } catch (_) { return null; } })();
+  applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+  themeBtns.forEach(btn => btn.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light')));
+
+  const coverStage = $('#cover-stage');
+  const layerMeta = {
+    E: { title: 'E · 知识与排障案例图谱（昇腾社区 & GitCode）', body: '将高频错误码、Pass 降级规则与硬件原理结构化为“症状→证据→根因→解法”词条，与工具诊断契约及 GitCode Issue 直链。', meta: '承接：昇腾社区（hiascend.com）· GitCode' },
+    D: { title: 'D · 多视图联动消费面（MindStudio Insight · pypto-vscode）', body: '坚持 CLI 一行摘要先行验证需求；MindStudio Insight 承接整网/集群/内存与算子可视化，pypto-vscode 承接代码-计算图-泳道三栏联动与编译决策。', meta: '承接：MindStudio Insight · pypto-vscode / pypto-tools' },
+    B: { title: 'B · 性能与内存安全归因（MindStudio 工具链）', body: 'msProf / msOpProf 升级 Guided Analysis 输出 Roofline 与流水 Bubble 归因；msSanitizer / msDebug 补齐显存越界、数据竞争与在板调试结构化输出。', meta: '承接：MindStudio（msProf / msOpProf / msSanitizer / msDebug）' },
+    A: { title: 'A · 精度对齐与五级证据账本（MindStudio msProbe · 12 模式）', body: '在 msProbe 现有配置检查、分级构图比对与 veRL 交叉打桩基础上，收束为统一可比性门禁与五级证据账本契约，不越级宣称根因。', meta: '承接：MindStudio msProbe · PyPTO 精度 12 模式' },
+    C: { title: 'C · 编译决策与运行轨迹记录（PyPTO · PTOAS · simpler · GE）', body: '终结编译器“算完即弃”：在 pypto/PTOAS/simpler/GE 持久化稳定 decision_id、DFX 轨迹与权衡代价，将推翻显式意图设为唯一强制打断级 L3。', meta: '承接：PyPTO 生态（pypto / PTOAS / simpler）· CANN GE' },
+    F: { title: 'F · 底层事实源头与源码映射（CANN 底座）', body: 'CANN 暴露 Runtime/AICore 硬件异常现场、ACL/GE/HCCL 语义化错误码与毕昇编译器 -lineinfo 级源码映射，供 MindStudio 与 PyPTO 消费。', meta: '承接：CANN（ACL / 毕昇编译器 / Runtime / HCCL）' }
+  };
+
+  let pinnedLayer = null;
+  function updateCoverHighlight(previewKey) {
+    const active = previewKey || pinnedLayer;
+    $$('[data-layer], [data-part], [data-guide]', coverStage).forEach(el => {
+      const k = el.dataset.layer || el.dataset.part || el.dataset.guide;
+      el.classList.toggle('pinned', k === pinnedLayer);
+      el.classList.toggle('preview', k === previewKey && k !== pinnedLayer);
+    });
+    const facts = $('#cover-facts'), focus = $('#cover-focus');
+    if (active && layerMeta[active]) {
+      facts.hidden = true; focus.hidden = false;
+      $('#fc-title').textContent = layerMeta[active].title;
+      $('#fc-body').textContent = layerMeta[active].body;
+      $('#fc-meta').textContent = layerMeta[active].meta;
+    } else { facts.hidden = false; focus.hidden = true; }
+  }
+  $$('#cover-chip [data-layer]').forEach(g => {
+    const k = g.dataset.layer;
+    g.addEventListener('mouseenter', () => updateCoverHighlight(k));
+    g.addEventListener('mouseleave', () => updateCoverHighlight(null));
+    g.addEventListener('click', () => { pinnedLayer = pinnedLayer === k ? null : k; updateCoverHighlight(null); });
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pinnedLayer = pinnedLayer === k ? null : k; updateCoverHighlight(null); } });
+  });
+  $$('#cover-captions [data-part]').forEach(a => {
+    const k = a.dataset.part;
+    a.addEventListener('mouseenter', () => updateCoverHighlight(k));
+    a.addEventListener('mouseleave', () => updateCoverHighlight(null));
+  });
+  $('#fc-close').addEventListener('click', () => { pinnedLayer = null; updateCoverHighlight(null); });
+  $$('.scope button').forEach(btn => btn.addEventListener('click', () => {
+    $$('.scope button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    coverStage.dataset.mode = btn.dataset.scope;
+  }));
+
+  function drawLeaders() {
+    const svg = $('#cover-leaders');
+    if (!svg || getComputedStyle(svg).display === 'none') return;
+    const sr = coverStage.getBoundingClientRect(); if (!sr.width) return;
+    svg.setAttribute('viewBox', `0 0 ${sr.width} ${sr.height}`);
+    const layerY = { E: 94, D: 206, B: 318, A: 430, C: 542, F: 654 };
+    const cr0 = $('#cover-chip').getBoundingClientRect();
+    const scale = Math.min(cr0.width / 520, cr0.height / 748);
+    const ox = cr0.left - sr.left + (cr0.width - 520 * scale) / 2;
+    const oy = cr0.top - sr.top + (cr0.height - 748 * scale) / 2;
+    Object.entries(layerY).forEach(([k, vy]) => {
+      const cap = $(`#cover-captions [data-part="${k}"] .code`), guide = $(`#cover-leaders [data-guide="${k}"]`);
+      if (!cap || !guide) return;
+      const cr = cap.getBoundingClientRect();
+      const x1 = ox + 472 * scale, y1 = oy + vy * scale, x2 = cr.left - sr.left - 10, y2 = cr.top - sr.top + cr.height / 2, xm = x1 + (x2 - x1) * .45;
+      guide.querySelector('path').setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)} L${xm.toFixed(1)} ${y1.toFixed(1)} L${xm.toFixed(1)} ${y2.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`);
+      const dot = guide.querySelector('circle'); dot.setAttribute('cx', x1.toFixed(1)); dot.setAttribute('cy', y1.toFixed(1));
+    });
+  }
+  window.addEventListener('resize', drawLeaders); requestAnimationFrame(drawLeaders);
+
+  const contentsBtn = $('#contents'), contentsGrid = $('#contents-grid');
+  function toggleContents(force) {
+    const open = force !== undefined ? force : contentsBtn.getAttribute('aria-expanded') !== 'true';
+    contentsBtn.setAttribute('aria-expanded', String(open)); contentsGrid.hidden = !open;
+  }
+  contentsBtn.addEventListener('click', () => toggleContents());
+  $$('#contents-grid a').forEach(a => a.addEventListener('click', () => toggleContents(false)));
+  document.addEventListener('click', e => { if (!contentsGrid.hidden && !e.target.closest('.dock')) toggleContents(false); });
+
+  const navLinks = $$('#top-nav a');
+  const spy = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) navLinks.forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id ? 'true' : 'false'));
+  }), { rootMargin: '-25% 0px -65% 0px' });
+  $$('section[data-section]').forEach(s => spy.observe(s));
+
+  const guideSteps = [
+    { mark: 'var(--toolchain)', link: '#atlas', linkText: '查看 L1–L4 架构设计 →', lHd: '现状 · L1 采集割裂', lTag: '数据孤岛', lPain: 'msprobe、msprof、Pass Dump、plog 各自一套开关与格式，采集配置复杂且开销大。', lCost: '开发者嫌麻烦不愿开，出了偶发异常现场已丢失。', lTitle: '数据散落在七个工具里，彼此无法对齐', lDesc: '同一次构建与运行的编译、精度、性能数据缺少共享 Run ID 与统一落盘规范。', rHd: '升级 · 统一四域采集', rTag: 'L1 可观测层', rContract: '默认轻量化落盘基础决策与指纹元数据；按需开启定向窗口采样，统一 Schema 注册表。', rGain: '一次运行产出同源可关联证据包，支撑多消费面复用。', rTitle: '轻量默认开启 + 定向低开销补采', rDesc: '与构建产物同生命周期管理，既不拖慢日常开发，又不丢关键现场。' },
+    { mark: 'var(--model)', link: '#diagnosis', linkText: '查看 O2 / O4 跨层断链病灶 →', lHd: '现状 · L2 跨层断链', lTag: '重构即失联', lPain: '仅靠文件路径和函数名指认问题（如 pypto#1475 目录重构后彻底失联）；融合算子丢源码行。', lCost: '底层 AICore 报错或 UB 冲突无法回指高层业务代码。', lTitle: '底层报错与高层意图之间存在巨大黑洞', lDesc: '非编译器作者几乎无法把底层的 mem_mat_12 映射回自己写的 Python 代码。', rHd: '升级 · 稳定身份与四向映射', rTag: 'L2 可关联层', rContract: '引入抗重构 decision_id / op_uid，建立 源码行 ↔ Pass/IR ↔ Kernel ↔ 硬件事件四向锚点。', rGain: '在源码、地址图、泳道图任一处点选，其余视图同步高亮定位。', rTitle: 'Finding ↔ Decision ↔ Artifact 三向贯通', rDesc: '即使经历目录重构，历史 Issue 与 CI 回归记录依然可精确回溯。' },
+    { mark: 'var(--fault)', link: '#contracts', linkText: '查看 decisions.json 契约 →', lHd: '现状 · L3 意图被静默推翻', lTag: '自动化信任赤字', lPain: '用户显式写 pl.manual_scope() 或 pl.pipeline(stage=4)，编译器因条件不满足静默降级为串行。', lCost: '性能莫名暴跌，用户以为工具链有 Bug 却无从查证。', lTitle: '编译器算完即弃，决策全靠翻 C++ 源码考古', lDesc: 'MemoryReuse 的五道门与代价模型只打印在 LOG_DEBUG 中，默认构建完全不可见。', rHd: '升级 · L3 强告警与 --fix', rTag: 'L3 编译可解释', rContract: 'decisions.json 记录 trigger、protects、declined_alternative、cost 与 override。', rGain: 'CLI 默认一行摘要 + L3 意图冲突强告警，支持 pypto explain --fix 与 CI 门禁。', rTitle: '显式意图被覆盖必须当场告知原因与代价', rDesc: '把隐式决策显性化，同时成为编译器自身的正确性验证工具。' },
+    { mark: 'var(--tensor)', link: '#contracts', linkText: '查看 precision_evidence.json →', lHd: '现状 · 精度排查盲比与飘红', lTag: '噪声淹没根因', lPain: '权重/seed/版本未对齐就比差异；整网 46 层同时超阈，首差、传播与第二独立根因混为一谈。', lCost: '把环境噪声当 Bug 调三天，或修完第一层后才发现深层独立根因。', lTitle: '缺乏前置门禁与分级证据纪律', lDesc: '“异常存在”与“根因确认”在界面中被等强度表达，极易误判。', rHd: '升级 · 四阶段 12 模式与账本', rTag: 'L3 精度可解释', rContract: 'precision_evidence.json 固化可比性门禁、首差夹逼、输入替换与五级结论阶梯。', rGain: '阻断无效比较，隔离传播层，按证据缺口引导受控探针回放。', rTitle: '先确认“能不能比”，再逐级取证不越级', rDesc: '覆盖整网定位、GPU→NPU 迁移验收与 CPU Golden 对标三大场景。' },
+    { mark: 'var(--timing)', link: '#contracts', linkText: '查看 diagnostic_perf.json →', lHd: '现状 · 性能数据只给原始波形', lTag: '专家门槛极高', lPain: 'Profiler 输出密集时间轴与数十项 Pipe 计数器，却不回答“为什么慢、先改哪”。', lCost: '只有极少数硬件专家能看懂 MTE2 stall 与 WAR 同步边关系。', lTitle: '有海量监控指标，但缺少因果归因', lDesc: '开发者面对几十个百分比数字，不知道该改 Tiling、取消内存复用还是调流水预取。', rHd: '升级 · Roofline 与流水自动归因', rTag: 'L3 性能可解释', rContract: 'msprof Guided Analysis 输出结构化瓶颈分类、Bubble 归因与关联 decision_id。', rGain: '直接指出“MemoryReuse 引入 MTE1→MTE2 WAR 边 (+38 µs)”，直达优化建议。', rTitle: '把微架构计数翻译为可执行优化路径', rDesc: '在独立 Studio 中联动地址×生命周期图与执行序泳道，一眼看穿等待根源。' },
+    { mark: 'var(--cache)', link: '#scenarios', linkText: '查看四大北极星闭环 →', lHd: '现状 · 无法回归与交接', lTag: '经验流失', lPain: '改完参数手工测一次就算结束，缺少最小复现包与前后对照口径，换人或升级版本立刻复发。', lCost: '同类性能回退与报错反复出现，社区缺少高质量可复现案例。', lTitle: '排障结束在个人终端，未形成工程资产', lDesc: 'override 存在本地配置或口头约定里，脱离 Git 与回归门禁。', rHd: '升级 · 最小复现包与 CI 闭环', rTag: 'L4 可行动层', rContract: '一键导出含环境指纹、边界用例与契约快照的最小复现包；override 落源码进 Git。', rGain: '接入 CI --diff-baseline 回归门禁，脱敏案例自动反哺昇腾社区知识图谱。', rTitle: '以可复核、可交接、可门禁的结论收尾', rDesc: '让每一次排障都沉淀为团队和社区的长期复利。' }
+  ];
+
+  let gIdx = 0, gTimer = null;
+  function renderGuide(i) {
+    gIdx = (i + guideSteps.length) % guideSteps.length;
+    const s = guideSteps[gIdx];
+    $('#guide-widget').style.setProperty('--mark', s.mark);
+    $$('.guide-stop').forEach((b, idx) => b.setAttribute('aria-pressed', String(idx === gIdx)));
+    $('#g-l-hd').textContent = s.lHd; $('#g-l-tag').textContent = s.lTag; $('#g-l-pain').textContent = s.lPain; $('#g-l-cost').textContent = s.lCost; $('#g-l-title').textContent = s.lTitle; $('#g-l-desc').textContent = s.lDesc;
+    $('#g-r-hd').textContent = s.rHd; $('#g-r-tag').textContent = s.rTag; $('#g-r-contract').textContent = s.rContract; $('#g-r-gain').textContent = s.rGain; $('#g-r-title').textContent = s.rTitle; $('#g-r-desc').textContent = s.rDesc;
+    $('#guide-step-num').textContent = `0${gIdx + 1} / 06`;
+    $('#guide-bar-fill').style.width = `${((gIdx + 1) / 6) * 100}%`;
+    $('#guide-deep-link').href = s.link; $('#guide-deep-link').textContent = s.linkText;
+    $('#guide-prev').disabled = gIdx === 0; $('#guide-next').disabled = gIdx === guideSteps.length - 1;
+  }
+  function stopAuto() { if (gTimer) { clearInterval(gTimer); gTimer = null; } $('#guide-play').textContent = '▶ 播放'; }
+  $$('.guide-stop').forEach(b => b.addEventListener('click', () => { stopAuto(); renderGuide(+b.dataset.gstep); }));
+  $('#guide-prev').addEventListener('click', () => { stopAuto(); renderGuide(gIdx - 1); });
+  $('#guide-next').addEventListener('click', () => { stopAuto(); renderGuide(gIdx + 1); });
+  $('#guide-play').addEventListener('click', () => {
+    if (gTimer) { stopAuto(); return; }
+    $('#guide-play').textContent = '❚❚ 暂停';
+    gTimer = setInterval(() => { if (gIdx >= guideSteps.length - 1) { stopAuto(); return; } renderGuide(gIdx + 1); }, 3400);
+  });
+  renderGuide(0);
+
+  const mapCaps = {
+    all: '所有消费面严格读取同一份上游契约，禁止各界面私自重算。',
+    compile: '编译决策链：PyPTO/GE 持久化 decisions.json → CLI L3 告警与 CI 门禁 → Studio 地址与泳道联动。',
+    precision: '精度证据链：msprobe 前置可比性门禁与定向采样 → precision_evidence.json 五级账本 → 12 模式交互下钻。',
+    perf: '性能与异常链：msprof Guided Analysis 与语义化报错 → 四向源码映射 → 社区错误词条与案例直链。'
+  };
+  $$('#map-toggles button').forEach(btn => btn.addEventListener('click', () => {
+    const m = btn.dataset.map;
+    $$('#map-toggles button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    $$('#arch-map [data-groups]').forEach(el => {
+      const hit = el.dataset.groups.split(' ').includes(m);
+      el.classList.toggle('dim', !hit);
+      if (el.classList.contains('edge')) el.classList.toggle('active', m !== 'all' && hit);
+    });
+    $('#map-caption').textContent = mapCaps[m];
+  }));
+
+  const obsFaults = [
+    ['O1', '编译决策“算完即弃”', 'PyPTO(pypto/PTOAS) / CANN(GE)', 'P0', '编译器在编译瞬间掌握全部依据（MemoryReuse 五道门、ChooseL0Tile 代价模型、Pass 依赖），但仅走 LOG_DEBUG 或算完即丢，事后全靠人工翻 C++ 源码考古。', '编译态完全黑盒，无法回溯“为什么这么切分或复用”。', '核心 Pass 默认落盘 decisions.json，保留 trigger、收益、代价与放弃方案。'],
+    ['O2', '缺乏抗重构的稳定追踪身份', 'PyPTO(pypto/simpler) / CANN', 'P0', '仅靠文件路径和函数名指认决策（如真实 Issue pypto#1475 三个月后因目录重组与函数改名失去追溯性）。', '跨版本对比、历史 Issue 复盘与 CI 决策 diff 全部断链。', '设计抗重构的稳定 decision_id / op_uid，优先级高于任何 UI 界面。'],
+    ['O3', '隐式推翻用户意图无强告警', 'PyPTO(pypto/PTOAS)', 'P0', '用户显式写 pl.manual_scope()、pl.pipeline(stage=4) 或 auto_scope=False，编译器静默降级为自动/串行。', '性能骤降但用户毫不知情，产生严重的自动化信任赤字。', '定义唯一强制打断级 L3，在 CLI 与 IDE 当场告警原因、后果与 --fix 出口。'],
+    ['O4', '跨层源码映射断裂', 'CANN(毕昇/Runtime) + PyPTO', 'P0', '底层 AscendC/AICore 报错、融合算子耗时、UB 地址冲突无法稳定回指到高层 PyTorch/PyPTO 源码行与逻辑步骤。', '排障卡在底层 IR/汇编，算法与框架开发者无从下手。', 'CANN 毕昇补齐 -lineinfo 级源码锚点，打通 源码行 ↔ Pass/IR ↔ Kernel ↔ 硬件事件 四向映射。'],
+    ['O5', '精度配置检查未升格为统一“可比性门禁”', 'MindStudio(msProbe) + PyPTO', 'P0', 'msProbe 虽已有训练前配置检查（config_check），但在迁移、推理与算子对标中尚未成为强制阻断门禁，未对齐时仍输出差异结论。', '环境噪声常被误当精度 Bug，降低精度工具可信度。', '把现有配置检查统一升格为显式可比性门禁契约，拦截项未消除时阻断首差判断。'],
+    ['O6', '首差、传播与独立根因尚未全场景打通', 'MindStudio(msProbe) + PyPTO', 'P1', 'msProbe 虽在 veRL 场景上线了交叉打桩，但通用整网/迁移中 40+ 层飘红仍缺统一的首差夹逼与输入替换工作流。', '淹没排查优先级，并掩盖下游被传播误差遮蔽的第二独立根因。', '将首差区间夹逼 + 输入替换沉淀为通用能力，明确区分达标/首差/传播/独立根因。'],
+    ['O7', '结论等级与证据强度不匹配', 'MindStudio(msProbe) + PyPTO', 'P1', '将“异常存在”“首差候选”“根因假设”“根因确认”等强度混排，未指出还缺少哪类证据。', '极易过早下错结论，反复无效修改。', '推行五级证据账本（L1–L5），逐级核验必需证据，严禁越级宣称根因。'],
+    ['O8', '多工具数据割裂（七个孤立 Dashboard）', 'MindStudio(Insight) + PyPTO(pypto-vscode)', 'P1', 'msProbe、msProf、msOpProf、msSanitizer、MindStudio Insight 与 pypto-vscode 缺乏统一对象模型与联动选中。', '频繁切工具人工对表，跨仓问题难以交接。', '统一 Finding ↔ Decision ↔ Artifact 三向锚点，Insight 与 pypto-vscode 消费同源契约。'],
+    ['O9', '性能瓶颈停留原始计数，缺乏自动归因', 'MindStudio(msProf/msOpProf)', 'P1', '输出密集时间轴与数十项 Pipe 指标，但未翻译为“MTE2 带宽受限”“WAR 同步 Bubble +38 µs”等因果结论。', '仅有极少数硬件专家能读懂 Profiler 数据。', '升级 msProf / msOpProf Guided Analysis 自动归因引擎，直接输出瓶颈类型与优化方向。'],
+    ['O10', '异常与排障案例无法与社区知识闭环', 'CANN + 昇腾社区 & GitCode', 'P1', '报错码停留在内部模块缩写与泛化提示，未直链典型根因模式与 hiascend/GitCode 结构化排障案例。', '同类坑反复踩，实战排障经验无法沉淀。', '建立 error_code ↔ 社区结构化词条直链，支持工作台脱敏导出反哺案例库。']
+  ];
+  $('#diag-obs').innerHTML = obsFaults.map(([id, title, owner, prio, p, imp, fix]) => `
+    <details class="fault"><summary><span class="fid">${id}</span><b>${title}</b><span class="fowner">${owner}</span><span class="badge ${prio.toLowerCase()}">${prio}</span><i class="plus"></i></summary>
+    <div class="fbody"><div><h4>典型现象与实证</h4><p>${p}</p></div><div><h4>核心影响</h4><p>${imp}</p></div><div><h4>治理抓手</h4><p>${fix}</p></div></div></details>`).join('');
+  $('#toggle-all-faults').addEventListener('click', () => {
+    const items = $$('#diag-obs details.fault'), open = items.some(d => !d.open);
+    items.forEach(d => d.open = open); $('#toggle-all-faults').textContent = open ? '全部收起' : '全部展开';
+  });
+
+  const contracts = [
+    {
+      file: 'build_output/decode_layer/report/decisions.json', kicker: '契约 01 · 编译与调度决策记录', title: '把编译器算完即弃的决策落盘为唯一数据源',
+      tags: [['ascend.decisions/v1', 'hl'], ['L0–L3 分级', 'warn'], ['CI 决策门禁', '']],
+      facts: [['产出时机', '每次编译默认落盘，与构建日志同目录同生命周期。'], ['L3 强告警', '仅“可机器判定地推翻用户显式意图”触发 L3 打断，L0 永不刷屏。'], ['CI 回归', '支持 --fail-on-l3 与 --diff-baseline，在 PR 阶段拦住决策漂移。'], ['override 原则', '必须生成源码级补丁进 Git，严禁存为 UI 偏好配置。']],
+      code: `{
+  "schema_version": "ascend.decisions/v1",
+  "build_meta": { "toolchain": "pypto-3.0.2", "cann": "8.2.RC1", "soc": "Ascend950" },
+  "summary": { "total_passes": 49, "total_decisions": 75, "L2": 3, "L3": 1 },
+  "decisions": [
+    {
+      "decision_id": "38-ScopeLower#decode_layer#scope_4#1",
+      "actor": "ScopeLoweringPass",
+      "level": "L3",
+      "kind": "intent_downgrade",
+      "user_intent": "pl.manual_scope()",
+      "actual_behavior": "PTO2_SCOPE(AUTO)",
+      "trigger_text": "依赖经由 pl.array 的 TaskId 表达，无法静态匹配 producer，降级 AUTO。",
+      "cost": { "kind": "serialization", "metric": "+142 us/iter" },
+      "override": "改用显式标量 TaskId 变量或添加 @pl.static_dep",
+      "span": { "file": "models/qwen3_14b/decode_layer.py", "line": 214 }
+    },
+    {
+      "decision_id": "33-MemoryReuse#fa_qks_aic#mem_mat_12#3",
+      "actor": "MemoryReuse",
+      "level": "L2",
+      "protects": "节省 32768 B 片上空间",
+      "declined_alternative": "保持独立 buffer 允许双 K-load 并行",
+      "cost": { "detail": "MTE1->MTE2 WAR 同步边", "metric": "+38 us/iter" },
+      "override": "pl.no_reuse(k_tile1)"
+    }
+  ]
+}`
+    },
+    {
+      file: 'artifacts/precision/precision_evidence.json', kicker: '契约 02 · 精度对齐与五级证据账本', title: '前置可比性门禁 + 根因传播隔离 + 结论不越级',
+      tags: [['ascend.precision_evidence/v1', 'hl'], ['四阶段 12 模式', ''], ['五级账本', 'warn']],
+      facts: [['可比性门禁', '明确列出对齐项、声明差异与阻断拦截项，先滤除环境噪声。'], ['根因与传播', '输入替换分析揭示被上游误差掩盖的第二独立根因（如 L38）。'], ['五级阶梯', 'L1 异常存在 → L2 首差定位 → L3 根因假设 → L4 根因确认 → L5 回归可交接。'], ['复现交接', '最小复现包包含环境指纹、最小范围、不可缩减项与失败边界用例。']],
+      code: `{
+  "schema_version": "ascend.precision_evidence/v1",
+  "scenario": "gpu_to_npu_migration",
+  "comparability_gate": {
+    "status": "passed_with_declared_diffs",
+    "blocking_items": [],
+    "aligned_items": ["weights_sha256", "input_tokens_sha256", "seed", "dtype_config"]
+  },
+  "localization": {
+    "first_divergence_interval": {
+      "last_reliable_in_threshold": "Layer11.output",
+      "first_reliable_over_threshold": "Layer12.attn.pv_matmul",
+      "execution_coord": { "block": 4, "loop": 11 },
+      "metrics": { "cosine": 0.9962, "threshold": 0.999, "rel_p99": 0.0184 }
+    },
+    "propagation_analysis": {
+      "end_to_end_over_threshold": 18,
+      "input_replacement_verified": true,
+      "independent_root_causes": ["Layer12.attn.pv_matmul", "Layer38.moe_router_softmax"]
+    }
+  },
+  "evidence_ledger": {
+    "current_claim_level": "L3_root_cause_hypothesis",
+    "missing_evidence_for_next_level": [
+      { "target_level": "L4_root_cause_verified", "gap": "缺少受控探针（P·V 累加器切 fp32 复测 B4:L11）" }
+    ]
+  },
+  "minimal_repro_bundle": { "scope": "single_op:sparse_fa", "estimated_runtime_sec": 3.2 }
+}`
+    },
+    {
+      file: 'artifacts/perf/diagnostic_perf.json', kicker: '契约 03 · 性能自动归因与运行异常诊断', title: '将原始 PMU 与硬件报错翻译为源码级因果结论',
+      tags: [['ascend.diagnostic_perf/v1', 'hl'], ['Roofline 归因', 'warn'], ['四向溯源', '']],
+      facts: [['性能归因', '自动分类 Memory/Compute/Sync Bound，量化 Bubble 来源与关联 Pass 决策。'], ['运行异常', 'AICore/UB 溢出报错携带精确资源消费 Top 列表与用户源码行。'], ['三向锚点', '通过 related_decision_id 直接跳到导致串行的编译决策卡。'], ['社区直链', 'error_code / pattern_id 直接挂接昇腾社区结构化排障词条。']],
+      code: `{
+  "schema_version": "ascend.diagnostic_perf/v1",
+  "target": { "op": "sparse_flash_attention", "soc": "Ascend950", "latency_us": 458, "budget_us": 420 },
+  "roofline_diagnosis": {
+    "bottleneck": "memory_and_sync_bound",
+    "pipe_utilization": { "cube": 0.54, "vector": 0.31, "mte2": 0.89, "mte3": 0.42 },
+    "primary_bubbles": [
+      {
+        "cause": "WAR_sync_edge_from_memory_reuse",
+        "cost_us": 38,
+        "related_decision_id": "33-MemoryReuse#fa_qks_aic#mem_mat_12#3",
+        "user_span": { "file": "ops/sparse_fa.py", "line": 88 },
+        "recommendation": "解除 k_tile1 复用或开启 MTE2 双缓冲预取与 Cube 重叠"
+      }
+    ]
+  },
+  "fault_summary": {
+    "error_code": "ASCEND-MEM-UB-2041",
+    "constraint": "UB_CAPACITY_BYTES <= 262144",
+    "community_ref": "https://www.hiascend.com/docs/errors/ASCEND-MEM-UB-2041.md"
+  }
+}`
+    }
+  ];
+  function renderContract(i) {
+    const c = contracts[i];
+    $$('#contract-tabs button').forEach((b, idx) => b.setAttribute('aria-pressed', String(idx === i)));
+    $('#c-filename').textContent = c.file; $('#c-code').textContent = c.code;
+    $('#c-kicker').textContent = c.kicker; $('#c-title').textContent = c.title;
+    $('#c-tags').innerHTML = c.tags.map(([t, cls]) => `<b class="${cls}">${t}</b>`).join('');
+    $('#c-facts').innerHTML = c.facts.map(([k, v]) => `<div class="fact"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+  $$('#contract-tabs button').forEach(b => b.addEventListener('click', () => renderContract(+b.dataset.ctab)));
+  $('#c-copy').addEventListener('click', () => navigator.clipboard?.writeText($('#c-code').textContent).then(() => { $('#c-copy').textContent = '已复制 ✓'; setTimeout(() => $('#c-copy').textContent = '复制示例', 1500); }).catch(() => {}));
+  renderContract(0);
+
+  const backlog = [
+    ['OB-C1', 'CANN', 'ACL/GE/AscendC Top 100 报错语义化', '运行异常态', '底层报错输出结构化源码映射、UB/HBM 硬件消费现场与标准 error_code', 'P0'],
+    ['OB-C2', 'CANN', '毕昇编译器 -lineinfo 与 GE 决策暴露', '编译/跨层', '打通 AscendC 硬件 Stall/异常到源码行映射，暴露 GE 融合与内存复用关键决策事件', 'P1'],
+    ['OB-C3', 'CANN', 'Runtime/HCCL 底层事实与 Run ID 统一', '全栈底座', '开放标准化硬件事件与共享 Run ID 接口，供 MindStudio 与 PyPTO 无损消费', 'P1'],
+    ['OB-M1', 'MindStudio', 'msProbe 门禁契约化与五级证据账本', '精度态', '将现有 config_check 与交叉打桩收束为统一可比性门禁、precision_evidence.json 与最小复现包', 'P0'],
+    ['OB-M2', 'MindStudio', 'msProf / msOpProf Guided Analysis 归因', '性能态', '将整网与单算子 PMU/Pipe 原始数据自动归因为 Roofline 瓶颈、Bubble 根因与 WAR 同步边', 'P1'],
+    ['OB-M3', 'MindStudio', 'MindStudio Insight 统一对象模型联动', '可视化平台', '打通 msProf / msOpProf / msMemScope / msProbe 视图对象身份，终结孤立面板割裂', 'P1'],
+    ['OB-M4', 'MindStudio', 'msSanitizer / msDebug 结构化诊断契约', '内存/在板态', '将显存越界、多核数据竞争与在板断点状态输出为统一诊断 JSON 与源码锚点', 'P1'],
+    ['OB-P1', 'PyPTO', 'pypto/PTOAS decisions.json 与稳定 ID', '编译态', 'MemoryReuse / ChooseTile / ScopeLower 等核心 Pass 默认持久化决策契约与抗重构 decision_id', 'P0'],
+    ['OB-P2', 'PyPTO', 'CLI 摘要、L3 强告警与 CI 决策门禁', '编译态', '默认一行摘要 + L3 意图冲突强告警 + decisions/explain/--fix/--diff 与 CI --fail-on-l3', 'P0'],
+    ['OB-P3', 'PyPTO', 'simpler DFX 与跨仓四向溯源映射', '跨层关联', '打通 pypto ↔ PTOAS ↔ simpler ↔ pto-isa 四向锚点与 Finding ↔ Decision ↔ Artifact', 'P1'],
+    ['OB-P4', 'PyPTO', 'pypto-vscode / pypto-tools 联动升级', '编译/精度态', '在现有控制流/计算图/泳道/GM 内存三栏联动基础上，叠加决策时间线与精度 12 模式', 'P1'],
+    ['OB-P5', 'PyPTO', 'pypto-vscode 编译前轻量内联预告', '编译态', 'IDE 侧栏轻量决策清单、L3 ack 统计、源码行跳转与编码当下轻量内联预告', 'P2'],
+    ['OB-H1', '昇腾社区', 'hiascend 错误码与决策解释词条库', '运行/编译态', '每个 error_code 与 decision_kind 对应标准排障词条（症状→证据→根因→解法），供工具直链', 'P0'],
+    ['OB-H2', '昇腾社区', '硬件原理图谱与 GitCode 案例反哺飞轮', '全栈知识', '沉淀达芬奇流水/内存/精度陷阱原理词条，打通工作台脱敏排障包与 GitCode Issue 反哺', 'P2']
+  ];
+  let curProd = 'all', curPrio = 'all';
+  function renderBacklog() {
+    const rows = backlog.filter(r => (curProd === 'all' || r[1] === curProd) && (curPrio === 'all' || r[5] === curPrio));
+    $('#backlog-tbody').innerHTML = rows.map(([id, prod, name, dom, desc, prio]) => `<tr><td><code>${id}</code></td><td>${prod}</td><td><b>${name}</b></td><td>${dom}</td><td>${desc}</td><td><span class="badge ${prio.toLowerCase()}">${prio}</span></td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:#999">无匹配项</td></tr>';
+  }
+  $$('#prod-filter button').forEach(b => b.addEventListener('click', () => { curProd = b.dataset.pfilter; $$('#prod-filter button').forEach(el => el.setAttribute('aria-pressed', String(el === b))); renderBacklog(); }));
+  $$('#prio-filter button').forEach(b => b.addEventListener('click', () => { curPrio = b.dataset.rfilter; $$('#prio-filter button').forEach(el => el.setAttribute('aria-pressed', String(el === b))); renderBacklog(); }));
+  renderBacklog();
+
+  const scenarios = [
+    { sc: 'var(--fault)', tag: 'O-S1 · PyPTO 编译器 & CLI → Studio → CI', title: '编译决策透明与 CI 回归门禁', q: '当用户显式调度意图被编译器静默降级，或版本升级后算术 opcode 未变但性能退化，如何 5 分钟定位？', steps: [['01 一行摘要 + L3', '编译结束 CLI 输出一行汇总与 L3 意图冲突告警（指出行号、原因与串行后果）。'], ['02 决策卡与修复', '执行 pypto explain <id> 展开 11 字段完整因果，--fix 复制源码级 override 补丁。'], ['03 跨构建 Diff', '执行 decisions --diff 对比两次构建的决策集合，瞬间定位新增的保守串行决策。'], ['04 CI 门禁固化', '在 PR 流水线开启 --fail-on-l3 与 --diff-baseline，永久拦截隐式退化。']], facts: [['消费契约', 'decisions.json'], ['消除病灶', 'O1 算完即弃 · O2 重构失联 · O3 静默降级'], ['验收标准', '编译决策黑盒断层率 <10%，CI 退化拦截率 ≥95%']] },
+    { sc: 'var(--tensor)', tag: 'O-S2 · MindStudio(msProbe) → PyPTO 精度工作台', title: 'GPU → NPU 迁移精度剥洋葱定位', q: '面对整网 46 层大面积超阈，如何避免环境噪声干扰、精准隔离首差与传播并产出可交接结论？', steps: [['01 可比性门禁', '先校对权重/输入/seed/dtype/版本指纹，剔除环境噪声后再放行差异比较。'], ['02 夹逼与输入替换', '定位最后阈内点→首个超阈点，通过输入替换识别被传播遮蔽的第二独立根因。'], ['03 定向受控探针', '按五级证据账本补齐缺失证据，对 B4:L11 执行单项改动探针回放确认根因。'], ['04 最小复现交接', '回归原口径复验通过后，导出含环境指纹与边界用例的最小复现包。']], facts: [['消费契约', 'precision_evidence.json · 精度 12 模式'], ['消除病灶', 'O5 无门禁盲比 · O6 首差传播混淆 · O7 结论越级'], ['验收标准', '精度首次根因定位耗时（MTTD）下降 ≥50%–70%']] },
+    { sc: 'var(--timing)', tag: 'O-S3 · MindStudio(msProf/msOpProf/Insight) → pypto-vscode', title: '算子与推理性能瓶颈流水归因', q: '算子延迟超预算 38 µs，如何不再靠人肉盯原始波形，一眼看穿是搬运受限还是内存复用引入的同步气泡？', steps: [['01 自动瓶颈分类', 'msOpProf / msProf Guided Analysis 判定 Memory & Sync Bound，标出 MTE2 利用率与主要 Bubble。'], ['02 关联编译决策', '通过 related_decision_id 自动挂接导致 WAR 同步边的 MemoryReuse 决策。'], ['03 三栏联动下钻', '在 MindStudio Insight / pypto-vscode 联动源码、地址×生命周期图与执行序泳道，直观验证冲突。'], ['04 复测收益闭环', '源码添加 pl.no_reuse 或预取重排，同口径复测延迟从 458 µs 收敛至 409 µs。']], facts: [['消费契约', 'diagnostic_perf.json · decisions.json'], ['消除病灶', 'O4 跨层断链 · O8 工具孤岛 · O9 波形无归因'], ['验收标准', '性能瓶颈自动归因覆盖率 ≥85%，调优定位提效 ≥2×']] },
+    { sc: 'var(--cache)', tag: 'O-S4 · CANN Runtime & msSanitizer → 昇腾社区 & GitCode', title: '复杂报错跨层溯源与社区案例直链', q: '遇到 UB 溢出、显存越界或 AICore 异常，如何直接看到是哪行源码、哪几个 Tile 占满空间以及社区验证解法？', steps: [['01 语义化报错现场', 'CANN 报错与 msSanitizer 输出结构化现场，精确列出 UB 超出 16 KiB 与 Top 2 缓冲消费者。'], ['02 四向源码映射', '借助毕昇 -lineinfo 跳过底层汇编栈，直接定位到 ops/sparse_fa.py:64 与 ChooseTile 决策。'], ['03 社区案例直链', '点击 error_code 直达 hiascend 结构化错误词条与 GitCode Softmax 切分典型方案。'], ['04 实战案例反哺', '复杂新问题解决后，工作台一键脱敏导出排障包反哺至社区案例图谱。']], facts: [['消费契约', 'diagnostic_perf.json · 社区错误码图谱'], ['消除病灶', 'O4 源码断链 · O10 报错无社区闭环'], ['验收标准', 'Top 100 报错无需问专家即可自助定位占比 ≥90%']] }
+  ];
+  function renderScenario(i) {
+    const s = scenarios[i], card = $('#scenario-card');
+    $$('#scenario-nav button').forEach((b, idx) => b.setAttribute('aria-pressed', String(idx === i)));
+    card.style.setProperty('--sc', s.sc);
+    $('#sc-tag').textContent = s.tag; $('#sc-title').textContent = s.title; $('#sc-q').textContent = s.q;
+    $('#sc-steps').innerHTML = s.steps.map(([k, v]) => `<div class="sc-step"><b>${k}</b><p>${v}</p></div>`).join('');
+    $('#sc-facts').innerHTML = s.facts.map(([k, v]) => `<div class="fact"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+  $$('#scenario-nav button').forEach(b => b.addEventListener('click', () => renderScenario(+b.dataset.sc)));
+  renderScenario(0);
+
+  /* ==================== VIZ 1A: 5-LAYER X-RAY PEEL-DOWN ==================== */
+  const xrayCases = [
+    {
+      layers: [
+        { lvl: 'L5 · 源码层', title: 'PyPTO 高层算子源码', sub: 'models/qwen3_14b/decode_layer.py', anchor: 'line:88', color: 'var(--cache)', owner: 'PyPTO 前端 · 用户意图锚点',
+          human: '86 | k_tile0 = pl.load(K, offset=0)\n87 | k_tile1 = pl.load(K, offset=1)   # 期望双 K-load 与 Cube 并行\n88 | qk_out  = pl.matmul(q_tile, k_tile0)  ◀ [L2 决策锚点 D-33-03]',
+          ai: '{"span":"decode_layer.py:88","symbol":"k_tile1","related_decision_id":"33-MemoryReuse#fa_qks#3"}',
+          hw: ['Cube', 'Vector', 'MTE1:active', 'MTE2:hot', 'UB / L1:active'],
+          note: '跨层映射确保底层硬件出现的 +38 µs 气泡最终精准指回业务源码第 88 行，而不是丢给用户一个看不懂的底层符号名。' },
+        { lvl: 'L4 · 编译决策层', title: 'PyPTO / PTOAS Pass #33 MemoryReuse', sub: 'decisions.json · L2 性能权衡决策', anchor: 'D-33-03', color: 'var(--fault)', owner: 'PyPTO · PTOAS 编译后端',
+          human: '[L2] MemoryReuse 合并 mem_mat_12 与 mem_mat_17\n  触发条件 : lifetime_disjoint + can_share 五道门通过\n  保护目标 : 节省 32768 B L1/Mat 空间\n  放弃方案 : 保留双独立 buffer 允许双 K-load 并行\n  量化代价 : 引入 MTE1->MTE2 WAR 同步边 (+38 us / iter)\n  源码修复 : pl.no_reuse(k_tile1)',
+          ai: '{"decision_id":"33-MemoryReuse#fa_qks#3","level":"L2","cost_us":38,"override":"pl.no_reuse(k_tile1)"}',
+          hw: ['Cube', 'Vector', 'MTE1:hot', 'MTE2:hot', 'UB / L1:active'],
+          note: '以前这五道门算完即丢；落盘 decisions.json 后，人类在 CLI/Studio 一眼看懂代价，Agent 直接消费 override 建议。' },
+        { lvl: 'L3 · 工具归因层', title: 'MindStudio msOpProf + Insight 自动归因', sub: 'Guided Analysis · Roofline & Bubble', anchor: 'BBL-09', color: 'var(--timing)', owner: 'MindStudio 工具链（msOpProf / Insight）',
+          human: '瓶颈分类 : Memory & Sync Bound（延迟 458 us > 预算 420 us）\n流水占比 : Cube 54% · MTE2 89% · Vector 31%\n首要气泡 : MTE2 等待 MTE1 释放 mem_mat_12（WAR 边占 +38 us）\n关联决策 : 点击跳至 D-33-03（MemoryReuse）',
+          ai: '{"bottleneck":"sync_bound","mte2_util":0.89,"bubble_us":38,"linked_decision":"33-MemoryReuse#fa_qks#3"}',
+          hw: ['Cube:active', 'Vector', 'MTE1:hot', 'MTE2:hot', 'UB / L1'],
+          note: 'MindStudio msOpProf 从原始时间轴升级为自动归因，并通过共享 decision_id 与 PyPTO 决策契约双向联动。' },
+        { lvl: 'L2 · 底座事实层', title: 'CANN 毕昇 -lineinfo 与 Runtime 事件流', sub: '硬件 PMU 计数与同步信号原始源头', anchor: 'SYNC-WAR', color: 'var(--toolchain)', owner: 'CANN 底座（毕昇编译器 / Runtime）',
+          human: 'Kernel   : fa_qks_aic.cpp:114  [set_flag(MTE1, MTE2, EVENT_ID2)]\nPMU 事件 : MTE2_STALL_BY_SYNC = 41,800 cycles (~38.0 us)\n源码映射 : -lineinfo -> decode_layer.py:88 (无断链)',
+          ai: '{"kernel":"fa_qks_aic.cpp:114","pmu":"MTE2_STALL_BY_SYNC","cycles":41800,"span":"decode_layer.py:88"}',
+          hw: ['Cube', 'Vector', 'MTE1:hot', 'MTE2:hot', 'UB / L1'],
+          note: 'CANN 是底层真相源头：负责稳定暴露同步指令、PMU 计数与源码行映射，绝不要求下游工具靠正则猜日志。' },
+        { lvl: 'L1 · 物理硬件层', title: '达芬奇 NPU 片上存储与搬运流水', sub: 'Ascend950 · L1/Mat 复用导致串行化', anchor: 'HW-MTE2', color: 'var(--tensor)', owner: '物理执行层 · 达芬奇微架构',
+          human: '物理现象 : k_tile0 与 k_tile1 共享同一块 L1 物理地址 0x40000\n流水后果 : 下一次 GM→L1 搬运（MTE2）被迫等待 L1→L0B（MTE1）读完\n优化验证 : 解除复用后 MTE2 预取与 Cube 完全重叠，延迟降至 409 us ✓',
+          ai: '{"hw_unit":"MTE2","physical_conflict":"L1_addr_0x40000_shared","expected_after_fix_us":409}',
+          hw: ['Cube:active', 'Vector', 'MTE1:hot', 'MTE2:hot', 'UB / L1:hot'],
+          note: '五层穿透的终点是物理事实：把抽象的“生命周期不重叠”和“WAR 同步边”还原为所有人都能直观理解的硬件流水。' }
+      ]
+    },
+    {
+      layers: [
+        { lvl: 'L5 · 源码层', title: 'Sparse FlashAttention Softmax 源码', sub: 'ops/sparse_fa.py', anchor: 'line:64', color: 'var(--cache)', owner: 'PyPTO 前端 · 用户源码',
+          human: '62 | tile_n = 256  # 为保留高精度，scores 与 tmp_exp 均用 fp32\n63 | ub_scores = pl.alloc([128, tile_n], dtype="fp32")\n64 | ub_tmp    = pl.exp(ub_scores - row_max)  ◀ [ERROR: ASCEND-MEM-UB-2041]',
+          ai: '{"span":"ops/sparse_fa.py:64","error_code":"ASCEND-MEM-UB-2041","fix_hint":"tile_n = 128"}',
+          hw: ['Cube', 'Vector:active', 'MTE1', 'MTE2', 'UB / L1:hot'],
+          note: '源码层直接标出触发 UB 溢出的具体变量与行号，并给出保留 fp32 精度的最小改动建议。' },
+        { lvl: 'L4 · 编译决策层', title: 'PyPTO Pass #27 ChooseTileShape', sub: 'decisions.json · 容量门禁拦截', anchor: 'D-27-01', color: 'var(--fault)', owner: 'PyPTO · PTOAS 编译后端',
+          human: '[ERROR] UB 容量门禁未通过：需求 272 KiB > Ascend950 上限 256 KiB\n  Top 1 : ub_scores_fp32 [128, 256] fp32 = 128 KiB\n  Top 2 : ub_tmp_exp     [128, 256] fp32 = 128 KiB\n  其他  : row_max / 临时向量缓冲          =  16 KiB\n  建议  : tile_n 256→128（峰值降至 144 KiB，不降累加精度）',
+          ai: '{"constraint":"UB<=256KiB","actual_kib":272,"top_consumers":["ub_scores_fp32:128KiB","ub_tmp_exp:128KiB"]}',
+          hw: ['Cube', 'Vector:active', 'MTE1', 'MTE2', 'UB / L1:hot'],
+          note: '不再只抛一句“UB memory overflow”，而是把占满空间的 Top 缓冲按字节清单摊开在眼前。' },
+        { lvl: 'L3 · 工具归因层', title: 'MindStudio msSanitizer & 社区词条直链', sub: '内存安全检测 + hiascend 排障案例', anchor: 'CASE-03', color: 'var(--timing)', owner: 'MindStudio（msSanitizer）· 昇腾社区',
+          human: '工具核验 : msSanitizer 确认静态片上分配越界 +16 KiB（非运行时野指针）\n社区直链 : hiascend.com/docs/errors/ASCEND-MEM-UB-2041.md\n匹配案例 : CASE-UB-SOFTMAX-OVERFLOW-03（FP32 中间缓冲典型切分方案）',
+          ai: '{"tool":"msSanitizer","doc_uri":"https://www.hiascend.com/docs/errors/ASCEND-MEM-UB-2041.md","risk":"low"}',
+          hw: ['Cube', 'Vector', 'MTE1', 'MTE2', 'UB / L1:hot'],
+          note: 'MindStudio 诊断契约通过标准 error_code 自动直连昇腾社区结构化案例词条，无需人工翻论坛。' },
+        { lvl: 'L2 · 底座事实层', title: 'CANN 毕昇编译器与芯片规格描述', sub: 'SoC 硬件上限与诊断退出码 20', anchor: 'EXIT-20', color: 'var(--toolchain)', owner: 'CANN 底座（毕昇 / SoC Spec）',
+          human: 'ExitCode : 20（hardware_constraint_violation）\nSoC 规格 : Ascend950 UB_CAPACITY_BYTES = 262144, ALIGN = 32B\n映射锚点 : kernels/aiv/sparse_fa_aiv.cpp:203 -> ops/sparse_fa.py:64',
+          ai: '{"exit_code":20,"soc":"Ascend950","ub_limit_bytes":262144,"align_bytes":32}',
+          hw: ['Cube', 'Vector:active', 'MTE1', 'MTE2', 'UB / L1:hot'],
+          note: '分类退出码 20 明确告知人类与 Agent 这是“硬件约束违规”，而非语法或设备故障。' },
+        { lvl: 'L1 · 物理硬件层', title: '达芬奇 Vector 单元专用片上 UB', sub: 'Unified Buffer 256 KiB 物理硬上限', anchor: 'HW-UB', color: 'var(--tensor)', owner: '物理执行层 · 达芬奇微架构',
+          human: 'UB 水位  : [██████████████████████|██] 272 / 256 KiB (+16 KiB 溢出)\n物理约束 : Vector 指令（exp/sub/reduce）所有操作数必须驻留片上 UB\n调优权衡 : 缩小 tile_n 释放 128 KiB 空间，同时保住 FP32 数值精度 ✓',
+          ai: '{"hw_unit":"UB","used_kib":272,"limit_kib":256,"overflow_kib":16}',
+          hw: ['Cube', 'Vector:hot', 'MTE1', 'MTE2', 'UB / L1:hot'],
+          note: '直达物理存储边界，帮助开发者建立对 NPU 显式片上内存的准确心智模型。' }
+      ]
+    }
+  ];
+
+  let xCase = 0, xLayer = 1, xView = 'human';
+  function renderXray() {
+    const layers = xrayCases[xCase].layers;
+    $('#xray-stack').innerHTML = layers.map((l, idx) => `
+      <button type="button" class="xray-slab" data-xl="${idx}" aria-pressed="${idx === xLayer}" style="--xc:${l.color}">
+        <span class="xlvl">${l.lvl}</span>
+        <span><b>${l.title}</b><small>${l.sub}</small></span>
+        <span class="xanchor">${l.anchor}</span>
+      </button>`).join('');
+    $$('#xray-stack .xray-slab').forEach(b => b.addEventListener('click', () => { xLayer = +b.dataset.xl; renderXray(); }));
+    const cur = layers[xLayer];
+    $('#xray-detail').style.setProperty('--xc', cur.color);
+    $('#xd-layer').textContent = `${cur.lvl} · ${cur.anchor}（${xView === 'human' ? '人类工作台视图' : 'AI 紧凑 JSON 契约'}）`;
+    $('#xd-owner').textContent = cur.owner;
+    $('#xd-title').textContent = cur.title;
+    $('#xd-code').textContent = xView === 'human' ? cur.human : cur.ai;
+    $('#xd-hw').innerHTML = cur.hw.map(u => {
+      const [name, state] = u.split(':');
+      return `<div class="hw-unit ${state || ''}">${name}</div>`;
+    }).join('');
+    $('#xd-note').textContent = cur.note;
+  }
+  $$('#xray-case button').forEach(b => b.addEventListener('click', () => {
+    xCase = +b.dataset.xcase;
+    $$('#xray-case button').forEach(el => el.setAttribute('aria-pressed', String(el === b)));
+    renderXray();
+  }));
+  $$('#xray-view button').forEach(b => b.addEventListener('click', () => {
+    xView = b.dataset.xview;
+    $$('#xray-view button').forEach(el => el.setAttribute('aria-pressed', String(el === b)));
+    renderXray();
+  }));
+  renderXray();
+
+  /* ==================== VIZ 1B: CROSS-PRODUCT DEPENDENCY DAG ==================== */
+  const dagLanes = [
+    { name: 'CANN 底座', sub: '事实源头', color: 'var(--toolchain)', cols: [
+      [['OB-C1', 'Top 100 报错语义化', '统一 error_code 与资源现场']],
+      [['OB-C2', '毕昇 -lineinfo 与 GE 决策', '打通硬件 Stall 到源码行'], ['OB-C3', '统一 Run ID 采集底座', '四域共享运行标识']],
+      []
+    ]},
+    { name: 'MindStudio', sub: '调测与归因中枢', color: 'var(--tensor)', cols: [
+      [['OB-M1', 'msProbe 门禁与账本契约', '收束配置检查与五级账本']],
+      [['OB-M2', 'msProf/OpProf 自动归因', 'Roofline & Bubble JSON'], ['OB-M3', 'Insight 统一对象模型', '打通精度/性能/内存联动']],
+      []
+    ]},
+    { name: 'PyPTO 生态', sub: '编译透明与样板', color: 'var(--model)', cols: [
+      [['OB-P1', 'decisions.json 落盘', '稳定 decision_id 契约'], ['OB-P2', 'CLI L3 告警与 CI 门禁', '一行摘要 + --fail-on-l3']],
+      [['OB-P3', 'simpler 跨仓四向溯源', 'Finding↔Decision↔Artifact'], ['OB-P4', 'pypto-vscode 联动升级', '三栏联动 + 决策 + 精度 12 模式']],
+      [['OB-P5', 'IDE 编译前内联预告', '编码当下轻量前置提示']]
+    ]},
+    { name: '昇腾社区', sub: '词条与案例图谱', color: 'var(--cache)', cols: [
+      [['OB-H1', '错误码与决策词条库', '症状→证据→根因→解法']],
+      [],
+      [['OB-H2', '原理图谱与案例反哺飞轮', '工作台排障包反哺社区']]
+    ]}
+  ];
+  const dagEdges = [
+    ['OB-C1', 'OB-H1'], ['OB-C1', 'OB-P3'], ['OB-C2', 'OB-M2'], ['OB-C2', 'OB-P3'],
+    ['OB-C3', 'OB-M3'], ['OB-M1', 'OB-M3'], ['OB-M1', 'OB-P4'], ['OB-M2', 'OB-M3'],
+    ['OB-P1', 'OB-P2'], ['OB-P1', 'OB-P3'], ['OB-P1', 'OB-P4'], ['OB-P3', 'OB-P4'],
+    ['OB-P4', 'OB-P5'], ['OB-P4', 'OB-H2'], ['OB-M3', 'OB-H2'], ['OB-H1', 'OB-H2']
+  ];
+
+  $('#dag-lanes').innerHTML = dagLanes.map(l => `
+    <div class="dag-lane" style="--lc:${l.color}">
+      <div class="dag-label"><b>${l.name}</b><small>${l.sub}</small></div>
+      ${l.cols.map(col => `<div class="dag-cell">${col.map(([id, t, s]) => `<button type="button" class="dag-node" data-dag="${id}"><code>${id}</code><b>${t}</b><small>${s}</small></button>`).join('')}</div>`).join('')}
+    </div>`).join('');
+
+  let selectedDag = null;
+  function getChain(start, dir) {
+    const visited = new Set(), q = [start];
+    while (q.length) {
+      const cur = q.shift();
+      dagEdges.forEach(([u, v]) => {
+        if (dir === 'up' && v === cur && !visited.has(u)) { visited.add(u); q.push(u); }
+        if (dir === 'down' && u === cur && !visited.has(v)) { visited.add(v); q.push(v); }
+      });
+    }
+    return visited;
+  }
+  function drawDagEdges() {
+    const board = $('#dag-board'), svg = $('#dag-svg');
+    const br = board.getBoundingClientRect(); if (!br.width) return;
+    svg.setAttribute('viewBox', `0 0 ${br.width} ${br.height}`);
+    const up = selectedDag ? getChain(selectedDag, 'up') : new Set();
+    const down = selectedDag ? getChain(selectedDag, 'down') : new Set();
+    svg.innerHTML = dagEdges.map(([u, v]) => {
+      const eu = $(`[data-dag="${u}"]`, board), ev = $(`[data-dag="${v}"]`, board);
+      if (!eu || !ev) return '';
+      const ru = eu.getBoundingClientRect(), rv = ev.getBoundingClientRect();
+      const x1 = ru.right - br.left, y1 = ru.top - br.top + ru.height / 2;
+      const x2 = rv.left - br.left, y2 = rv.top - br.top + rv.height / 2;
+      const xm = x1 + (x2 - x1) * 0.5;
+      let cls = '';
+      if (selectedDag) {
+        if ((u === selectedDag || down.has(u)) && down.has(v)) cls = 'hi-down';
+        else if (up.has(u) && (v === selectedDag || up.has(v))) cls = 'hi-up';
+        else cls = 'is-dim';
+      }
+      return `<path class="${cls}" d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${xm.toFixed(1)} ${y1.toFixed(1)} L${xm.toFixed(1)} ${y2.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;
+    }).join('');
+  }
+  function selectDag(id) {
+    selectedDag = selectedDag === id ? null : id;
+    const up = selectedDag ? getChain(selectedDag, 'up') : new Set();
+    const down = selectedDag ? getChain(selectedDag, 'down') : new Set();
+    $$('[data-dag]').forEach(n => {
+      const k = n.dataset.dag;
+      n.classList.toggle('is-selected', k === selectedDag);
+      n.classList.toggle('is-up', up.has(k));
+      n.classList.toggle('is-down', down.has(k));
+      n.classList.toggle('is-dim', Boolean(selectedDag && k !== selectedDag && !up.has(k) && !down.has(k)));
+    });
+    if (selectedDag) {
+      const upTxt = up.size ? [...up].join('、') : '无（P0 起点任务）';
+      const dnTxt = down.size ? [...down].join('、') : '终态闭环交付';
+      $('#dag-info').innerHTML = `已选 <code>${selectedDag}</code> · 上游前置依赖：<strong>${upTxt}</strong> · 下游解锁项：<strong>${dnTxt}</strong>`;
+    } else {
+      $('#dag-info').innerHTML = '点击任意任务节点，查看它的<strong>上游硬前置依赖（橙黄）</strong>与<strong>下游解锁项（青绿）</strong>。';
+    }
+    drawDagEdges();
+  }
+  $$('[data-dag]').forEach(n => n.addEventListener('click', () => selectDag(n.dataset.dag)));
+  $('#dag-reset').addEventListener('click', () => { selectedDag = null; selectDag(null); });
+  window.addEventListener('resize', drawDagEdges);
+  requestAnimationFrame(drawDagEdges);
+})();
+</script>
+</body>
+</html>
