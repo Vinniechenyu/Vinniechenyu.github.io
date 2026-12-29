@@ -338,7 +338,7 @@ h3{font-size:18px;font-weight:700;letter-spacing:-.02em}
   box-shadow:0 0 0 2px var(--hover);
 }
 .entry:focus-visible{outline:2px solid var(--ring);outline-offset:4px}
-.sample[data-letter=C] .entry{font:400 .91em/1.5 var(--mono)}
+.sample[data-letter=C] .entry{font:550 .91em/1.5 var(--mono)}
 .entry svg.i{stroke-width:1.9}
 .sample-info{padding:13px 20px 14px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px;line-height:1.58}
 .sample-info p{color:var(--sub)}
@@ -946,10 +946,11 @@ function ref(id){
   const [path,line]=files[id],brief=scene!=='paths',label=(brief?path.split('/').pop():path)+':'+line;
   const parts=label.split('/');
   const first=parts.shift();
-  // Keep file icon glued to the first token/prefix (at most 10 chars) so ultra-long filenames can still wrap cleanly in narrow sidebars
-  const head=first.length>14&&!parts.length?first.slice(0,10):first;
-  const tail=first.length>14&&!parts.length?'<wbr>'+first.slice(10):'';
-  const fileText='<span class="lead"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5Zm0 0v7h7M8 15h8m-3-3 3 3-3 3"/></svg>'+head+(parts.length?'/':'')+'</span>'+tail+(parts.length?'<wbr>'+parts.join('/<wbr>'):'');
+  // Keep file icon glued to the first segment; only insert <wbr> at natural delimiters (- or .) for very long filenames
+  const wrapDelims=s=>s.length>24?s.replace(/([.-])/g,'$1<wbr>'):s;
+  const fileText=parts.length
+    ?'<span class="lead"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5Zm0 0v7h7M8 15h8m-3-3 3 3-3 3"/></svg>'+first+'/</span><wbr>'+parts.map(wrapDelims).join('/<wbr>')
+    :'<span class="lead"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5Zm0 0v7h7M8 15h8m-3-3 3 3-3 3"/></svg>'+wrapDelims(first)+'</span>';
   return '<a class="entry" href="#file" data-ref="'+id+'" aria-haspopup="dialog" title="'+path+':'+line+'" aria-label="预览 '+path+' 第 '+line+' 行">'+fileText+'</a>';
 }
 
@@ -1008,7 +1009,7 @@ function paint(){
     ring:fit(accent,bg,3),
     edgeWidth:'1px'
   };
-  const codeB=fix(rawcode,tile),link=fix(rawlink,bg),linkC=fix(rawlink,tile);
+  const codeB=fix(rawcode,tile),link=fix(rawlink,bg),linkC=auto?fit(rawlink,tile,high?8.5:7.2):rawlink;
   const data=[
     ['正文',rawfg,fg,bg],['代码 · A / C / D',rawfg,fg,tile],['代码 · B',rawcode,codeB,tile],
     ['链接 · A / B',rawlink,link,bg],['链接 · C',rawlink,linkC,tile],['链接 · D',rawfg,fg,bg]
