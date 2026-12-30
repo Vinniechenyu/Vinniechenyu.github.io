@@ -658,14 +658,18 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
 @media(max-width:960px){
  #bar .analysis-long{display:none}
 }
-@media(max-width:420px){
- #bar:has(.has-analysis){gap:4px;padding-inline:12px}
- #bar:has(.has-analysis) .title{gap:2px;padding-inline:4px}
- #bar:has(.has-analysis) .has-analysis button{padding-inline:6px}
+@media(min-width:816px) and (max-width:960px){
+ #bar:has(.has-analysis){gap:4px;padding-inline:16px}
+ #bar .has-analysis button{padding-inline:7px}
+ #bar .has-analysis button svg{display:none}
 }
-@media(max-width:370px){
- #bar:has(.has-analysis)>.primary{width:28px;padding:0;font-size:0}
- #bar:has(.has-analysis)>.primary svg{display:block!important}
+@media(max-width:510px){
+ #bar:has(.has-analysis){flex-wrap:wrap;height:auto;gap:6px;padding:10px var(--pad) 12px}
+ #bar:has(.has-analysis) .title{font-size:14px;gap:4px;padding-inline:4px}
+ #bar:has(.has-analysis)>.sep{display:none}
+ #bar .has-analysis{order:2;flex:0 0 100%;height:34px;padding:3px}
+ #bar .has-analysis button{flex:1 1 0;padding-inline:3px;height:28px}
+ #bar .has-analysis .analysis-long{display:inline}
 }
 
 .change-reader{--review-accent:#23604d;--review-tint:#e5f4ed;container:review / inline-size;color:var(--fg);line-height:1.62;user-select:text}
@@ -697,7 +701,7 @@ dialog::backdrop{background:#10101040;backdrop-filter:blur(3px)}
 .change-reader .pager button,.change-reader dialog button{font-family:Arial,sans-serif;font-size:22px;display:grid;place-items:center;line-height:1;width:30px;height:30px;border-radius:50%}
 .change-reader .pager span{min-width:37px;text-align:center}
 .change-reader h3{font-size:16px;font-weight:640}
-.change-reader .observation{color:var(--sub);font-size:14px;margin-top:6px}
+.change-reader .observation{white-space:pre-line;color:var(--sub);font-size:14px;margin-top:6px}
 .change-reader .evidence{margin-top:-4px;min-height:110px}
 .change-reader .examples{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
 .change-reader .examples button{border-radius:7px;padding:3px 8px;font-size:12px;line-height:1.5;color:var(--sub);background:var(--pill)}
@@ -1394,7 +1398,7 @@ function logo(name,size=20){
  const i=productIcons.get(name.trim().toLowerCase())
  return `<span aria-hidden="true" class="mark${i==null?'':' brand-'+i}" style="width:${size}px;height:${size}px">${i==null?icon('PanelsTopLeft',size-2):''}</span>`
 }
-const SCENES=['启动任务','云端工作','项目与协作','执行过程','结果与审阅','自动化','智能体','技能管理','插件与连接器','偏好与权限','产品与引导','待归类']
+const SCENES=['启动任务','云端工作','项目与协作','执行过程','结果与审阅','自动化','智能体','技能管理','扩展','偏好与权限','产品与引导','待归类']
 const STORE=PUBLIC_SITE?'atlas.pages.v1':'atlas.local.20261224.v1',m0=new Map(SEED.map(a=>[a.i,a])),records=new Map(SEED.map(a=>[a.id,a])),originals=new Map(),urlById=new Map()
 function applyTheme(theme){
  document.documentElement.dataset.theme=theme==='dark'?'dark':'light'
@@ -1517,7 +1521,7 @@ function inBoardView(){
  return mode==='board'||mode==='analysis'||(mode==='compare'&&returnMode==='board')
 }
 function boardViews(b){
- const hasReport=hasChangeReview(b)
+ const hasReport=hasStudy(b)
  const report=hasReport?`<button data-act="analysis" title="交互式对比分析" aria-label="交互式对比分析" class="${mode==='analysis'?'chosen':''}">${icon('BookOpenText',16)}<span>交互<span class="analysis-long">式对比</span>分析</span></button>`:''
  return `<div class="switch${hasReport?' has-analysis':''}" role="group" aria-label="画布视图">${act('canvas','PanelsTopLeft','画布',mode==='board'?'chosen':'')}${act('compare','Columns2','并排对比',mode==='compare'?'chosen':'')}${report}</div>${sep}`
 }
@@ -1554,52 +1558,101 @@ for(const [i,key] of [[562,"012abbb3d952f70924016a5f395eefbd"],[563,"072fbb2aa3f
  if(!image)throw Error('Missing study preview')
  m0.set(i,image)
 }
-for(const {s} of m0.values()){
- if(s&&!SCENES.includes(s))SCENES.splice(SCENES.indexOf('待归类'),0,s)
+// Scene names can evolve without rewriting the source catalog or the reviewed files.
+const sceneNames=new Map([['变更','工具-变更/审阅'],['对话流标签/链接效果','对话流-标签/链接样式'],['外观设置','设置-外观'],['插件与连接器','扩展']])
+const sceneLabel=s=>sceneNames.get(s)||s
+if(PUBLIC_SITE)for(const a of galleryPreviews.values())a.s=sceneLabel(a.s)
+for(const a of m0.values()){
+ a.s=sceneLabel(a.s)
+ if(a.s&&!SCENES.includes(a.s))SCENES.splice(SCENES.indexOf('待归类'),0,a.s)
 }
 
 const changeStudyId='study-changes-20261229'
-const changePositions=[]
+const moreStudies=[{"id":"study-links-20261229","name":"对话流-标签/链接样式","question":"读完一段回复，哪些内容能打开，哪些只需复制？","conclusion":"先让读者认出对象，再说明操作。文件显示类型和短文件名，目录保留能消除歧义的路径，命令用等宽底纹。打开仓库、查看 PR、审阅改动分别用明确的动词。文末优先给出本次产物，把顺带提到的文件降为引用。用首次选择、误点和返回查找次数验证效果。","chapters":[{"name":"入口识别","summary":"Antigravity 的图标说明文件类型，Codex 的图标说明来源，Qoder 靠图标和文件名把引用从正文中提出来。仅凭蓝色很难判断打开后会去哪里。","cards":[[562,"同一段里先分清文档和网页","两行都写「新增」，蓝色路径前却分别是 Markdown 和 HTML 图标。只看前缀就能先把说明文档与网页分开。\n图标能解释文件类型。用户要找预览时，还需要知道打开的是源码还是渲染结果。",[0.1234,0.48,0.1587,0.0988],"文件类型"],[563,"同一来源，靠名称区分目录","目录表的三行都带 GitHub 图标，后面分别是 archive/、docs/ 和 skills/。图标指向同一来源，目录名和尾部斜杠再说明对象。\n同一图标还出现在 PR 前，需要配合动词判断去向。",[0.249,0.5874,0.076,0.1311],"来源图标"],[564,"用文件标识打断连续的灰色底纹","同一条提醒里，Design/ 使用灰底等宽字，launch.html 前有黄色 HTML 图标，文件名也变黄。\n这能把引用从路径和代码中分出来。但颜色本身无法说明它是不是本次交付物。",[0.15,0.585,0.2813,0.0688],"行内文件"]]},{"name":"代码与占位符","summary":"等宽底纹可以表示可复制的命令、待替换的内容或页面锚点。要让用户选对下一步，正文里的动作提示和图标需要一起工作。","cards":[[562,"文件和命令出现在同一句里","CONTRIBUTING.md 前有类型图标。紧接着的 git worktree 用等宽文字配深色底，与上行的 git checkout -b 一致。\n读者可以先按外观区分要读的文档和要复制的命令。若增加复制操作，范围应只覆盖命令。",[0.1724,0.3575,0.1792,0.0712],"复制命令"],[564,"占位符需要留在原文里","方括号与灰色底纹标出待替换内容。前面的「全文搜索」告诉读者，要到文件里找到这些字串再修改。\n如果每个灰底词都显示成链接，就会把替换任务误导成跳转任务。",[0.4052,0.3237,0.2875,0.04],"待替换项"],[565,"锚点也用了行内代码的样式","文末把 #work 放在括号里，前面说明它是卡片当前指向的位置。这里读者需要核对的是目标值。\n和上方的蓝色文件名对照，建议让可打开的文件再多一个图标，减少对文字颜色的依赖。",[0.5875,0.893,0.15,0.0388],"页面锚点"]]},{"name":"名称与路径","summary":"完整路径适合区分同名文件，描述性名称适合按任务找入口，短文件名适合快速回看。可以先保留最短的可区分名称，再按需展示完整位置。","cards":[[562,"同名 README，父目录是关键","几条引用都以 README.md 结尾。features/README.md 保留了父目录，用户可以据此判断要读哪一层的说明。\n长路径会挤占解释文字。可以先收起中间目录，保留最近的有效父目录。",[0.1734,0.2325,0.2027,0.04],"同名路径"],[563,"按用户要做的事给链接命名","表格的入口列直接写「工作台原型与预览说明」和「设计规范、组件与主题」。读者可以按目的选择，不必先读懂目录结构。\n若任务是核对文件位置，还需要能查看真实路径。",[0.524,0.0997,0.1192,0.071],"描述性名称"],[564,"卡片便于扫读，位置线索在上文","文件卡片只展示 index.html 与 HTML 类型，前面的提醒另行交代所在目录。直接滚到文末时，位置线索可能已离开屏幕。\n若存在多个同名入口，可在卡片副标题补最近一级目录。",[0.0635,0.7788,0.1854,0.0775],"短文件名"]]},{"name":"打开方式","summary":"TRAE 把手势和目标应用写进句子，Codex 把动作写进链接，Antigravity 用独立按钮承接审阅。入口越依赖特定操作，越需要把操作方式贴近对象。","cards":[[565,"把动作、对象和目的地放在一起","蓝色 index.html 后紧跟「双击即可在浏览器打开」。用户在一个视线范围内就能读到文件名、手势和目标应用。\n这是文案给出的操作指引。截图不能证明单击、双击或触屏上的实际行为。",[0.1365,0.246,0.3173,0.0428],"双击提示"],[563,"用动词区分打开仓库和进入目录","合并说明末尾写「查看仓库」，下方表格再列出具体目录。相同的 GitHub 图标配上不同文字，区分了两个层级。\n把仓库入口放在摘要旁，用户不必读完目录清单再回到起点。",[0.4875,0.5109,0.0683,0.0301],"仓库入口"],[562,"把下一步从叙述里独立出来","文末有一段关于是否提交的询问，下面一行右侧另有 Review 按钮。前者征求决策，后者提供检查入口。\n建议保留这两个不同的动作，避免让用户把「查看改动」理解成「同意提交」。",[0.8345,0.9188,0.1028,0.055],"审阅按钮"]]},{"name":"文末交付","summary":"结束时，用户可能要拿到文件、核对协作记录，或判断改动量。Qoder 给出文件卡片，Codex 指向 PR，Antigravity 先列出文件数和增删量。","cards":[[564,"相关文件并列，主次还要靠阅读判断","index.html 与 launch.html 都有 HTML 图标、边框和更多操作。格式高度一致，有利于逐项查找。\n但两份文件在这次任务里的角色不同。可以给主产物单独的预览动作，把其他文件列为引用。",[0.0604,0.7738,0.2042,0.185],"并列卡片"],[563,"把复核入口放在验证结果后面","结果说明之后紧跟「查看变更 PR」。和上面的「查看仓库」相比，这个入口把范围缩到一次变更。\n想复查验证依据时可以直接定位相关记录。截图没有显示跳转后是否保留对话位置。",[0.25,0.765,0.0933,0.0342],"查看 PR"],[562,"先报工作量，再决定是否审阅","结尾一行给出 7 个文件和 +490、−47。数字说明改动规模，正负号在没有颜色时也能区分增删。\n这些统计适合决定先看哪些改动。要找最终网页，还需要一个独立的产物入口。",[0.0764,0.9238,0.2096,0.045],"变更统计"]]},{"name":"误点验证","summary":"正文提到的文件未必是最终产物。把「找到本次交付物」和「打开被提到的文件」分成两个任务，才能检验卡片层级是否有效。","cards":[[null,"测试任务 · 先找产物，再找引用","给用户一段同时出现网页、说明文件和命令的回复。先让他预览这次生成的网页，再查找正文提过的另一个文件。\n\n记录第一次选中哪一项，以及切换目标时是否需要回到上文确认。",null,"测试情境"],[564,"提醒中的否定词会改变文件角色","第一行末尾写着「我没有」，换行才出现「把它加进 launch.html」。只扫黄色文件名会漏掉否定词，文末也给这个文件配了卡片。\n这是值得验证的误点风险，截图并不能证明有人点错。",[0.8677,0.5875,0.0896,0.0338],"引用与交付"],[null,"设计建议 · 让卡片表达任务角色","把本次生成的网页放到「预览结果」，其他文件收在「相关引用」。命令保留复制入口，仓库和 PR 显示各自去向。\n\n与两张等权卡片对照，比较首次找对率、误开次数和返回正文的次数。",null,"验证方案"]]}],"reader":{"heading":["读完回复，","应该打开哪一个？"],"intro":"三种线索要一起看。图标说明对象，文字交代去向，入口的位置帮助区分过程引用和最终交付物。","products":[["Antigravity","类型图标区分文档和网页，命令保留等宽底纹，结尾另有审阅动作。"],["Codex","用 GitHub 图标标来源，再用目录名和动词区分仓库、目录和 PR。"],["Qoder","行内引用与文末卡片重复呈现，便于回看，也容易混淆主产物和相关文件。"],["TRAE","文件名旁直接交代双击和浏览器，页面锚点则留在说明文字里。","双击提示"]],"testTitle":"如何验证用户能否选对入口","advice":[["先预览交付物","给出两个 HTML 文件，其中一个只在正文里被提及。记录用户第一次打开哪个文件。"],["再复制一条命令","让用户从同一段回复里复制命令，检查有没有误开文件或多复制标点。"],["最后回看变更","请用户先找到仓库，再查看本次 PR。记录是否走错层级，以及返回后能不能找回原来的段落。"]],"footer":"4 款产品，4 张脱敏截图。各列切换同一张回复中的不同细节。界面文案能说明预期操作，实际跳转和误点情况需要实测。"},"images":{"562":{"product":"Antigravity","w":1766,"h":1384,"image":"./detail/012abbb3d952f70924016a5f395eefbd.webp","thumb":"./previews/012abbb3d952f70924016a5f395eefbd.webp?v=2"},"563":{"product":"Codex","w":2842,"h":2000,"image":"./detail/072fbb2aa3f09496f17d60695696be11.webp","thumb":"./previews/072fbb2aa3f09496f17d60695696be11.webp?v=2"},"564":{"product":"Qoder","w":1660,"h":1384,"image":"./detail/34962e37b07f751361e950f4d64ce216.webp","thumb":"./previews/34962e37b07f751361e950f4d64ce216.webp?v=2"},"565":{"product":"TRAE","w":1604,"h":1154,"image":"./detail/482f5b5b8279eb9312ce0e9035c31236.webp","thumb":"./previews/482f5b5b8279eb9312ce0e9035c31236.webp?v=2"}}},{"id":"study-appearance-20261229","name":"设置-外观","question":"设置一套深色主题时，怎样预判长对话的阅读效果？","conclusion":"首屏用模式和预设帮用户快速选定基调。调整字号、行宽和步骤详略时，预览同一段包含代码、文件和执行过程的回复。切换主题前标明哪些区域会跟随，切换后让用户检查新消息、变更量和等待状态能否一眼区分。保留恢复入口，并写明影响范围。","chapters":[{"name":"模式与预设","summary":"Codex 用缩略图说明明暗，Antigravity 用三个图标节省空间，Qoder 让用户在深色模式下继续挑选配色。明暗模式和具体主题是两次不同的选择。","cards":[[566,"先看界面轮廓，再选明暗","三个缩略图分别用明暗拼接、浅底和深底示意模式。右侧深色方案外有亮边，内部保留了蓝色控件。\n缩略图便于预判底色和分区。要看紫色强调色落到链接上的效果，还得补一段回复预览。",[0.6031,0.175,0.3196,0.0775],"模式缩略图"],[568,"把明暗切换压缩成一行","Theme 右侧依次是显示器、太阳和月亮。月亮所在的区块被突出，下方紧邻对比度选项。\n三个图标占用空间小，但显示器的含义需要解释。可以在聚焦时明确写出「跟随系统」。",[0.773,0.3675,0.1554,0.0488],"图标切换"],[569,"深色模式下，还能选哪种深色","上方选择「深色」，下方横排森林、薄荷、蜜蜂、羊皮纸。「蜜蜂」有黄色边框和圆点，预览里还画出了对话气泡。\n用户可以对照相同布局里的底色与强调色，先选一套接近目标的组合。",[0.4699,0.1775,0.2178,0.135],"主题预设"]]},{"name":"强调色","summary":"选择颜色时要看清当前值，调色时要知道改变哪个角色，回到对话时还要认出状态。Cursor 的实景能用来检查颜色之外还保留了哪些线索。","cards":[[567,"不用分辨色相也能确认选择","菜单展开后，每行都有色点和名称，紫色这一行右侧还有勾选。白色和自定义排在下面。\n色点用来预览，名称用来复述，勾选用来确认。只改色点的亮度，用户很难区分选中与悬停。",[0.6884,0.64,0.2412,0.0438],"颜色菜单"],[568,"区分背景、文字和强调色","深色主题区域将 Background、Foreground、Accent 分行展示，右侧给出色块和具体色值。蓝色只占其中一行。\n选择强调色时可同时预览链接、焦点框和选中项，帮助用户判断哪些元素会一起变化。",[0.7459,0.815,0.1905,0.1788],"颜色角色"],[570,"蓝色分隔线还写着 New","两段内容之间，一条蓝色横线在中央写出 New。较暗的步骤记录在上方，较亮的回复在下方。\n即使主题换了颜色，线的位置与文字仍能标明阅读起点。检查预览时也应保留这种上下文。",[0.4548,0.4112,0.101,0.0399],"新消息"]]},{"name":"字号与行宽","summary":"Codex 把界面、正文和代码分开调，Antigravity 把字体和字号放在一起，Qoder 还开放内容宽度。放大正文后，长行怎么换行也会影响阅读。","cards":[[566,"只放大正文，保留代码密度","高级设置的界面、内容、代码字号依次是 14、15、13 px，各有独立的数值控件。左侧说明将聊天代码和差异视图归到代码字号。\n这种拆分适合长回复夹着代码的任务。预览应同时显示三种文字。",[0.8041,0.7688,0.1224,0.2025],"分层字号"],[568,"换字体时能顺手核对字号","Font 与 Font size 上下相邻，当前分别是 Google Sans 和 14px。这里看到一组字号，界面未显示对代码的单独控制。\n切换字形后，适合用同一句中英文和一行数字检查字宽、基线与换行。",[0.7473,0.49,0.1838,0.1088],"字体与字号"],[569,"字号相同，行长可以不同","文字大小选「中」，内容宽度选「标准」。左侧说明分别指向对话与输入文字、内容区域的最大宽度。\n大屏上如果一行太长，可以先收窄内容区。验证时同时观察段落换行和代码横向滚动。",[0.7765,0.5613,0.1676,0.1288],"内容宽度"]]},{"name":"过程密度","summary":"长对话里，信息量、视觉权重和行内标识会一起影响扫读。Antigravity 提供详略选项，Cursor 用摘要收拢过程，Qoder 单独提供文件图标样式。","cards":[[568,"先决定要看多少步骤","Conversation steps 放在 Chat 下，早于 Appearance。画面中 Default 被选中，旁边是 Verbose。\n想查过程时，用户关心的是能多看到什么。可用同一轮任务演示两档差别，尤其是工具调用和耗时信息。",[0.723,0.145,0.2162,0.0513],"步骤详略"],[570,"过程记录保留耗时和工作量","Thought 6s 和 Explored 5 files, 3 searches 使用较暗的文字。两行各用一个数字摘要交代过程，下方解释文字更亮。\n连续扫读时可以先看正文，需要追查时再按数字定位步骤。截图未展示展开后的内容。",[0.2779,0.1627,0.2375,0.0991],"步骤摘要"],[569,"让正文中的文件引用容易被找到","「文件图标」的说明指向对话中的行内文件，和上方文字大小、内容宽度分列。它调整的是读者扫过段落时看到的对象标识。\n可以放入文件名、目录和命令混排的例句，检查改变图标后是否仍分得清。",[0.0659,0.705,0.4212,0.0588],"行内图标"]]},{"name":"联动与恢复","summary":"切换预设前，用户需要知道哪些区域跟随，哪些偏好会保留。Qoder 明示终端的跟随关系，Codex 的恢复入口靠近高级设置，需要看清重置范围。","cards":[[569,"终端可以保留自己的明暗设置","「终端主题」选了「跟随主题」。说明里给了两种选择，跟随 Qoder 的明暗，或保留在终端中手动选择的亮暗色。\n切换主题前，可以提示终端会不会一起变，避免用户误以为两处一定同步。",[0.0688,0.3375,0.4441,0.05],"终端跟随"],[566,"恢复按钮附近有哪些设置","「重置为默认设置」与高级设置标题在同一行，下面是三类字号。用户可能据此推断只会重置这组数值。\n截图没有给出实际重置范围。若也影响配色，应把受影响的项目写在确认步骤里。",[0.7925,0.7175,0.1302,0.025],"恢复默认"],[569,"侧边导航坞单独说明跟随对象","设置页下方另列侧边导航坞，右侧出现「跟随 Qoder 主题」。它和上方的终端主题各有自己的选择位置。\n切换预设时，可以在预览里同时显示主界面、终端和导航坞，标出仍使用独立样式的区域。",[0.7607,0.955,0.1834,0.0413],"导航坞"]]},{"name":"对比度与状态","summary":"提高对比度时要保住两个层次。已完成的步骤可以弱化，正在等待的任务仍要看得见。用真实状态文字和变更数字检验主题，比单看色板更直接。","cards":[[566,"提高对比度会改变哪些元素","高对比度模式下的说明点出了较淡的文本、图标和控件，右侧当前为开启。用户能据此判断这个选项是否有助于解决自己的阅读问题。\n预览可以同时放入辅助说明、小图标和次要按钮。",[0.0451,0.2675,0.2964,0.0525],"对比度说明"],[568,"把对比度放在明暗模式旁","Contrast 紧跟 Theme，Default 与 Strong 并列，当前选中 Default。两档都可见，无需先打开菜单查看选项。\nStrong 能增强哪些元素，截图无法回答。适合用同一段回复演示两档的差异。",[0.75,0.4313,0.1865,0.0488],"对比度档位"],[570,"等待中的任务能否一眼认出","编辑记录中绿色的 +632 很醒目，下方等待 shell 的文字和时间限制更灰。扫读时，读者可能先注意到已发生的改动。\n可让用户分辨任务是在等待还是已经完成，再检查弱化过程文字是否掩盖了当前状态。",[0.276,0.5044,0.2769,0.071],"等待状态"]]}],"reader":{"heading":["换一套主题，","长对话还好读吗？"],"intro":"先看怎么选明暗与配色，再看字号、步骤和等待状态。对照 Cursor 的真实对话，检查哪些信息即使换了颜色也要能认出来。","products":[["Codex","模式用缩略图表达，强调色有明确勾选，三类字号可以分开看。"],["Antigravity","切换明暗、对比度和步骤详略都能直接看到备选项。"],["Qoder","用预设挑选风格，再细调内容宽度、文件图标和跟随主题的区域。"],["Cursor","从工作台实景检查新消息、步骤记录和等待提示的阅读顺序。"]],"testTitle":"怎样检查新主题能否读清一轮任务","advice":[["固定一段对话","用同一段含行内文件、命令、代码、工具步骤和等待状态的对话。记录切换前的字号、行宽与独立主题。"],["逐项改变设置","先切深浅，再单独调大正文、收窄行宽或增强对比度。每次只改一项，检查导航、代码和终端是否符合预期。"],["让读者定位和恢复","请读者找到新消息、说出新增行数并判断任务是否还在等待。最后单独恢复字号，核对其他偏好是否保留。"]],"footer":"4 款产品，5 张脱敏截图。两张 Codex 截图按原图库归类，界面显示 ChatGPT 主题。Cursor 仅展示工作台。各图来自不同场景，未实测切换、联动或恢复效果。"},"images":{"566":{"product":"Codex","w":1776,"h":1830,"image":"./detail/a503195093a93cab66f9fd8721026c4c.webp","thumb":"./previews/a503195093a93cab66f9fd8721026c4c.webp?v=2"},"567":{"product":"Codex","w":1732,"h":1806,"image":"./detail/b2794d2239e9a2e73ade0978f8d32c4b.webp","thumb":"./previews/b2794d2239e9a2e73ade0978f8d32c4b.webp?v=2"},"568":{"product":"Antigravity","w":1420,"h":1536,"image":"./detail/8783adc03e00a331d3b5eec07b3aed8f.webp","thumb":"./previews/8783adc03e00a331d3b5eec07b3aed8f.webp?v=2"},"569":{"product":"Qoder","w":1678,"h":1922,"image":"./detail/94f274dfa1b2aae82fa018195eecfd36.webp","thumb":"./previews/94f274dfa1b2aae82fa018195eecfd36.webp?v=2"},"570":{"product":"Cursor","w":3420,"h":2224,"image":"./detail/652bfaee1383c8134c8574fe54b5a690.webp","thumb":"./previews/652bfaee1383c8134c8574fe54b5a690.webp?v=2"}}}]
+const studyFor=b=>moreStudies.find(s=>b.id===s.id||b.id===s.id+'-details')
+const hasStudy=b=>b.id===changeStudyId||b.id===changeStudyId+'-details'||!!studyFor(b)
+const chaptersFor=b=>studyFor(b)?.chapters||reviewChapters
+const readerPositions=new Map()
 function showAnalysis(){
- const host=document.createElement('section')
+ const b=board(),spec=studyFor(b),host=document.createElement('section')
  host.className='change-reader scroll'
- host.setAttribute('aria-label','变更 · 交互式对比分析')
+ host.setAttribute('aria-label',b.name+' · 交互式对比分析')
  $('#view').replaceChildren(host)
- renderChangeReview(host,[{"product":"Antigravity","title":"按段展开差异","body":"收起 257 行，只露出变更附近的内容。上下各有「+10」，可以沿着需要的方向补读代码。","region":[0.296,0.194,0.151,0.051],"w":2058,"h":2022,"image":"./detail/8ffb72cf516575be3b70b1486b346594.webp","thumb":"./previews/8ffb72cf516575be3b70b1486b346594.webp?v=2"},{"product":"Antigravity","title":"左右对照与显示选项","body":"当前为左右对照。菜单用「View Stacked Diff」表示下一步动作，旁边还可以隐藏空白差异、展开全部。","region":[0.72,0.072,0.21,0.097],"w":2040,"h":2016,"image":"./detail/eb539428a04ba50a77300fbf8801e188.webp","thumb":"./previews/eb539428a04ba50a77300fbf8801e188.webp?v=2"},{"product":"Antigravity","title":"折叠后定位同名文件","body":"同名文件折叠后仍保留目录和增删数字。目录过长时，保留靠近文件名的路径更利于区分。","region":[0.009,0.108,0.378,0.065],"w":2050,"h":2008,"image":"./detail/ea9fbba0f65dd1dbb8cc293f6702e2ef.webp","thumb":"./previews/ea9fbba0f65dd1dbb8cc293f6702e2ef.webp?v=2"},{"product":"Codex","title":"上一轮的行内差异","body":"「上一轮」旁显示增删总数。行底色表示删除和新增，深色块再标出行内改动。","region":[0.003,0.045,0.126,0.039],"w":2156,"h":2146,"image":"./detail/d087a44e7bb5a71205b07e6aa4f73f4e.webp","thumb":"./previews/d087a44e7bb5a71205b07e6aa4f73f4e.webp?v=2"},{"product":"Codex","title":"折叠全部差异","body":"悬停提示写清「全部」，用户可以预判这次操作会收起多少内容。","region":[0.033,0.059,0.097,0.061],"w":2162,"h":2146,"image":"./detail/c7790bc02d68568ed4013d6418b01637.webp","thumb":"./previews/c7790bc02d68568ed4013d6418b01637.webp?v=2"},{"product":"Codex","title":"在标签页中打开文件","body":"文件行右侧的悬停提示说明会新开标签页，便于从局部差异跳到完整文件。","region":[0.649,0.097,0.141,0.058],"w":2158,"h":2146,"image":"./detail/d2555aab059ca312d50204cfbb9c74cc.webp","thumb":"./previews/d2555aab059ca312d50204cfbb9c74cc.webp?v=2"},{"product":"Codex","title":"按词检查、按需降噪","body":"菜单中「词级差异」已勾选，空白字符和导入内容可分别隐藏。做细读时，用户能决定保留哪些变化。","region":[0.099,0.205,0.205,0.085],"w":2160,"h":2146,"image":"./detail/db25fccbf66f9742e0eac6046984432b.webp","thumb":"./previews/db25fccbf66f9742e0eac6046984432b.webp?v=2"},{"product":"Codex","title":"并排视图与删除占位","body":"左栏删除的行在右栏留下斜纹空位，让删除前后的代码继续对齐。","region":[0.22,0.602,0.54,0.115],"w":2162,"h":2152,"image":"./detail/3b7659499747a02a81cb20bbe89da204.webp","thumb":"./previews/3b7659499747a02a81cb20bbe89da204.webp?v=2"},{"product":"Codex","title":"在文件树中筛选","body":"搜索框紧贴文件树。「已更改的文件」和「所有文件」分区，能看出命中项是否属于本次变更。","region":[0.772,0.124,0.224,0.141],"w":2160,"h":2150,"image":"./detail/29b3e3823c39fc8affe0e8c24bf3dd28.webp","thumb":"./previews/29b3e3823c39fc8affe0e8c24bf3dd28.webp?v=2"},{"product":"Grok Build","title":"按轮次和仓库定位","body":"「Last Agent Turn」与仓库选择器并排。先确认看哪一轮、哪个仓库，再按文件列表里的新增行数安排阅读顺序。","region":[0.007,0.04,0.32,0.041],"w":2052,"h":2144,"image":"./detail/009f0c2b662fa4e1a44118d61ff99aab.webp","thumb":"./previews/009f0c2b662fa4e1a44118d61ff99aab.webp?v=2"},{"product":"Grok Build","title":"区分搜文件与搜改动","body":"文件树可以按文件名搜索。工具菜单另列「Find in Changes」，还用勾选标明当前为 Split 布局。","region":[0.563,0.079,0.43,0.205],"w":2058,"h":2152,"image":"./detail/bef9f42844cb38ea34ee8092c419699b.webp","thumb":"./previews/bef9f42844cb38ea34ee8092c419699b.webp?v=2"},{"product":"Qoder","title":"整文件新增的审阅","body":"一整份新增文件铺满绿色。总数与单文件行数一致，提示阅读任务更接近理解文件结构。","region":[0.011,0.039,0.449,0.082],"w":1982,"h":2140,"image":"./detail/6f8675ad3ccef41f03deebb8766560ea.webp","thumb":"./previews/6f8675ad3ccef41f03deebb8766560ea.webp?v=2"},{"product":"Qoder","title":"单独收起文件树","body":"文件内容已经折叠，右侧仍可筛选文件。「收起文件树」单独控制侧栏。","region":[0.679,0.074,0.315,0.122],"w":1980,"h":2138,"image":"./detail/4d9a3783bcf038919c5723fb3934c9c7.webp","thumb":"./previews/4d9a3783bcf038919c5723fb3934c9c7.webp?v=2"},{"product":"Qoder","title":"从最后一轮切到 Git 范围","body":"「最后一轮」与未暂存、已暂存、分支等范围并列。用户可以先看 Agent 这一轮改了什么，再换到准备提交的范围核对。","region":[0.014,0.068,0.159,0.213],"w":1990,"h":2136,"image":"./detail/bfcac692120fe4a420e8e964d31592eb.webp","thumb":"./previews/bfcac692120fe4a420e8e964d31592eb.webp?v=2"},{"product":"Qoder","title":"确认提交范围与推送方式","body":"弹窗里「包含未暂存变更」已勾选，底部区分推送、提交并推送和提交。这是另一个任务，不能据此判断选项的默认值。","region":[0.361,0.565,0.277,0.089],"w":3420,"h":2144,"image":"./detail/c9dc10f518a3d250d02dc8fed1f6726d.webp","thumb":"./previews/c9dc10f518a3d250d02dc8fed1f6726d.webp?v=2"},{"product":"Qoder","title":"用文件状态核对增删量","body":"文件树用 A、M 区分新增和修改。三行增删数恰好合计为顶部的 +131 和 −5，可以先按文件估计改动量。","region":[0.681,0.131,0.308,0.149],"w":1994,"h":2142,"image":"./detail/5490d32446802d719353a6fbcbdf9a69.webp","thumb":"./previews/5490d32446802d719353a6fbcbdf9a69.webp?v=2"}],logo,changePositions)
+ if(!readerPositions.has(b.id))readerPositions.set(b.id,[])
+ const positions=readerPositions.get(b.id)
+ if(!spec)return renderChangeReview(host,[{"product":"Antigravity","title":"按段展开差异","body":"收起 257 行，只露出变更附近的内容。上下各有「+10」，可以沿着需要的方向补读代码。","region":[0.296,0.194,0.151,0.051],"w":2058,"h":2022,"image":"./detail/8ffb72cf516575be3b70b1486b346594.webp","thumb":"./previews/8ffb72cf516575be3b70b1486b346594.webp?v=2"},{"product":"Antigravity","title":"左右对照与显示选项","body":"当前为左右对照。菜单用「View Stacked Diff」表示下一步动作，旁边还可以隐藏空白差异、展开全部。","region":[0.72,0.072,0.21,0.097],"w":2040,"h":2016,"image":"./detail/eb539428a04ba50a77300fbf8801e188.webp","thumb":"./previews/eb539428a04ba50a77300fbf8801e188.webp?v=2"},{"product":"Antigravity","title":"折叠后定位同名文件","body":"同名文件折叠后仍保留目录和增删数字。目录过长时，保留靠近文件名的路径更利于区分。","region":[0.009,0.108,0.378,0.065],"w":2050,"h":2008,"image":"./detail/ea9fbba0f65dd1dbb8cc293f6702e2ef.webp","thumb":"./previews/ea9fbba0f65dd1dbb8cc293f6702e2ef.webp?v=2"},{"product":"Codex","title":"上一轮的行内差异","body":"「上一轮」旁显示增删总数。行底色表示删除和新增，深色块再标出行内改动。","region":[0.003,0.045,0.126,0.039],"w":2156,"h":2146,"image":"./detail/d087a44e7bb5a71205b07e6aa4f73f4e.webp","thumb":"./previews/d087a44e7bb5a71205b07e6aa4f73f4e.webp?v=2"},{"product":"Codex","title":"折叠全部差异","body":"悬停提示写清「全部」，用户可以预判这次操作会收起多少内容。","region":[0.033,0.059,0.097,0.061],"w":2162,"h":2146,"image":"./detail/c7790bc02d68568ed4013d6418b01637.webp","thumb":"./previews/c7790bc02d68568ed4013d6418b01637.webp?v=2"},{"product":"Codex","title":"在标签页中打开文件","body":"文件行右侧的悬停提示说明会新开标签页，便于从局部差异跳到完整文件。","region":[0.649,0.097,0.141,0.058],"w":2158,"h":2146,"image":"./detail/d2555aab059ca312d50204cfbb9c74cc.webp","thumb":"./previews/d2555aab059ca312d50204cfbb9c74cc.webp?v=2"},{"product":"Codex","title":"按词检查、按需降噪","body":"菜单中「词级差异」已勾选，空白字符和导入内容可分别隐藏。做细读时，用户能决定保留哪些变化。","region":[0.099,0.205,0.205,0.085],"w":2160,"h":2146,"image":"./detail/db25fccbf66f9742e0eac6046984432b.webp","thumb":"./previews/db25fccbf66f9742e0eac6046984432b.webp?v=2"},{"product":"Codex","title":"并排视图与删除占位","body":"左栏删除的行在右栏留下斜纹空位，让删除前后的代码继续对齐。","region":[0.22,0.602,0.54,0.115],"w":2162,"h":2152,"image":"./detail/3b7659499747a02a81cb20bbe89da204.webp","thumb":"./previews/3b7659499747a02a81cb20bbe89da204.webp?v=2"},{"product":"Codex","title":"在文件树中筛选","body":"搜索框紧贴文件树。「已更改的文件」和「所有文件」分区，能看出命中项是否属于本次变更。","region":[0.772,0.124,0.224,0.141],"w":2160,"h":2150,"image":"./detail/29b3e3823c39fc8affe0e8c24bf3dd28.webp","thumb":"./previews/29b3e3823c39fc8affe0e8c24bf3dd28.webp?v=2"},{"product":"Grok Build","title":"按轮次和仓库定位","body":"「Last Agent Turn」与仓库选择器并排。先确认看哪一轮、哪个仓库，再按文件列表里的新增行数安排阅读顺序。","region":[0.007,0.04,0.32,0.041],"w":2052,"h":2144,"image":"./detail/009f0c2b662fa4e1a44118d61ff99aab.webp","thumb":"./previews/009f0c2b662fa4e1a44118d61ff99aab.webp?v=2"},{"product":"Grok Build","title":"区分搜文件与搜改动","body":"文件树可以按文件名搜索。工具菜单另列「Find in Changes」，还用勾选标明当前为 Split 布局。","region":[0.563,0.079,0.43,0.205],"w":2058,"h":2152,"image":"./detail/bef9f42844cb38ea34ee8092c419699b.webp","thumb":"./previews/bef9f42844cb38ea34ee8092c419699b.webp?v=2"},{"product":"Qoder","title":"整文件新增的审阅","body":"一整份新增文件铺满绿色。总数与单文件行数一致，提示阅读任务更接近理解文件结构。","region":[0.011,0.039,0.449,0.082],"w":1982,"h":2140,"image":"./detail/6f8675ad3ccef41f03deebb8766560ea.webp","thumb":"./previews/6f8675ad3ccef41f03deebb8766560ea.webp?v=2"},{"product":"Qoder","title":"单独收起文件树","body":"文件内容已经折叠，右侧仍可筛选文件。「收起文件树」单独控制侧栏。","region":[0.679,0.074,0.315,0.122],"w":1980,"h":2138,"image":"./detail/4d9a3783bcf038919c5723fb3934c9c7.webp","thumb":"./previews/4d9a3783bcf038919c5723fb3934c9c7.webp?v=2"},{"product":"Qoder","title":"从最后一轮切到 Git 范围","body":"「最后一轮」与未暂存、已暂存、分支等范围并列。用户可以先看 Agent 这一轮改了什么，再换到准备提交的范围核对。","region":[0.014,0.068,0.159,0.213],"w":1990,"h":2136,"image":"./detail/bfcac692120fe4a420e8e964d31592eb.webp","thumb":"./previews/bfcac692120fe4a420e8e964d31592eb.webp?v=2"},{"product":"Qoder","title":"确认提交范围与推送方式","body":"弹窗里「包含未暂存变更」已勾选，底部区分推送、提交并推送和提交。这是另一个任务，不能据此判断选项的默认值。","region":[0.361,0.565,0.277,0.089],"w":3420,"h":2144,"image":"./detail/c9dc10f518a3d250d02dc8fed1f6726d.webp","thumb":"./previews/c9dc10f518a3d250d02dc8fed1f6726d.webp?v=2"},{"product":"Qoder","title":"用文件状态核对增删量","body":"文件树用 A、M 区分新增和修改。三行增删数恰好合计为顶部的 +131 和 −5，可以先按文件估计改动量。","region":[0.681,0.131,0.308,0.149],"w":1994,"h":2142,"image":"./detail/5490d32446802d719353a6fbcbdf9a69.webp","thumb":"./previews/5490d32446802d719353a6fbcbdf9a69.webp?v=2"}],logo,positions)
+ const items=spec.chapters.flatMap(c=>c.cards.filter(([num])=>num).map(([num,title,body,region,tag])=>({
+  ...spec.images[num],title,body,region,tag
+ })))
+ const groups=spec.reader.products.map(([name,line,first])=>{
+  const order=items.flatMap((item,j)=>item.product===name?[j]:[])
+  const start=order.findIndex(j=>items[j].tag===first)
+  if(start>0)order.unshift(...order.splice(start,1))
+  return [name,order,line]
+ })
+ renderChangeReview(host,items,logo,positions,{...spec.reader,groups,tags:items.map(item=>item.tag)})
 }
-
-// Intentional restores and deleted studies keep the user's board list.
-const secondReviewId=changeStudyId+'-details'
-const hasChangeReview=b=>b.id===changeStudyId||b.id===secondReviewId
+// Repeated crops are study evidence. The home count and default comparison use the original shots.
+function studyShots(b){
+ const seen=new Set()
+ return b.nodes.filter(n=>{
+  if(!n.id||seen.has(n.id))return false
+  seen.add(n.id)
+  return true
+ })
+}
 function installStudies(boards,previous){
- const edition='2026-12-29-review'
+ const edition='2026-12-29-studies'
  if(previous===edition||state&&boards.length)return edition
- if(previous!=='2026-12-29'&&previous!=='2026-12-29-changes')installInitialStudies(boards)
- const old=boards.find(b=>b.id===changeStudyId)
- if((previous==='2026-12-29-changes'&&!old)||boards.some(b=>b.id===secondReviewId))return edition
- const fresh=makeReviewBoard()
- if(!old){
-  if(boards.some(b=>b.name===fresh.name))fresh.name+=' · 12.29'
-  boards.unshift(fresh)
- }else{
+ const originals=new Map([[changeStudyId,'变更'],[moreStudies[0].id,'对话流标签/链接效果'],[moreStudies[1].id,'外观设置']])
+ for(const b of boards){
+  const original=originals.get(b.id.replace(/-details$/,''))
+  if(original&&['',' · 12.29',' · 交互详解'].some(s=>b.name===original+s))b.name=sceneLabel(original)+b.name.slice(original.length)
+  if(b.name==='插件与连接器'&&(b.ico==='Blocks'||b.q==='如何找到合适的外部服务？'))b.name=sceneLabel(b.name)
+ }
+ const templates=[]
+ installInitialStudies(templates)
+ const installed=['2026-12-29','2026-12-29-changes','2026-12-29-review'].includes(previous)
+ // Keep manual order, renamed boards, deliberate deletions and restored workspaces.
+ for(const base of templates.reverse())upgradeStudy(boards,base,!installed)
+ if(previous!=='2026-12-29-review'){
   const base=originalChangeBoard()
-  // Keep an already rearranged workspace intact. Do not overwrite a custom composition.
-  const matches=old.nodes.length===base.nodes.length&&old.nodes.every((n,i)=>n.id===base.nodes[i].id&&n.x===i*(W+28)&&n.y===68)
-  if(!matches){
-   fresh.id=secondReviewId;fresh.name='变更 · 交互详解';boards.unshift(fresh)
-  }else{
-   for(const [i,n] of old.nodes.entries()){
-    const grown=fresh.nodes.find(a=>a.id===n.id)
-    for(const k of ['title','body','c','focus'])if(JSON.stringify(n[k])!==JSON.stringify(base.nodes[i][k]))grown[k]=n[k]
-   }
-   old.nodes=fresh.nodes;old.pan=null
-   if(old.result===base.result)old.result=fresh.result
-  }
+  base.id=changeStudyId
+  upgradeStudy(boards,base,previous!=='2026-12-29-changes')
  }
  return edition
 }
+function upgradeStudy(boards,base,allowCreate){
+ const old=boards.find(b=>b.id===base.id)
+ if((!old&&!allowCreate)||boards.some(b=>b.id===base.id+'-details'))return
+ const spec=studyFor(base),fresh=makeReviewBoard(spec)
+ if(!old){
+  if(boards.some(b=>b.name===fresh.name))fresh.name+=' · 12.29'
+  boards.unshift(fresh)
+  return
+ }
+ const matches=old.nodes.length===base.nodes.length&&old.nodes.every((n,i)=>n.id===base.nodes[i].id&&n.x===i*(W+28)&&n.y===68)
+ if(!matches){
+  // Preserve a rearranged or extended board exactly, with the detailed version beside it.
+  fresh.id=base.id+'-details';fresh.name+=' · 交互详解'
+  boards.splice(boards.indexOf(old)+1,0,fresh)
+  return
+ }
+ const primary={562:'文件类型',563:'来源图标',564:'并列卡片',565:'双击提示',566:'分层字号',567:'颜色菜单',568:'步骤详略',569:'主题预设',570:'步骤摘要'}
+ for(const [i,n] of old.nodes.entries()){
+  const grown=fresh.nodes.find(a=>{
+   if(a.id!==n.id||!spec)return a.id===n.id
+   const [num,,,,tag]=spec.chapters[chapterOf(a)].cards[+a.key.slice(-1)]
+   return primary[num]===tag
+  })||fresh.nodes.find(a=>a.id===n.id)
+  for(const k of ['title','body','c','focus'])if(JSON.stringify(n[k])!==JSON.stringify(base.nodes[i][k]))grown[k]=n[k]
+ }
+ old.nodes=fresh.nodes;old.pan=null
+ if(old.result===base.result)old.result=fresh.result
+}
+
 function originalChangeBoard(){
- return makeBoard('变更','怎样看清 Agent 这一轮改了什么，确认提交时会带上哪些文件？',[
+ return makeBoard(sceneLabel('变更'),'怎样看清 Agent 这一轮改了什么，确认提交时会带上哪些文件？',[
   [580,'先确认轮次和仓库','「Last Agent Turn」与仓库选择器并排。右侧列出 7 个文件和各自的新增行数，可以先确定范围，再安排阅读顺序。',[.008,.04,.313,.042]],
   [571,'只补读附近的代码','257 行未改动的代码被折叠。上下各有一个「+10」，读到变更时，可以只展开需要的一侧。',[.299,.194,.151,.051]],
   [577,'按词看，按需隐藏','菜单中「词级差异」已勾选，空白字符和导入内容可以分别隐藏。检查逻辑时可先减少干扰，提交前再核对全量。',[.1,.206,.203,.082]],
@@ -1608,13 +1661,13 @@ function originalChangeBoard(){
  ],'审阅时保留轮次与仓库，按需展开上下文。提交前把「本轮看过的文件」与「即将提交的文件」并排列出，突出额外纳入的文件和目标分支。可以让用户先看一轮改动，再加入一个未暂存文件，检查他能否准确说出哪些文件会提交、是否会推送。')
 }
 function installInitialStudies(boards){
- const links=makeBoard('对话流标签/链接效果','读完一段回复，哪些内容能打开，哪些只需复制？',[
+ const links=makeBoard(sceneLabel('对话流标签/链接效果'),'读完一段回复，哪些内容能打开，哪些只需复制？',[
   [562,'用图标区分文件类型','蓝色路径前标出 Markdown、HTML 等类型，分支与命令用等宽底纹。长路径能定位文件，连续出现时也会挤占正文。',[.174,.478,.468,.106]],
   [563,'用来源说明去向','GitHub 图标同时出现在目录、仓库和 PR 前。目录保留短路径，操作写成「查看变更」，便于判断下一步。',[.247,.707,.19,.092]],
   [564,'把交付物留在文末','正文用黄色 HTML 图标标出文件，末尾再给文件卡片。回看时容易找到产物，但正文中提到的文件也可能被当作主入口。',[.058,.576,.39,.086]],
   [565,'用一句话提示操作','蓝色文件名紧跟「双击即可在浏览器打开」。提示明确，文件与其他代码片段的底纹却很相似，可补一个文件图标。',[.031,.243,.442,.052]]
  ],'建议把三类内容分开。命令用等宽底纹，文件用类型图标与短文件名，仓库和 PR 用来源图标与动作文案。文末只保留主交付物。验证时让用户先找出可打开的文件，再复制一条命令，记录首次误点。')
- const appearance=makeBoard('外观设置','设置一套深色主题时，怎样预判长对话的阅读效果？',[
+ const appearance=makeBoard(sceneLabel('外观设置'),'设置一套深色主题时，怎样预判长对话的阅读效果？',[
   [566,'分别调节三种字号','高级设置将界面、正文和代码分为 14、15、13 px。只想放大正文时，可以让导航继续保持紧凑。',[.046,.754,.875,.223]],
   [567,'颜色之外再给确认','菜单用色点、名称和勾选共同标出紫色。顶部模式缩略图仍是蓝色，若想预判链接效果，还需要一段真实回复。',[.681,.637,.255,.105]],
   [568,'把过程详略放在前面','对话步骤提供默认与详细两档，排在字体和配色之前。可在预览中演示同一轮任务收起和展开后的长度。',[.061,.132,.889,.081]],
@@ -1671,11 +1724,11 @@ const reviewChapters=[
 const reviewConclusion='审阅时先确认轮次和仓库，用路径与 A/M 状态定位文件，再按需切换布局、补读上下文、检查隐藏内容。提交时单独列出实际纳入的文件，突出本轮以外的改动，并明确目标分支和是否推送。验证时准备两份 Agent 改动和一份手动改动，只暂存其中一份，让用户预测最终文件清单，再核对结果。'
 
 
-function makeReviewBoard(){
- const b=makeBoard('变更','怎样看清 Agent 这一轮改了什么，确认提交时会带上哪些文件？',[],reviewConclusion)
- b.id=changeStudyId
- const colors={'Grok Build':0,Antigravity:1,Codex:2,Qoder:3}
- reviewChapters.forEach(({cards},i)=>cards.forEach(([num,title,body,focus],j)=>{
+function makeReviewBoard(spec){
+ const b=spec?makeBoard(spec.name,spec.question,[],spec.conclusion):makeBoard(sceneLabel('变更'),'怎样看清 Agent 这一轮改了什么，确认提交时会带上哪些文件？',[],reviewConclusion)
+ b.id=spec?.id||changeStudyId
+ const colors={'Grok Build':0,Antigravity:1,Codex:2,Qoder:3,TRAE:4,Cursor:4}
+ chaptersFor(b).forEach(({cards},i)=>cards.forEach(([num,title,body,focus],j)=>{
   const a=num?m0.get(num):null
   const n=node(a?.id||null,0,0,a?colors[a.p]:j===0?0:2,title,body,focus)
   n.key='review-'+i+'-'+j
@@ -1689,9 +1742,9 @@ function chapterOf(n){
  return result?+result[1]:-1
 }
 const chapterNodes=(b,i)=>b.nodes.filter(n=>chapterOf(n)===i)
-const isReview=b=>hasChangeReview(b)&&b.nodes.some(n=>chapterOf(n)>=0)
+const isReview=b=>hasStudy(b)&&b.nodes.some(n=>chapterOf(n)>=0)
 function arrangeReview(b){
- for(const [i] of reviewChapters.entries()){
+ for(const [i] of chaptersFor(b).entries()){
   for(const [j,n] of chapterNodes(b,i).entries()){
    n.x=(i%2)*1820+j*(W+32)
    n.y=148+Math.floor(i/2)*1060+(n.id?0:116)
@@ -1701,7 +1754,7 @@ function arrangeReview(b){
  own.forEach((n,i)=>{n.x=(i%3)*(W+GAP);n.y=3350+Math.floor(i/3)*950})
 }
 function reviewLabels(b){
- return reviewChapters.map(({name},i)=>{
+ return chaptersFor(b).map(({name},i)=>{
   const nodes=chapterNodes(b,i)
   if(!nodes.length)return ''
   const x=Math.min(...nodes.map(n=>n.x)),y=Math.min(...nodes.map(n=>n.y))-79
@@ -1710,8 +1763,8 @@ function reviewLabels(b){
 }
 function reviewMenu(b){
  const jump=(id,title)=>`<button data-act="chapter" data-id="${id}">${title}</button>`
- return `<section class="review-nav" aria-label="变更审阅步骤">
- <div class="review-tabs scroll">${jump(-1,'总览')}${reviewChapters.map(({name},i)=>chapterNodes(b,i).length?jump(i,name):'').join('')}</div>
+ return `<section class="review-nav" aria-label="分析专题">
+ <div class="review-tabs scroll">${jump(-1,'总览')}${chaptersFor(b).map(({name},i)=>chapterNodes(b,i).length?jump(i,name):'').join('')}</div>
  <p class="review-point" aria-live="polite"></p><div class="review-cards" hidden></div></section>`
 }
 function paintReviewMenu(b,i,j){
@@ -1722,12 +1775,14 @@ function paintReviewMenu(b,i,j){
   button.setAttribute('aria-pressed',String(on))
   if(on)button.scrollIntoView({block:'nearest',inline:'nearest'})
  }
- $('.review-point',nav).textContent=reviewChapters[i]?.summary||b.q
+ $('.review-point',nav).textContent=chaptersFor(b)[i]?.summary||b.q
  const picker=$('.review-cards',nav)
  picker.hidden=i<0||$('#stage').clientWidth>=820
  picker.innerHTML=picker.hidden?'':chapterNodes(b,i).map((n,k)=>{
-  const a=img(n.id)
-  return `<button data-act="review-card" data-id="${k}" aria-pressed="${k===j}">${esc(a?.p||(n.key.endsWith('-0')?'文件示例':'设计建议'))}</button>`
+  const a=img(n.id),tag=chaptersFor(b)[i].cards[+n.key.slice(-1)][4]
+  const sameProduct=a&&chapterNodes(b,i).some(other=>other!==n&&img(other.id)?.p===a.p)
+  const label=tag&&(!a||sameProduct)?tag:a?.p||(n.key.endsWith('-0')?'文件示例':'设计建议')
+  return `<button data-act="review-card" data-id="${k}" aria-pressed="${k===j}">${esc(label)}</button>`
  }).join('')
  $('#stage').classList.toggle('review-overview',i<0)
 }
@@ -1751,28 +1806,37 @@ function refitBoard(){
 
 
 // Shared by the standalone review and the matching board. Each column advances independently.
-function renderChangeReview(host,items,productLogo,positions=[]){
- const groups=[
+function renderChangeReview(host,items,productLogo,positions=[],config=null){
+ const groups=config?.groups||[
   ['Grok Build',[9,10],'轮次与仓库并排显示，查文件和查变更内容有各自的入口。'],
   ['Antigravity',[0,1,2],'先看差异，需要时再向上或向下展开相邻的 10 行。'],
   ['Codex',[6,3,4,5,7,8],'可按词查看差异，也能隐藏空白或导入。并排视图保留删除位置。'],
   ['Qoder',[13,14,15,12,11],'审阅可按轮次或 Git 状态切换。提交时还要确认是否包含未暂存文件。']
  ]
- const tags=['按段展开','并排布局','同名文件','行内差异','全部折叠','打开文件','显示选项','删除占位','搜索文件','轮次与仓库','布局与搜索','整文件新增','收起文件树','审阅范围','提交与推送','多文件核对']
- host.innerHTML=`<header><h1>这一轮改了什么，<wbr><span>提交时会带上什么？</span></h1>
- <p>轮次记录 Agent 的操作，暂存区记录准备提交的内容。两者可能不同。审阅页要帮助用户发现差别，尤其是多出来的文件。</p></header>
+ const tags=config?.tags||['按段展开','并排布局','同名文件','行内差异','全部折叠','打开文件','显示选项','删除占位','搜索文件','轮次与仓库','布局与搜索','整文件新增','收起文件树','审阅范围','提交与推送','多文件核对']
+ const {heading,intro,testTitle,advice,footer}=config||{
+  heading:["这一轮改了什么，","提交时会带上什么？"],
+  intro:"轮次记录 Agent 的操作，暂存区记录准备提交的内容。两者可能不同。审阅页要帮助用户发现差别，尤其是多出来的文件。",
+  testTitle:"如何验证一次提交是否可控",
+  advice:[
+   ["审阅前，准备两类改动","让 Agent 修改两个文件，再手动修改第三个文件。仅暂存其中一个，保留另外两个未暂存。"],
+   ["提交前，让用户预判","先看最后一轮，再切到已暂存。请用户说出每次看到的文件，以及勾选「包含未暂存变更」后会多带上哪些文件。"],
+   ["是提交，还是同时推送？","让用户只在本地提交，记录是否误选推送、是否漏看额外文件。原型可以在按钮旁列出目标分支、文件数和新增范围。"]
+  ],
+  footer:"基于 4 款产品的 16 张脱敏截图。各图来自不同任务和界面状态，不能据此判断默认设置、实际提交结果或操作效率。"
+ }
+ host.innerHTML=`<header><h1>${heading[0]}<wbr><span>${heading[1]}</span></h1>
+ <p>${intro}</p></header>
  <div class="review-grid">${groups.map(([p,list,line],i)=>`<article data-col="${i}" aria-label="${p}">
- <div class="id">${productLogo(p,22)}<h2>${p}</h2><small>${list.length} 张</small></div>
+ <div class="id">${productLogo(p,22)}<h2>${p}</h2><small>${list.length} ${config?'处细节':'张'}</small></div>
  <p class="summary">${line}</p>
  <button class="focus" aria-label="查看完整截图"><img alt=""></button>
- <div class="toolbar"><button class="full">查看全图 ↗</button><div class="pager"><button aria-label="上一张">‹</button><span></span><button aria-label="下一张">›</button></div></div>
+ <div class="toolbar"><button class="full">查看全图 ↗</button><div class="pager"><button aria-label="${config?'上一处':'上一张'}">‹</button><span></span><button aria-label="${config?'下一处':'下一张'}">›</button></div></div>
  <div class="evidence" aria-live="polite"><h3></h3><p class="observation"></p></div>
  <div class="examples"></div></article>`).join('')}</div>
- <section><h2>如何验证一次提交是否可控</h2>
- <div class="advice"><div><h3>审阅前，准备两类改动</h3><p>让 Agent 修改两个文件，再手动修改第三个文件。仅暂存其中一个，保留另外两个未暂存。</p></div>
- <div><h3>提交前，让用户预判</h3><p>先看最后一轮，再切到已暂存。请用户说出每次看到的文件，以及勾选「包含未暂存变更」后会多带上哪些文件。</p></div>
- <div><h3>是提交，还是同时推送？</h3><p>让用户只在本地提交，记录是否误选推送、是否漏看额外文件。原型可以在按钮旁列出目标分支、文件数和新增范围。</p></div></div>
- </section><footer>基于 4 款产品的 16 张脱敏截图。各图来自不同任务和界面状态，不能据此判断默认设置、实际提交结果或操作效率。</footer>
+ <section><h2>${testTitle}</h2>
+ <div class="advice">${advice.map(([title,body])=>`<div><h3>${title}</h3><p>${body}</p></div>`).join('')}</div>
+ </section><footer>${footer}</footer>
  <dialog aria-labelledby="review-caption"><div class="dialogbar"><strong id="review-caption"></strong><span>点图切换原始尺寸</span><button aria-label="关闭">×</button></div><button aria-label="缩放截图" aria-pressed="false"><img alt=""></button></dialog>`
  const dlg=host.querySelector('dialog'),zoom=dlg.querySelector('dialog>button')
  dlg.querySelector('.dialogbar button').onclick=()=>dlg.close()
@@ -1914,7 +1978,7 @@ function homeAction(action,label,art){
  </button>`
 }
 function boardCard(b){
- const shots=b.nodes.filter(n=>n.id&&img(n.id))
+ const shots=(studyFor(b)?studyShots(b):b.nodes).filter(n=>n.id&&img(n.id))
  const preview=shots.slice(0,3).map(n=>`<span class="board-sample"><img alt="" src="${esc(img(n.id).thumb)}" loading="lazy"><i style="${styleOf(n.c)}"></i></span>`).join('')
  const blurb=b.q||b.nodes.find(n=>!n.id)?.body||b.result
  return `<button class="board-card" data-act="board" data-id="${esc(b.id)}">
@@ -2202,7 +2266,7 @@ function renderNode(n){
  let body='',f=n.focus
  if(a){
   const trim=a.trim?.035:0, ht=W*(a.h/a.w)*(1-trim)
-  const maxShotHeight=hasChangeReview(board())&&chapterOf(n)>=0?196:300
+  const maxShotHeight=hasStudy(board())&&chapterOf(n)>=0?196:300
   const scale=Math.min(1,maxShotHeight/ht),sw=W*scale,sh=ht*scale,offset=(W-sw)/2
   const [fx,fy,fw,fh]=f||[.5,1,0,0],left=offset+sw*fx,top=sh*(fy-trim)/(1-trim),width=fw*sw,height=fh*sh/(1-trim)
   const spot=clamp(top+height,0,sh),x=left+width/2,y=sh+44,mid=spot+(y-spot)/2
@@ -2563,7 +2627,7 @@ function switchExample(i,dir){
 }
 function startCompare(fromShelf=false,groups=null){
  let items=fromShelf?(groups?groups.map(g=>g[0]):[...picked]).map((id,i)=>node(id,0,0,i%5)):selected().filter(n=>n.id)
- if(!fromShelf&&items.length<2)items=board().nodes.filter(n=>n.id)
+ if(!fromShelf&&items.length<2)items=studyFor(board())?studyShots(board()):board().nodes.filter(n=>n.id)
  items=items.filter(n=>img(n.id))
  if(items.length<2)return toast('先选择至少两张截图')
  if(items.length>24&&!groups)return toast('一次最多并排查看 24 张，更多截图可以新建画布排列')
@@ -2709,7 +2773,7 @@ function openDB(){
  })
 }
 function register(entry){
- if(entry.meta&&!records.has(entry.id))records.set(entry.id,entry.meta)
+ if(entry.meta&&!records.has(entry.id))records.set(entry.id,{...entry.meta,s:sceneLabel(entry.meta.s)})
  if(!entry.blob)return
  if(urlById.has(entry.id)){URL.revokeObjectURL(urlById.get(entry.id));urlById.delete(entry.id)}
  originals.set(entry.id,entry.blob)
@@ -2824,7 +2888,7 @@ function markdown(){
  for(const n of list){
   const i=!fromLibrary&&isReview(b)?chapterOf(n):-1
   if(i>=0&&i!==lastChapter){
-   const section=reviewChapters[i]
+   const section=chaptersFor(b)[i]
    txt.push('## '+section.name,'',section.summary,'')
   }
   lastChapter=i
@@ -2857,6 +2921,7 @@ function validated(raw){
  })))
  const edits={}
  for(const [id,x] of Object.entries(raw.edits||{}))if(/^[a-f0-9]{64}$/.test(id))edits[id]=Object.fromEntries(['p','date','s','t','memo'].filter(k=>typeof x[k]==='string').map(k=>[k,x[k]]))
+ for(const e of Object.values(edits))if(e.s)e.s=sceneLabel(e.s)
  return {v:1,boards:b,studyEdition:installStudies(b,raw.studyEdition),productLayout:cleanLayout(raw.productLayout),active:b.some(v=>v.id===raw.active)?raw.active:b[0].id,edits,stars:(raw.stars||[]).filter(id=>/^[a-f0-9]{64}$/.test(id))}
 }
 let pendingRestore
@@ -2948,7 +3013,7 @@ function run(action,id='',target=null){
  case 'board':toBoard(id);break
  case 'canvas':if(mode!=='board'){mode='board';render()}break
  case 'compare':if(mode==='board'||mode==='analysis')startCompare();break
- case 'analysis':if(inBoardView()&&mode!=='analysis'&&hasChangeReview(b)){mode='analysis';render()}break
+ case 'analysis':if(inBoardView()&&mode!=='analysis'&&hasStudy(b)){mode='analysis';render()}break
  case 'add':library({},true);break
  case 'back-compare':returnFromCompare();break
  case 'cminus':cmpZoom(1/1.28);break
