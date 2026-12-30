@@ -1379,8 +1379,8 @@ html:has(#reader[open]){overflow:hidden}
 
 
 /* Pangu-Infra cover */
-.folio{--call:#ff633e;--callink:#1c0b06;--edge:color-mix(in srgb,var(--ink) 16%,var(--paper));--btext:#c1bfbc;--leadfont:clamp(2rem,min(4.94vw,8.1svh),4.6rem);--air:clamp(1.5rem,4.5vw,4.35rem);display:flex;flex-direction:column;position:relative;padding:0 var(--air) clamp(1.8rem,4svh,2.95rem);min-height:min(100svh,65rem);background:var(--paper);isolation:isolate}
-html[data-theme=light] .folio{--call:#c63813;--callink:#fff;--btext:#555450}
+.folio{--edge:color-mix(in srgb,var(--ink) 16%,var(--paper));--btext:#c1bfbc;--leadfont:clamp(2rem,min(4.94vw,8.1svh),4.6rem);--air:clamp(1.5rem,4.5vw,4.35rem);display:flex;flex-direction:column;position:relative;padding:0 var(--air) clamp(1.8rem,4svh,2.95rem);min-height:min(100svh,65rem);background:var(--paper);isolation:isolate}
+html[data-theme=light] .folio{--btext:#555450}
 .folio .mast,.folio-brand,.folio .mast-right,.folio .mast-right button,.folio-kicker,.start,.start a,.folio-nav,.indexLink,.scope,.scope button,.pin-head,#fc-meta{display:flex;align-items:center}
 .folio .mast{justify-content:space-between;position:relative;z-index:2;min-height:clamp(4.7rem,9.7svh,6rem);padding-block:.75rem;border-bottom:1px solid var(--edge);gap:1rem}
 .folio-brand{gap:.68rem;font-size:1.12rem;font-weight:590;white-space:nowrap;letter-spacing:-.028em;line-height:1.4}
@@ -1426,30 +1426,89 @@ html[data-theme=light] .folio{--call:#c63813;--callink:#fff;--btext:#555450}
 #fc-body{line-height:1.7;color:var(--btext);overflow-wrap:anywhere}
 .loom{display:flex;align-items:center;justify-content:center;position:relative;min-height:0;align-self:stretch}
 #cover-chip{position:absolute;display:grid;place-items:center;width:100%;max-width:100%;max-height:100%;aspect-ratio:760/614;isolation:isolate}
-#cover-chip:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 55% 45%,rgba(207,56,4,.1),rgba(136,36,1,.04) 44%,transparent 69%);z-index:-1}
-html[data-theme=light] #cover-chip:before{opacity:.28}
-#wirework,.ore-overlay{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;display:block;overflow:visible}
-#wirework{pointer-events:none}
-#ribbon-toggle{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:2.75rem;height:2.75rem;isolation:isolate;border-radius:50%;color:var(--muted)}
-#ribbon-toggle:before{content:"";position:absolute;inset:.24rem;z-index:-1;border:1px solid var(--edge);border-radius:50%;background:var(--paper)}
-#ribbon-toggle:is(:hover,:focus-visible){color:var(--ink)}
-#ribbon-toggle:is(:hover,:focus-visible):before{background:var(--rail);border-color:var(--muted)}
-#ribbon-toggle svg{width:1.08rem;height:1.08rem}
-#ribbon-toggle[data-paused=false] .play,#ribbon-toggle[data-paused=true] .pause{display:none}
-@media(max-width:660px){#ribbon-toggle:before{inset:.36rem}}
-@media print{#ribbon-toggle{display:none}}
-.ore-overlay [data-layer]{outline:none;cursor:pointer;color:var(--text)}
-.ore-line{stroke:currentColor;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.68;fill:none}
-.ore-dot{fill:#fff9ea;stroke:#752912;stroke-width:1.2}
-.ore-halo{stroke:var(--edge);stroke-width:1;fill:var(--paper);vector-effect:non-scaling-stroke;transition:fill .14s}
-.ore-hit{fill:transparent}
-.ore-overlay text{font:500 15.75px var(--mono);fill:currentColor;text-anchor:middle;letter-spacing:-.04em}
-.ore-overlay [data-layer].lit{color:var(--accent)}
-.ore-overlay [data-layer].lit .ore-halo{fill:var(--call);stroke:var(--call)}
-.ore-overlay [data-layer].lit text{fill:var(--callink)}
-.ore-overlay [data-layer].lit .ore-line{opacity:1;stroke-width:1.8}
-.ore-overlay [data-layer].lit .ore-dot{r:8px;stroke:var(--call);stroke-width:3}
-.ore-overlay [data-layer]:focus-visible .ore-hit{stroke:var(--accent);stroke-width:1.5}
+
+/* The solid paths carry the trained model, the fix and the test result.
+   Dotted paths are used only in a dedicated training run. */
+.pg-map{position:absolute;inset:0;width:100%;height:100%;overflow:visible;--pg-label:23px;--pg-small:18px;--pg-notes:17px;--pg-pipe:#ff784b;--pg-feedback:#d1a795;--pg-return:#fac69d;--pg-copper:#a55133;--pg-mask:var(--paper);--pg-wall:#ffcfb4;--pg-glass:#ffe7d6;--pg-corner:#fff8ec;--pg-shade:.85}
+.pg-map .pg-shadow{opacity:.94}
+.pg-map .pg-haze{opacity:.52}
+.pg-map .pg-grid{stroke:#edc5b3;opacity:.33}
+.pg-map .pg-trunk{color:var(--pg-copper);opacity:.81}
+.pg-map .pg-circuits{color:var(--pg-copper);opacity:.44}
+.pg-map .pg-divider{stroke:var(--edge)}
+.pg-map .pg-topic,.pg-map .pg-action,.pg-map .pg-code{text-anchor:middle}
+.pg-map .pg-topic{font:600 var(--pg-label) var(--sans);fill:var(--ink);letter-spacing:-.02em}
+.pg-map .pg-sub{font:425 var(--pg-small) var(--sans);fill:var(--btext);letter-spacing:0}
+.pg-map .pg-sum{font:530 calc(var(--pg-small) + 2px) var(--mono);fill:var(--ink);letter-spacing:-.065em}
+.pg-map .pg-action{font:480 var(--pg-notes) var(--sans);letter-spacing:.01em;fill:currentColor}
+.pg-map .pg-lane .pg-action{stroke:var(--pg-mask);stroke-width:8px;paint-order:stroke;stroke-linejoin:round}
+.pg-map .pg-rec{text-anchor:start;color:var(--btext)}
+.pg-map .pg-code{font:575 26px var(--mono);letter-spacing:-.03em}
+.pg-map .pg-lane{color:var(--pg-pipe);pointer-events:none}
+.pg-map .pg-track,.pg-map .pg-travel{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
+.pg-map .pg-track{opacity:.78}
+.pg-map .pg-back{color:var(--pg-return)}
+.pg-map .pg-optional{color:var(--pg-feedback)}
+.pg-map .pg-optional .pg-track{stroke-width:1.9;stroke-dasharray:5 7}
+.pg-map .pg-travel{opacity:0;stroke-width:3.1;stroke-dasharray:10 100}
+.pg-map .pg-optional .pg-travel{stroke-width:2}
+.pg-map .pg-packet{opacity:0}
+.pg-map .pg-signal{fill:#fff3c9;stroke:#ff6438;stroke-width:1.8}
+.pg-map [data-layer]{outline:none;cursor:pointer;touch-action:manipulation}
+.pg-map [data-layer]>*{pointer-events:none}
+.pg-map [data-layer] .pg-hit{pointer-events:all;stroke:transparent;fill:transparent;stroke-width:2}
+.pg-map [data-layer]:focus-visible .pg-hit{stroke:var(--accent);stroke-dasharray:4 4}
+.pg-map [data-layer].lit .pg-topic,.pg-map [data-layer].lit .pg-sub,.pg-map [data-layer].lit .pg-sum,.pg-map [data-layer].lit .pg-rec{fill:var(--accent)}
+.pg-map [data-layer].lit .pg-object{filter:drop-shadow(0 0 10px #ff56284a)}
+.pg-map .pg-lane.related{color:var(--accent)}
+.pg-map .pg-lane.related .pg-track{opacity:1;stroke-width:3.2}
+.pg-map .pg-lane.unrelated{opacity:.38}
+.pg-map .pg-active .pg-topic{fill:var(--accent)}
+.pg-map[data-inspect=F] .pg-trunk{color:var(--accent);opacity:1}
+html[data-theme=light] .pg-map{--pg-pipe:#bf3a12;--pg-feedback:#875042;--pg-return:#aa4509;--pg-copper:#b87354;--pg-wall:#995846;--pg-glass:#a95534;--pg-corner:#80361b;--pg-shade:.31}
+html[data-theme=light] .pg-map .pg-grid{stroke:#823d26;opacity:.24}
+html[data-theme=light] .pg-map .pg-shadow{opacity:.27}
+html[data-theme=light] .pg-map .pg-haze{opacity:.32}
+html[data-theme=light] .pg-map .pg-circuits{opacity:.32}
+@media(max-width:1180px),(max-height:695px){.pg-map{--pg-label:26px;--pg-small:21px;--pg-notes:20px}}
+@media(max-width:965px){.pg-map{--pg-label:28px;--pg-small:22px;--pg-notes:22px}
+ .pg-map .pg-topic.pg-rec{transform:translateY(-5px)}
+ .pg-map .pg-action.pg-rec{transform:translateY(5px)}
+}
+@media(max-width:550px){
+ .pg-map{--pg-label:33px;--pg-small:25px;--pg-notes:26px}
+ .pg-map [data-layer=B] .pg-sub,.pg-map .pg-divider{display:none}
+ .pg-map [data-layer=C] .pg-action{font-size:26px}
+ .pg-map .pg-extra{display:none}
+ .pg-map .pg-code{font-size:28px}
+ .pg-map .pg-display{transform:translate(-2px,-4px) skewY(5deg) scale(1.07)}
+ .pg-map .pg-track{stroke-width:3}
+ .pg-map .pg-optional .pg-track{stroke-width:2.65}
+ .pg-map .pg-circuits{opacity:.3}
+}
+@media(max-width:360px){.pg-map{--pg-label:35px;--pg-small:28px;--pg-notes:28px}
+ .pg-map [data-layer=C] .pg-action{font-size:28px}
+}
+@media print{
+ .pg-map{--pg-label:25px;--pg-small:20px;--pg-notes:19px;--pg-pipe:#bf3a12;--pg-feedback:#80402b;--pg-return:#aa4509;--pg-copper:#bf6a49;--pg-mask:white;--pg-wall:#995846;--pg-glass:#a95534;--pg-corner:#80361b;--pg-shade:.21}
+ .pg-map .pg-shadow,.pg-map .pg-haze{opacity:.21}
+ .pg-map .pg-extra{display:inline}
+ .pg-map .pg-packet,.pg-map .pg-travel{display:none}
+ .pg-map .pg-lane{opacity:1!important}
+ .pg-map .pg-topic{fill:#161616!important}
+ .pg-map .pg-sub,.pg-map .pg-rec,.pg-map .pg-sum{fill:#2a2a2a!important}
+ .pg-map .pg-hit{stroke:transparent!important}
+ .pg-map .pg-object{filter:none!important}
+}
+#flow-toggle{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:2.75rem;height:2.75rem;isolation:isolate;border-radius:50%;color:var(--muted)}
+#flow-toggle:before{content:"";position:absolute;inset:.24rem;z-index:-1;border:1px solid var(--edge);border-radius:50%;background:var(--paper)}
+#flow-toggle:is(:hover,:focus-visible){color:var(--ink)}
+#flow-toggle:is(:hover,:focus-visible):before{background:var(--rail);border-color:var(--muted)}
+#flow-toggle svg{width:1.08rem;height:1.08rem}
+#flow-toggle[data-paused=false] .play,#flow-toggle[data-paused=true] .pause{display:none}
+@media(max-width:660px){#flow-toggle:before{inset:.36rem}}
+@media screen and (max-width:375px){#flow-toggle{bottom:-.625rem}#cover-chip{margin-bottom:.625rem}}
+@media print{#flow-toggle{display:none}}
 .folio-nav{justify-content:space-between;gap:.8rem;border-bottom:1px solid var(--edge)}
 .folio .scope{gap:1.75rem}
 .folio .scope button,.folio .indexLink{min-height:3.25rem;position:relative;color:var(--muted);font-size:.9rem;line-height:1.3;gap:.5rem}
@@ -1518,9 +1577,6 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
  .folio #cover-captions{column-gap:1rem}
  .folio-intro{font-size:clamp(.92rem,1.56vw,1rem)}
  .folio .indexLink,.folio .scope button{font-size:.87rem}
- .ore-overlay text{font-size:18px}
- .ore-halo{r:22px}
- .ore-hit{r:33px}
  #cover-focus{width:99%;font-size:.87rem}
 }
 @media(min-width:881px) and (max-width:990px){
@@ -1533,8 +1589,6 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
  .subject .sg{width:.85rem;height:.85rem}
  .subject{column-gap:.32rem}
  #cover-stage[data-mode=prod] .subject .sg{display:none}
- .ore-overlay text{font-size:21px}
- .ore-halo{r:25px}
 }
 @media(max-width:880px){
  .folio{--leadfont:clamp(2.35rem,7.3vw,3.12rem);--air:clamp(1.25rem,4.8vw,2.45rem);padding-bottom:1.9rem;min-height:0}
@@ -1557,10 +1611,6 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
  .folio .start a{font-size:.94rem;min-height:2.85rem}
  .loom{order:2;width:min(100%,32rem);margin-top:1.35rem}
  #cover-chip{width:100%;max-width:100%;max-height:none;position:relative}
- .ore-overlay text{font-size:21px}
- .ore-halo{r:25px}
- .ore-dot{r:6.5px}
- .ore-hit{r:38px}
  .folio-meta{order:3;margin-top:1rem;min-height:5.9rem;width:min(100%,34rem);justify-content:center}
  .folio .facts{width:88%}
  .folio .facts>div{align-items:center}
@@ -1593,10 +1643,6 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
  .folio .start .cta-primary{padding:.63rem 1.08rem;gap:.8rem}
  .loom{width:min(100%,27rem);margin-top:1.36rem}
  #cover-chip{max-width:none}
- .ore-overlay text{font-size:25px}
- .ore-halo{r:28px}
- .ore-hit{r:51px}
- .ore-dot{r:7.75px}
  .folio-meta{margin-top:.66rem;min-height:5.6rem}
  .folio .facts{gap:.4rem;width:98%}
  .folio .facts dt{font-size:.77rem}
@@ -1632,9 +1678,6 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
  #fc-body{font-size:.81rem}
  .pin-head{gap:.58rem}
  .folio-meta{min-height:6.3rem}
- .ore-overlay text{font-size:27px}
- .ore-hit{r:59px}
- .ore-halo{r:30px}
 }
 
 
@@ -1652,8 +1695,6 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
  .folio-intro{font-size:1.04rem;margin-top:1rem;line-height:1.7}
  .folio .loom{order:2;width:30rem;height:auto;align-self:auto;margin:1.1rem auto 0}
  #cover-chip{position:relative;width:100%;max-height:none}
- #cover-chip:before{display:none}
- .ore-halo{r:23px}.ore-overlay text{font-size:19px}
  .folio-meta{order:3;margin:.55rem auto .85rem;min-height:5.1rem;width:85%;justify-content:center}
  .folio .facts,.folio .facts[hidden]{display:flex!important;width:95%}
  .folio .facts>div{align-items:center}
@@ -1686,7 +1727,7 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
       <div class="folio-head">
         <div class="folio-kicker">昇腾 950 与 A3 <i></i> 开源技术解读</div>
         <h1 id="main-title"><span class="lockup">openPangu <em>×</em> 昇腾</span><span class="book-title">训推全链路拆解</span></h1>
-        <p class="folio-intro">当你说“帮我修一行代码”，AI 会做什么？<br>跟着这个例子，看懂六个开源仓库怎样配合。</p>
+        <p class="folio-intro">程序把 2 加 3 算成了 −1，AI 怎么修？<br>从一行代码看懂模型的训练、推理和验证。</p>
         <div class="start">
           <a class="cta-primary" href="#architecture">看系统架构 <svg viewBox="0 0 20 20" class="sg" aria-hidden="true"><path d="M10 3v14M4 11l6 6 6-6"/></svg></a>
           <a class="cta-refs" href="#repo-tables">查阅六个代码仓 <svg viewBox="0 0 20 20" class="sg" aria-hidden="true"><path d="M4 4l12 12M5 16h11V5"/></svg></a>
@@ -1706,42 +1747,596 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
         </div>
       </div>
       <div class="loom">
-        <div id="cover-chip" role="group" aria-label="六仓索引，点击编号查看相关介绍">
-          <canvas id="wirework" aria-hidden="true" width="1520" height="1228"></canvas>
-          <svg viewBox="0 0 760 614" xmlns="http://www.w3.org/2000/svg" class="ore-overlay">
-            <g data-layer="E" tabindex="0" role="button" aria-label="01 训练，查看介绍" aria-controls="cover-focus" aria-pressed="false">
-  <path d="M119 118L182 184" class="ore-line"/><path d="M119 118L182 184" stroke="transparent" stroke-width="28"/>
-  <circle class="ore-dot" cx="182" cy="184" r="5"/>
-  <circle class="ore-halo" cx="119" cy="118" r="19"/>
-  <text x="119" y="118" dy=".34em">01</text><circle class="ore-hit" cx="119" cy="118" r="27"/>
-</g><g data-layer="D" tabindex="0" role="button" aria-label="02 推理，查看介绍" aria-controls="cover-focus" aria-pressed="false">
-  <path d="M530 34L489 104" class="ore-line"/><path d="M530 34L489 104" stroke="transparent" stroke-width="28"/>
-  <circle class="ore-dot" cx="489" cy="104" r="5"/>
-  <circle class="ore-halo" cx="530" cy="34" r="19"/>
-  <text x="530" y="34" dy=".34em">02</text><circle class="ore-hit" cx="530" cy="34" r="27"/>
-</g><g data-layer="B" tabindex="0" role="button" aria-label="03 强化学习，查看介绍" aria-controls="cover-focus" aria-pressed="false">
-  <path d="M708 258L615 258" class="ore-line"/><path d="M708 258L615 258" stroke="transparent" stroke-width="28"/>
-  <circle class="ore-dot" cx="615" cy="258" r="5"/>
-  <circle class="ore-halo" cx="708" cy="258" r="19"/>
-  <text x="708" y="258" dy=".34em">03</text><circle class="ore-hit" cx="708" cy="258" r="27"/>
-</g><g data-layer="A" tabindex="0" role="button" aria-label="04 沙箱，查看介绍" aria-controls="cover-focus" aria-pressed="false">
-  <path d="M574 562L541 478" class="ore-line"/><path d="M574 562L541 478" stroke="transparent" stroke-width="28"/>
-  <circle class="ore-dot" cx="541" cy="478" r="5"/>
-  <circle class="ore-halo" cx="574" cy="562" r="19"/>
-  <text x="574" y="562" dy=".34em">04</text><circle class="ore-hit" cx="574" cy="562" r="27"/>
-</g><g data-layer="C" tabindex="0" role="button" aria-label="05 生成式推荐，查看介绍" aria-controls="cover-focus" aria-pressed="false">
-  <path d="M218 575L276 505" class="ore-line"/><path d="M218 575L276 505" stroke="transparent" stroke-width="28"/>
-  <circle class="ore-dot" cx="276" cy="505" r="5"/>
-  <circle class="ore-halo" cx="218" cy="575" r="19"/>
-  <text x="218" y="575" dy=".34em">05</text><circle class="ore-hit" cx="218" cy="575" r="27"/>
-</g><g data-layer="F" tabindex="0" role="button" aria-label="06 算子，查看介绍" aria-controls="cover-focus" aria-pressed="false">
-  <path d="M49 351L151 351" class="ore-line"/><path d="M49 351L151 351" stroke="transparent" stroke-width="28"/>
-  <circle class="ore-dot" cx="151" cy="351" r="5"/>
-  <circle class="ore-halo" cx="49" cy="351" r="19"/>
-  <text x="49" y="351" dy=".34em">06</text><circle class="ore-hit" cx="49" cy="351" r="27"/>
-</g>
+        <div id="cover-chip" role="group" aria-label="六个仓库的分工，选择图中的部件了解详情">
+          <svg xmlns="http://www.w3.org/2000/svg" id="model-flow" class="pg-map" viewBox="0 0 760 614" role="group" aria-labelledby="pg-title" aria-describedby="pg-description">
+            <title id="pg-title">AI 怎样修好加法函数？</title>
+            <desc id="pg-description">模型事先从例子中学习，部署后提出把减号换成加号。沙箱试跑并返回结果。虚线表示专门的强化学习任务才会收集反馈、更新模型。算子加速基础计算。生成式推荐是独立的应用。选择图中的部件可查看详解。</desc>
+            <defs>
+              <linearGradient id="pg-carbon" x2="1" y2="1">
+                <stop offset="0" stop-color="#616466"/>
+                <stop offset="0.33" stop-color="#36383a"/>
+                <stop offset="0.67" stop-color="#202122"/>
+                <stop offset="1" stop-color="#111213"/>
+              </linearGradient>
+              <linearGradient id="pg-black" x2="0" y2="1">
+                <stop offset="0" stop-color="#141617"/>
+                <stop offset="0.5" stop-color="#353638"/>
+                <stop offset="1" stop-color="#151618"/>
+              </linearGradient>
+              <linearGradient id="pg-edge">
+                <stop offset="0" stop-color="#44474b"/>
+                <stop offset="0.25" stop-color="#35373a"/>
+                <stop offset="0.5" stop-color="#121315"/>
+                <stop offset="0.75" stop-color="#1b1c1f"/>
+                <stop offset="1" stop-color="#343537"/>
+              </linearGradient>
+              <linearGradient id="pg-silver">
+                <stop offset="0" stop-color="#5d6064"/>
+                <stop offset="0.12" stop-color="#aaaeb4"/>
+                <stop offset="0.25" stop-color="#797a7d"/>
+                <stop offset="0.38" stop-color="#3c3d3f"/>
+                <stop offset="0.5" stop-color="#757578"/>
+                <stop offset="0.62" stop-color="#323335"/>
+                <stop offset="0.75" stop-color="#242528"/>
+                <stop offset="0.88" stop-color="#585a5d"/>
+                <stop offset="1" stop-color="#303235"/>
+              </linearGradient>
+              <linearGradient id="pg-steel" x2="1" y2="1">
+                <stop offset="0" stop-color="#f8f9f9"/>
+                <stop offset="0.25" stop-color="#b5b5b7"/>
+                <stop offset="0.5" stop-color="#525456"/>
+                <stop offset="0.75" stop-color="#343639"/>
+                <stop offset="1" stop-color="#7f8285"/>
+              </linearGradient>
+              <linearGradient id="pg-bevel">
+                <stop offset="0" stop-color="#b7b9bd"/>
+                <stop offset="0.17" stop-color="#5f6163"/>
+                <stop offset="0.33" stop-color="#dddfe4"/>
+                <stop offset="0.5" stop-color="#393a3e"/>
+                <stop offset="0.67" stop-color="#191a1d"/>
+                <stop offset="0.83" stop-color="#76787a"/>
+                <stop offset="1" stop-color="#292b30"/>
+              </linearGradient>
+              <linearGradient id="pg-face" x1="0" y1="1" x2="1" y2="0">
+                <stop offset="0" stop-color="#303235"/>
+                <stop offset="0.33" stop-color="#141617"/>
+                <stop offset="0.67" stop-color="#2f3132"/>
+                <stop offset="1" stop-color="#444749"/>
+              </linearGradient>
+              <linearGradient id="pg-darkcopper">
+                <stop offset="0" stop-color="#61210e"/>
+                <stop offset="0.17" stop-color="#e95325"/>
+                <stop offset="0.33" stop-color="#ffb27c"/>
+                <stop offset="0.5" stop-color="#ed3b16"/>
+                <stop offset="0.67" stop-color="#782017"/>
+                <stop offset="0.83" stop-color="#ff5425"/>
+                <stop offset="1" stop-color="#731f07"/>
+              </linearGradient>
+              <linearGradient id="pg-alight">
+                <stop offset="0" stop-color="#f55b30"/>
+                <stop offset="0.17" stop-color="#ffcca0"/>
+                <stop offset="0.33" stop-color="#fffce3"/>
+                <stop offset="0.5" stop-color="#ff6326"/>
+                <stop offset="0.67" stop-color="#fc300d"/>
+                <stop offset="0.83" stop-color="#ffa768"/>
+                <stop offset="1" stop-color="#ff400d"/>
+              </linearGradient>
+              <linearGradient id="pg-ember" x2="0" y2="1">
+                <stop offset="0" stop-color="#ffebce"/>
+                <stop offset="0.33" stop-color="#ff9971"/>
+                <stop offset="0.67" stop-color="#fc4520"/>
+                <stop offset="1" stop-color="#a82208"/>
+              </linearGradient>
+              <linearGradient id="pg-coral" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffd2ac"/>
+                <stop offset="0.33" stop-color="#ff8154"/>
+                <stop offset="0.67" stop-color="#ff4925"/>
+                <stop offset="1" stop-color="#df260b"/>
+              </linearGradient>
+              <linearGradient id="pg-red" x2="0" y2="1">
+                <stop offset="0" stop-color="#fd6c40"/>
+                <stop offset="0.33" stop-color="#ff4924"/>
+                <stop offset="0.67" stop-color="#cd2810"/>
+                <stop offset="1" stop-color="#8f170b"/>
+              </linearGradient>
+              <radialGradient id="pg-pulse">
+                <stop offset="0" stop-color="#ffcb80" stop-opacity=".85"/>
+                <stop offset="0.33" stop-color="#ff4821" stop-opacity=".42"/>
+                <stop offset="0.67" stop-color="#ff3a0a" stop-opacity=".12"/>
+                <stop offset="1" stop-color="#e31b00" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="pg-shadow">
+                <stop offset="0" stop-color="#000" stop-opacity=".78"/>
+                <stop offset="0.33" stop-color="#000" stop-opacity=".44"/>
+                <stop offset="0.67" stop-color="#000" stop-opacity=".16"/>
+                <stop offset="1" stop-color="#000" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="pg-screen" x2="1" y2="1">
+                <stop offset="0" stop-color="#373538"/>
+                <stop offset="0.33" stop-color="#161617"/>
+                <stop offset="0.67" stop-color="#131416"/>
+                <stop offset="1" stop-color="#1f2024"/>
+              </linearGradient>
+              <linearGradient id="pg-lens" x2="1" y2="1">
+                <stop offset="0" stop-color="#fff" stop-opacity=".61"/>
+                <stop offset="0.33" stop-color="#ffc9a1" stop-opacity=".33"/>
+                <stop offset="0.67" stop-color="#ff7240" stop-opacity=".03"/>
+                <stop offset="1" stop-color="#fff" stop-opacity=".14"/>
+              </linearGradient>
+              <linearGradient id="pg-glass" x2="0" y2="1">
+                <stop offset="0" stop-color="#dadfe5" stop-opacity=".14"/>
+                <stop offset="0.5" stop-color="#d3e9ff" stop-opacity=".05"/>
+                <stop offset="1" stop-color="#fff" stop-opacity=".33"/>
+              </linearGradient>
+              <linearGradient id="pg-glassR" x2="0" y2="1">
+                <stop offset="0" stop-color="#f3f4ff" stop-opacity=".24"/>
+                <stop offset="0.5" stop-color="#a6abaf" stop-opacity=".02"/>
+                <stop offset="1" stop-color="#dddfe5" stop-opacity=".16"/>
+              </linearGradient>
+              <linearGradient id="pg-cream" x2="0" y2="1">
+                <stop offset="0" stop-color="#fff"/>
+                <stop offset="0.5" stop-color="#d9d8d6"/>
+                <stop offset="1" stop-color="#aca6a3"/>
+              </linearGradient>
+              <radialGradient id="pg-spot">
+                <stop offset="0" stop-color="#ffede0" stop-opacity=".95"/>
+                <stop offset="0.33" stop-color="#ffbf82" stop-opacity=".68"/>
+                <stop offset="0.67" stop-color="#fd5e28" stop-opacity=".36"/>
+                <stop offset="1" stop-color="#ff3100" stop-opacity="0"/>
+              </radialGradient>
+              <pattern id="pg-pins" width="28" height="14" patternUnits="userSpaceOnUse">
+                <path d="M0 0h.01M28 0h-.01M0 14h.01M28 14h-.01M14 7h.01" class="pg-grid" stroke-width="1.65" stroke-linecap="round"/>
+              </pattern>
+              <pattern id="pg-tiles" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="matrix(1 .5 -1 .5 0 0)">
+                <path d="M0 11V0h11" fill="none" stroke="#ffb37a" stroke-width="1.05"/>
+              </pattern>
+              <radialGradient id="pg-fade">
+                <stop offset=".31" stop-color="white"/>
+                <stop offset="1" stop-color="white" stop-opacity="0"/>
+              </radialGradient>
+              <mask id="pg-vignette">
+                <ellipse cx="380" cy="269" rx="403" ry="281" fill="url(#pg-fade)"/>
+              </mask>
+              <g id="pg-led">
+                <circle cx="0" cy="0" r="10" fill="url(#pg-spot)"/>
+                <circle cx="0" cy="0" r="2.05" fill="#ffefca" stroke="#ff8e51" stroke-width="1"/>
+              </g>
+              <g id="pg-foot">
+                <ellipse cy="24" rx="113" ry="54" opacity="var(--pg-shade)" fill="url(#pg-shadow)"/>
+                <g transform="translate(0 11)">
+                  <path d="M-75 -3.95 -8 -37.05 Q0 -41 8 -37.05L75 -3.95Q79.0 0 79.0 0v7Q79.0 8.98 75 10.95L8 44.05Q0 48 -8 44.05L-75 10.95Q-79.0 8.98 -79.0 7V0Q-79.0 0 -75 -3.95Z" fill="url(#pg-edge)" stroke="#202123" stroke-width=".9"/>
+                  <path d="M-75 -3.95 -8 -37.05 Q0 -41 8 -37.05 L75 -3.95 Q83 0 75 3.95 L8 37.05 Q0 41 -8 37.05 L-75 3.95 Q-83 0 -75 -3.95Z" fill="url(#pg-black)" stroke="#48484a" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(0 7)">
+                  <path d="M-73 -2.96 -6 -36.04 Q0 -39 6 -36.04L73 -2.96Q76.0 0 76.0 0v5Q76.0 6.48 73 7.96L6 41.04Q0 44 -6 41.04L-73 7.96Q-76.0 6.48 -76.0 5V0Q-76.0 0 -73 -2.96Z" fill="url(#pg-alight)" stroke="#cc471f" stroke-width=".9"/>
+                  <path d="M-73 -2.96 -6 -36.04 Q0 -39 6 -36.04 L73 -2.96 Q79 0 73 2.96 L6 36.04 Q0 39 -6 36.04 L-73 2.96 Q-79 0 -73 -2.96Z" fill="url(#pg-black)" stroke="#f2673a" stroke-width="1.2"/>
+                </g>
+                <path d="M-82 -4 -8 -41 Q0 -45 8 -41L82 -4Q86.0 0 86.0 0v8Q86.0 10 82 12L8 49Q0 53 -8 49L-82 12Q-86.0 10 -86.0 8V0Q-86.0 0 -82 -4Z" fill="url(#pg-silver)" stroke="#252629" stroke-width=".9"/>
+                <path d="M-82 -4 -8 -41 Q0 -45 8 -41 L82 -4 Q90 0 82 4 L8 41 Q0 45 -8 41 L-82 4 Q-90 0 -82 -4Z" fill="url(#pg-steel)" stroke="#afafb3" stroke-width="1.2"/>
+                <path d="M-77 -4 -8 -38.5 Q0 -42.5 8 -38.5 L77 -4 Q85 0 77 4 L8 38.5 Q0 42.5 -8 38.5 L-77 4 Q-85 0 -77 -4Z" fill="url(#pg-carbon)" stroke="#484746" stroke-width="1"/>
+                <path d="M-68 -2.5 -5 -34 Q0 -36.5 5 -34 L68 -2.5 Q73 0 68 2.5 L5 34 Q0 36.5 -5 34 L-68 2.5 Q-73 0 -68 -2.5Z" stroke="#aaaeb1" opacity=".56" fill="none" stroke-width=".85"/>
+                <circle cx="-77" cy="0" r="1.65" fill="#111" stroke="#adaeb2" stroke-width=".8"/>
+                <circle cx="77" cy="0" r="1.65" fill="#111" stroke="#adaeb2" stroke-width=".8"/>
+                <circle cx="0" cy="38" r="1.65" fill="#111" stroke="#adaeb2" stroke-width=".8"/>
+                <circle cx="0" cy="-38" r="1.65" fill="#111" stroke="#adaeb2" stroke-width=".8"/>
+                <g transform="translate(45 24) skewY(-26.565)">
+                  <path d="M0 0v3.8" stroke="#131417" stroke-width="1.8"/>
+                  <path d="M3 0v3.8" stroke="#131417" stroke-width="1.8"/>
+                  <path d="M6 0v3.8" stroke="#131417" stroke-width="1.8"/>
+                  <path d="M9 0v3.8" stroke="#131417" stroke-width="1.8"/>
+                  <path d="M12 0v3.8" stroke="#131417" stroke-width="1.8"/>
+                  <path d="M15 0v3.8" stroke="#131417" stroke-width="1.8"/>
+                  <path d="M18 0v3.8" stroke="#131417" stroke-width="1.8"/>
+                  <path d="M21 0v3.8" stroke="#131417" stroke-width="1.8"/>
+                </g>
+                <path d="M-66 16.8l17 8.5" stroke="#242528" stroke-width="4.2" stroke-linecap="round"/>
+                <path d="M-66 16.8l17 8.5" stroke="#ffb279" stroke-width="1.8" stroke-dasharray="4 2.2"/>
+                <use href="#pg-led" transform="translate(-68 15) scale(0.59)"/>
+              </g>
+              <g id="pg-bus">
+                <g fill="none" stroke-width="1.2">
+                  <path d="M0 -28l94 47h23l45 22.5" stroke="currentColor" opacity="0.47"/>
+                  <path d="M0 -20l94 47h18l45 22.5" stroke="currentColor" opacity="0.62"/>
+                  <path d="M0 -12l94 47h13l45 22.5" stroke="currentColor" opacity="0.78"/>
+                  <path d="M0 -4l94 47h8l45 22.5" stroke="currentColor" opacity="0.93"/>
+                  <path d="M0 4l94 47h13l45 22.5" stroke="currentColor" opacity="0.93"/>
+                  <path d="M0 12l94 47h18l45 22.5" stroke="currentColor" opacity="0.78"/>
+                  <path d="M0 20l94 47h23l45 22.5" stroke="currentColor" opacity="0.62"/>
+                  <path d="M0 28l94 47h28l45 22.5" stroke="currentColor" opacity="0.47"/>
+                  <circle cx="58" cy="1" r="2.4" stroke="currentColor" fill="var(--paper)"/>
+                  <circle cx="58" cy="25" r="2.4" stroke="currentColor" fill="var(--paper)"/>
+                  <circle cx="58" cy="49" r="2.4" stroke="currentColor" fill="var(--paper)"/>
+                </g>
+              </g>
+              <g id="pg-chiptrace">
+                <g fill="none" stroke="currentColor" stroke-width="1.1">
+                  <path d="M61 0h66l28 -14h25l26 13h23"/>
+                  <path d="M56 6h74l28 -14h19l23 11.5h15"/>
+                  <path d="M59 12h74l28 -14h13l28 14h29l24 12"/>
+                  <path d="M76 18h60l28 -14h7l27 13.5h29l22 11"/>
+                  <path d="M76 24h64l27 -13.5 26 13h29l30 15"/>
+                  <path d="M80 30h65l22 -11 21 10.5h18"/>
+                  <path d="M91 36h57l19 -9.5 18 9h12l23 11.5"/>
+                  <path d="M83 42h68l16 -8 28 14h16"/>
+                  <path d="M140 -19h20l26 -13h12l8 4h28"/>
+                  <circle cx="229" cy="-1" r="2.4" fill="currentColor" stroke="none"/>
+                  <circle cx="215" cy="3.5" r="2.4" fill="currentColor" stroke="none"/>
+                  <circle cx="255" cy="24" r="2.4" fill="currentColor" stroke="none"/>
+                  <circle cx="249" cy="28.5" r="2.4" fill="currentColor" stroke="none"/>
+                  <circle cx="252" cy="38.5" r="2.4" fill="currentColor" stroke="none"/>
+                  <circle cx="206" cy="29.5" r="2.4" fill="currentColor" stroke="none"/>
+                  <circle cx="220" cy="47" r="2.4" fill="currentColor" stroke="none"/>
+                  <circle cx="211" cy="48" r="2.4" fill="currentColor" stroke="none"/>
+                  <circle cx="234" cy="-28" r="2.4" fill="currentColor" stroke="none"/>
+                </g>
+              </g>
+              <g id="pg-lugs">
+                <path d="M0 0l-4 2v5l-6 3M-5 -2.5l-4 2v5l-6 3M-10 -5l-4 2v5l-6 3M-15 -7.5l-4 2v5l-6 3M-20 -10l-4 2v5l-6 3M-25 -12.5l-4 2v5l-6 3M-30 -15l-4 2v5l-6 3M-35 -17.5l-4 2v5l-6 3M-40 -20l-4 2v5l-6 3M-45 -22.5l-4 2v5l-6 3M-50 -25l-4 2v5l-6 3M-55 -27.5l-4 2v5l-6 3M-60 -30l-4 2v5l-6 3M-65 -32.5l-4 2v5l-6 3M-70 -35l-4 2v5l-6 3M-75 -37.5l-4 2v5l-6 3M-80 -40l-4 2v5l-6 3M-85 -42.5l-4 2v5l-6 3M-90 -45l-4 2v5l-6 3" fill="none" stroke="#2a160e" stroke-width="4"/>
+                <path d="M0 0l-4 2v5l-6 3M-5 -2.5l-4 2v5l-6 3M-10 -5l-4 2v5l-6 3M-15 -7.5l-4 2v5l-6 3M-20 -10l-4 2v5l-6 3M-25 -12.5l-4 2v5l-6 3M-30 -15l-4 2v5l-6 3M-35 -17.5l-4 2v5l-6 3M-40 -20l-4 2v5l-6 3M-45 -22.5l-4 2v5l-6 3M-50 -25l-4 2v5l-6 3M-55 -27.5l-4 2v5l-6 3M-60 -30l-4 2v5l-6 3M-65 -32.5l-4 2v5l-6 3M-70 -35l-4 2v5l-6 3M-75 -37.5l-4 2v5l-6 3M-80 -40l-4 2v5l-6 3M-85 -42.5l-4 2v5l-6 3M-90 -45l-4 2v5l-6 3" fill="none" stroke="url(#pg-ember)" stroke-width="2.6"/>
+                <path d="M0 0l-4 2v5l-6 3M-5 -2.5l-4 2v5l-6 3M-10 -5l-4 2v5l-6 3M-15 -7.5l-4 2v5l-6 3M-20 -10l-4 2v5l-6 3M-25 -12.5l-4 2v5l-6 3M-30 -15l-4 2v5l-6 3M-35 -17.5l-4 2v5l-6 3M-40 -20l-4 2v5l-6 3M-45 -22.5l-4 2v5l-6 3M-50 -25l-4 2v5l-6 3M-55 -27.5l-4 2v5l-6 3M-60 -30l-4 2v5l-6 3M-65 -32.5l-4 2v5l-6 3M-70 -35l-4 2v5l-6 3M-75 -37.5l-4 2v5l-6 3M-80 -40l-4 2v5l-6 3M-85 -42.5l-4 2v5l-6 3M-90 -45l-4 2v5l-6 3" fill="none" stroke="#ffe1bf" stroke-width=".6"/>
+              </g>
+              <g id="pg-slit">
+                <path d="M0 0l14 7m2 1 3 1.5" stroke="#141518" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <g id="pg-chev">
+                <path d="M-5 -6 2 0 -5 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </defs>
+            <g aria-hidden="true">
+              <ellipse cx="380" cy="274" rx="395" ry="276" fill="url(#pg-pins)" mask="url(#pg-vignette)"/>
+              <ellipse cx="380" cy="268" rx="215" ry="144" class="pg-haze" fill="url(#pg-pulse)"/>
+              <use href="#pg-bus" transform="translate(181 177) scale(1 1)" class="pg-trunk"/>
+              <use href="#pg-chiptrace" transform="translate(380 272) scale(0.76 0.93)" class="pg-circuits"/>
+              <use href="#pg-bus" transform="translate(181 375) scale(1 -1)" class="pg-trunk"/>
+              <use href="#pg-chiptrace" transform="translate(380 272) scale(0.76 -0.93)" class="pg-circuits"/>
+              <use href="#pg-bus" transform="translate(579 177) scale(-1 1)" class="pg-trunk"/>
+              <use href="#pg-chiptrace" transform="translate(380 272) scale(-0.76 0.93)" class="pg-circuits"/>
+              <use href="#pg-bus" transform="translate(579 375) scale(-1 -1)" class="pg-trunk"/>
+              <use href="#pg-chiptrace" transform="translate(380 272) scale(-0.76 -0.93)" class="pg-circuits"/>
+            </g>
+            <g aria-hidden="true">
+              <g data-flow="weights" data-endpoints="ED" class="pg-lane ">
+                <path d="M192 129 258 96 Q266 92 278 92 H482 Q494 92 502 96 L568 129" class="pg-track"/>
+                <path d="M192 129 258 96 Q266 92 278 92 H482 Q494 92 502 96 L568 129" class="pg-travel" pathLength="100"/>
+                <use href="#pg-chev" transform="translate(443 92) rotate(0)"/>
+                <text class="pg-action" x="380" y="74">部署模型</text>
+                <g class="pg-packet" transform="translate(443 92)">
+                  <circle cx="0" cy="0" r="15" fill="url(#pg-spot)"/>
+                  <circle cx="0" cy="0" r="3.4" class="pg-signal"/>
+                </g>
+              </g>
+              <g data-flow="test" data-endpoints="DA" class="pg-lane ">
+                <path d="M681 166 708 180 Q718 185 718 197V346 Q718 356 708 361L683 374" class="pg-track"/>
+                <path d="M681 166 708 180 Q718 185 718 197V346 Q718 356 708 361L683 374" class="pg-travel" pathLength="100"/>
+                <use href="#pg-chev" transform="translate(718 257) rotate(90)"/>
+                <text class="pg-action" x="675" y="266">代码</text>
+                <g class="pg-packet" transform="translate(718 257)">
+                  <circle cx="0" cy="0" r="15" fill="url(#pg-spot)"/>
+                  <circle cx="0" cy="0" r="3.4" class="pg-signal"/>
+                </g>
+              </g>
+              <g data-flow="result" data-endpoints="AD" class="pg-lane pg-back">
+                <path d="M602 314 V193" class="pg-track"/>
+                <path d="M602 314 V193" class="pg-travel" pathLength="100"/>
+                <use href="#pg-chev" transform="translate(602 256) rotate(-90)"/>
+                <text class="pg-action" x="565" y="266">结果</text>
+                <g class="pg-packet" transform="translate(602 256)">
+                  <circle cx="0" cy="0" r="15" fill="url(#pg-spot)"/>
+                  <circle cx="0" cy="0" r="3.4" class="pg-signal"/>
+                </g>
+              </g>
+              <g data-flow="traces" data-endpoints="AB" class="pg-lane pg-optional">
+                <path d="M565 430 523 451 Q515 455 502 455 H258 Q245 455 237 451L195 430" class="pg-track"/>
+                <path d="M565 430 523 451 Q515 455 502 455 H258 Q245 455 237 451L195 430" class="pg-travel" pathLength="100"/>
+                <use href="#pg-chev" transform="translate(317 455) rotate(180)"/>
+                <text class="pg-action" x="380" y="434">训练时收集反馈</text>
+                <g class="pg-packet" transform="translate(317 455)">
+                  <circle cx="0" cy="0" r="15" fill="url(#pg-spot)"/>
+                  <circle cx="0" cy="0" r="3.4" class="pg-signal"/>
+                </g>
+              </g>
+              <g data-flow="learn" data-endpoints="BE" class="pg-lane pg-optional">
+                <path d="M80 374 52 360 Q42 355 42 344V200 Q42 190 52 185L80 171" class="pg-track"/>
+                <path d="M80 374 52 360 Q42 355 42 344V200 Q42 190 52 185L80 171" class="pg-travel" pathLength="100"/>
+                <use href="#pg-chev" transform="translate(42 261) rotate(-90)"/>
+                <text class="pg-action" x="117" y="266">更新模型</text>
+                <g class="pg-packet" transform="translate(42 261)">
+                  <circle cx="0" cy="0" r="15" fill="url(#pg-spot)"/>
+                  <circle cx="0" cy="0" r="3.4" class="pg-signal"/>
+                </g>
+              </g>
+            </g>
+            <path class="pg-divider" d="M77 563H177M585 563H646"/>
+            <g data-layer="E" transform="translate(136 154)" tabindex="0" role="button" aria-label="训练，从例题里学加法，查看介绍" aria-controls="cover-focus" aria-pressed="false">
+              <rect x="-110" y="-151" width="220" height="211" rx="15" class="pg-hit"/>
+              <g class="pg-object">
+                <use href="#pg-foot"/>
+                <g transform="translate(0 -5)">
+                  <path d="M-60 -2.5 -5 -30 Q0 -32.5 5 -30L60 -2.5Q62.5 0 62.5 0v4Q62.5 5.25 60 6.5L5 34Q0 36.5 -5 34L-60 6.5Q-62.5 5.25 -62.5 4V0Q-62.5 0 -60 -2.5Z" fill="url(#pg-darkcopper)" stroke="#70391f" stroke-width=".9"/>
+                  <path d="M-60 -2.5 -5 -30 Q0 -32.5 5 -30 L60 -2.5 Q65 0 60 2.5 L5 30 Q0 32.5 -5 30 L-60 2.5 Q-65 0 -60 -2.5Z" fill="url(#pg-face)" stroke="#ff955f" stroke-width="1.2"/>
+                </g>
+                <ellipse cy="-19" rx="84" ry="45" fill="url(#pg-pulse)"/>
+                <path d="M-53 1 0 27 53 1 0 -26Z" stroke="#ff9959" stroke-width="1.4" fill="#7e2d1d" opacity=".85"/>
+                <path d="M-53 1 0 27 53 1 0 -26Z" fill="url(#pg-tiles)" opacity=".72"/>
+                <path d="M-52 -20V-2" stroke="#f35220" stroke-width="1.6" stroke-dasharray="2 2"/>
+                <use href="#pg-led" transform="translate(-52 -2) scale(0.88)"/>
+                <path d="M0 -14V18" stroke="#f35220" stroke-width="1.6" stroke-dasharray="2 2"/>
+                <use href="#pg-led" transform="translate(0 18) scale(0.88)"/>
+                <path d="M52 -20V-2" stroke="#f35220" stroke-width="1.6" stroke-dasharray="2 2"/>
+                <use href="#pg-led" transform="translate(52 -2) scale(0.88)"/>
+                <g transform="scale(-1 1)">
+                  <path d="M0 -102 62 -71V-3L0 -34Z" fill="url(#pg-lens)" stroke="#ffa67d" stroke-width="1.25" opacity=".85"/>
+                  <path d="M0 -97 57 -68.5v59L0 -38Z" stroke="#ff924e" stroke-width=".7" fill="#8e331f" opacity=".48"/>
+                </g>
+                <g transform="scale(1 1)">
+                  <path d="M0 -102 62 -71V-3L0 -34Z" fill="url(#pg-lens)" stroke="#ffa67d" stroke-width="1.25" opacity=".85"/>
+                  <path d="M0 -97 57 -68.5v59L0 -38Z" stroke="#ff924e" stroke-width=".7" fill="#8e331f" opacity=".48"/>
+                </g>
+                <path d="M-52 -72 0 -95M-52 -72 0 -68M-52 -72 0 -41M-52 -72 0 -14M-52 -46 0 -95M-52 -46 0 -68M-52 -46 0 -41M-52 -46 0 -14M-52 -20 0 -95M-52 -20 0 -68M-52 -20 0 -41M-52 -20 0 -14" stroke="#fe9959" stroke-width="1.14" opacity=".84"/>
+                <path d="M0 -95 52 -72M0 -95 52 -46M0 -95 52 -20M0 -68 52 -72M0 -68 52 -46M0 -68 52 -20M0 -41 52 -72M0 -41 52 -46M0 -41 52 -20M0 -14 52 -72M0 -14 52 -46M0 -14 52 -20" stroke="#fe9959" stroke-width="1.14" opacity=".84"/>
+                <path d="M-52 -72 0 -41 52 -20 M-52 -20 0 -68 52 -72 M-52 -46 0 -95 52 -46" stroke="#ffcf9a" stroke-width="1.35" fill="none"/>
+                <g class="pg-synapse">
+                  <circle cx="-52" cy="-72" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="-52" cy="-72" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="-52" cy="-73" r="2.8" fill="#fff4d2"/>
+                  <circle cx="-52" cy="-46" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="-52" cy="-46" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="-52" cy="-47" r="2.8" fill="#fff4d2"/>
+                  <circle cx="-52" cy="-20" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="-52" cy="-20" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="-52" cy="-21" r="2.8" fill="#fff4d2"/>
+                </g>
+                <g class="pg-synapse">
+                  <circle cx="0" cy="-95" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="0" cy="-95" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="0" cy="-96" r="2.8" fill="#fff4d2"/>
+                  <circle cx="0" cy="-68" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="0" cy="-68" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="0" cy="-69" r="2.8" fill="#fff4d2"/>
+                  <circle cx="0" cy="-41" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="0" cy="-41" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="0" cy="-42" r="2.8" fill="#fff4d2"/>
+                  <circle cx="0" cy="-14" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="0" cy="-14" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="0" cy="-15" r="2.8" fill="#fff4d2"/>
+                </g>
+                <g class="pg-synapse">
+                  <circle cx="52" cy="-72" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="52" cy="-72" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="52" cy="-73" r="2.8" fill="#fff4d2"/>
+                  <circle cx="52" cy="-46" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="52" cy="-46" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="52" cy="-47" r="2.8" fill="#fff4d2"/>
+                  <circle cx="52" cy="-20" r="6.2" fill="#943217" stroke="#ff742b" stroke-width="1.4"/>
+                  <circle cx="52" cy="-20" r="4.3" fill="url(#pg-ember)"/>
+                  <circle cx="52" cy="-21" r="2.8" fill="#fff4d2"/>
+                </g>
+              </g>
+              <text class="pg-topic" x="0" y="-127">训练<tspan class="pg-sub" dx="11">学会加法</tspan></text>
+            </g>
+            <g data-layer="D" transform="translate(624 154)" tabindex="0" role="button" aria-label="推理，把减号改成加号，查看介绍" aria-controls="cover-focus" aria-pressed="false">
+              <rect x="-110" y="-151" width="220" height="211" rx="15" class="pg-hit"/>
+              <g class="pg-object">
+                <use href="#pg-foot"/>
+                <path d="M-33 0 3 -18 36 -1 0 15Z" fill="url(#pg-silver)" stroke="#a6a3a3"/>
+                <path d="M-21 -28h43v26l-21 10 -22 -11Z" fill="url(#pg-face)" stroke="#524944"/>
+                <path d="M-48 3 16 8 38 19 -26 14Z" fill="url(#pg-silver)" stroke="#baaa9f" stroke-width=".85"/>
+                <path d="M-35 7 20 11M-30 10l53 4" stroke="#2c2d2d" stroke-dasharray="4 1.5" stroke-width="1.65"/>
+                <path d="M-51 20l28 14" stroke="#fc6233" stroke-width="1.1"/>
+                <g transform="translate(-2 -4) skewY(5)" class="pg-display">
+                  <rect x="-70" y="-104" rx="9" width="148" height="94" fill="url(#pg-bevel)" stroke="#8b8b8b"/>
+                  <rect x="-74" y="-101" rx="9" width="148" height="95" fill="url(#pg-carbon)" stroke="#ccc7c2" stroke-width="1.3"/>
+                  <rect x="-69" y="-96" rx="5" width="138" height="85" fill="url(#pg-screen)" stroke="#131414" stroke-width="1.4"/>
+                  <path d="M-68 -79h136" stroke="#574a43"/>
+                  <circle cx="-59" cy="-87" r="2.45" fill="#ff7744"/>
+                  <circle cx="-50" cy="-87" r="2.45" fill="#b2aaa6"/>
+                  <circle cx="-41" cy="-87" r="2.45" fill="#67605b"/>
+                  <path d="M30 -87h29" stroke="#a99d99" stroke-width="1.5"/>
+                  <g class="pg-code">
+                    <path d="M-60 -61h10" stroke="#ff7653" stroke-width="2.7"/>
+                    <text x="2" y="-53" fill="#ceccca">a − b</text>
+                    <g class="pg-fix">
+                      <rect x="-67" y="-46" width="134" height="33" fill="#ff4515" opacity=".14"/>
+                      <path d="M-60 -30h10m-5 -5v10" stroke="#ffac72" stroke-width="2.7"/>
+                      <text x="2" y="-22" fill="#ffb980">a + b</text>
+                      <path class="pg-cursor" d="M52 -39v18" stroke="#ff7b44" stroke-width="2.8"/>
+                    </g>
+                  </g>
+                </g>
+                <use href="#pg-led" transform="translate(52 24) scale(0.57)"/>
+              </g>
+              <text class="pg-topic" x="0" y="-127">推理<tspan class="pg-sub" dx="11">提出改法</tspan></text>
+            </g>
+            <g data-layer="B" transform="translate(136 398)" tabindex="0" role="button" aria-label="强化学习，在训练任务中根据得分改进，查看介绍" aria-controls="cover-focus" aria-pressed="false">
+              <rect x="-121" y="-108" width="242" height="214" rx="15" class="pg-hit"/>
+              <g class="pg-object">
+                <use href="#pg-foot"/>
+                <path d="M-61 0 0 -30 60 0 0 30Z" fill="url(#pg-tiles)" opacity=".36"/>
+                <ellipse cy="-18" rx="85" ry="51" fill="url(#pg-pulse)"/>
+                <path d="M-63 -9C-80 -57 -35 -103 14 -95C36 -93 52 -84 63 -68" fill="none" stroke="#ff935d" stroke-width="4" stroke-linecap="round"/>
+                <path d="M46 -68 65 -63 64 -82" fill="none" stroke="#ff935d" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>
+                <g class="pg-bar" transform="translate(-36 5)">
+                  <path d="M-16 0 -16 -27 0 -19 0 8Z" fill="url(#pg-red)" stroke="#ff925d" stroke-width="1"/>
+                  <path d="M0 8 0 -19 16 -27 16 0Z" fill="url(#pg-ember)" stroke="#eb3f16" stroke-width="1"/>
+                  <path d="M-16 -27 0 -35 16 -27 0 -19Z" fill="url(#pg-coral)" stroke="#ffdeaa" stroke-width="1.5"/>
+                  <path d="M0 -19V8" stroke="#ffcb8b" stroke-width="1.3"/>
+                  <use href="#pg-led" transform="translate(0 -19) scale(0.65)"/>
+                </g>
+                <g class="pg-bar" transform="translate(-2 1)">
+                  <path d="M-16 0 -16 -46 0 -38 0 8Z" fill="url(#pg-red)" stroke="#ff925d" stroke-width="1"/>
+                  <path d="M0 8 0 -38 16 -46 16 0Z" fill="url(#pg-ember)" stroke="#eb3f16" stroke-width="1"/>
+                  <path d="M-16 -46 0 -54 16 -46 0 -38Z" fill="url(#pg-coral)" stroke="#ffdeaa" stroke-width="1.5"/>
+                  <path d="M0 -38V8" stroke="#ffcb8b" stroke-width="1.3"/>
+                  <use href="#pg-led" transform="translate(0 -38) scale(0.65)"/>
+                </g>
+                <g class="pg-bar" transform="translate(32 -6)">
+                  <path d="M-16 0 -16 -65 0 -57 0 8Z" fill="url(#pg-red)" stroke="#ff925d" stroke-width="1"/>
+                  <path d="M0 8 0 -57 16 -65 16 0Z" fill="url(#pg-ember)" stroke="#eb3f16" stroke-width="1"/>
+                  <path d="M-16 -65 0 -73 16 -65 0 -57Z" fill="url(#pg-coral)" stroke="#ffdeaa" stroke-width="1.5"/>
+                  <path d="M0 -57V8" stroke="#ffcb8b" stroke-width="1.3"/>
+                  <use href="#pg-led" transform="translate(0 -57) scale(0.65)"/>
+                </g>
+                <path d="M63 -13C66 34 -27 48 -59 0" fill="none" stroke="#ffcca4" stroke-width="3.4" stroke-linecap="round"/>
+                <path d="M-44 2 -61 -4 -61 12" fill="none" stroke="#ffcca4" stroke-linejoin="round" stroke-width="4.2" stroke-linecap="round"/>
+              </g>
+              <text class="pg-topic" x="0" y="92">强化学习<tspan class="pg-sub" dx="11">按得分改进</tspan></text>
+            </g>
+            <g data-layer="A" transform="translate(624 398)" tabindex="0" role="button" aria-label="沙箱，隔离测试，2 加 3 等于 5，查看介绍" aria-controls="cover-focus" aria-pressed="false">
+              <rect x="-117" y="-109" width="234" height="215" rx="15" class="pg-hit"/>
+              <g class="pg-object">
+                <use href="#pg-foot"/>
+                <ellipse cy="-10" rx="92" ry="55" fill="url(#pg-pulse)"/>
+                <g transform="translate(0 -4)">
+                  <path d="M-59 -2 -4 -29.5 Q0 -31.5 4 -29.5L59 -2Q61.0 0 61.0 0v4Q61.0 5 59 6L4 33.5Q0 35.5 -4 33.5L-59 6Q-61.0 5 -61.0 4V0Q-61.0 0 -59 -2Z" fill="url(#pg-alight)" stroke="#fb8137" stroke-width=".9"/>
+                  <path d="M-59 -2 -4 -29.5 Q0 -31.5 4 -29.5 L59 -2 Q63 0 59 2 L4 29.5 Q0 31.5 -4 29.5 L-59 2 Q-63 0 -59 -2Z" fill="url(#pg-red)" stroke="#ffeece" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(0 -5)">
+                  <path d="M-54 -1.5 -3 -27 Q0 -28.5 3 -27 L54 -1.5 Q57 0 54 1.5 L3 27 Q0 28.5 -3 27 L-54 1.5 Q-57 0 -54 -1.5Z" fill="url(#pg-tiles)" opacity=".8"/>
+                </g>
+                <path d="M-61 -5V-73L0 -104 61 -73V-5L0 -35Z" fill="url(#pg-glassR)" stroke="#e3c6b8" stroke-width="1.5"/>
+                <path d="M0 -104V-35L-61 -5M0 -35L61 -5" stroke="#ffccaa" opacity=".8" fill="none" stroke-dasharray="3 4"/>
+                <g class="pg-success">
+                  <ellipse cy="-43" rx="62" ry="60" fill="url(#pg-pulse)"/>
+                  <circle cy="-43" r="30" fill="url(#pg-red)" stroke="#ffb175" stroke-width="2.4"/>
+                  <circle cy="-43" r="26" fill="url(#pg-coral)" stroke="#ffcca2"/>
+                  <path class="pg-check" stroke-dasharray="1 1" pathLength="1" d="M-13 -43l9 10 18 -21" fill="none" stroke="#fff" stroke-width="6.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <path d="M-61 -73 0 -43V25L-61 -5Z" fill="url(#pg-glass)" stroke="var(--pg-wall)" stroke-width="1.5"/>
+                <path d="M61 -73 0 -43V25L61 -5Z" fill="url(#pg-glassR)" stroke="var(--pg-wall)" stroke-width="1.5"/>
+                <path d="M-61 -73 0 -104 61 -73 0 -43Z" fill="url(#pg-lens)" stroke="var(--pg-glass)" stroke-width="1.6"/>
+                <path d="M-53 -69v28m4 -26v12M-30 -84l14 -7M50 -21v-23" stroke="#ffe5d8" opacity=".79" fill="none" stroke-width="1.4"/>
+                <path d="M-5 -45.5 0 -43l5 -2.5M-61 -60v-13l14 -7M47 -80l14 7v13M-61 -16v11l13 6M47 2l14 -7v-11" stroke="var(--pg-corner)" stroke-width="2.8" fill="none"/>
+                <use href="#pg-led" transform="translate(-61 -73) scale(0.85)"/>
+                <use href="#pg-led" transform="translate(61 -73) scale(0.85)"/>
+                <use href="#pg-led" transform="translate(0 25) scale(0.85)"/>
+              </g>
+              <text class="pg-topic" x="0" y="92">沙箱<tspan dx="10" class="pg-sum">2 + 3 = 5</tspan></text>
+            </g>
+            <g data-layer="C" transform="translate(380 563)" tabindex="0" role="button" aria-label="生成式推荐，另一种应用，从商品目录里选出候选商品，查看介绍" aria-controls="cover-focus" aria-pressed="false">
+              <rect x="-188" y="-50" width="405" height="118" rx="16" class="pg-hit"/>
+              <g class="pg-object">
+                <g transform="translate(-121 4)">
+                  <ellipse cy="31" rx="56" ry="15" class="pg-shadow" fill="url(#pg-shadow)"/>
+                  <path d="M-37 -17 -12 -29 34 -20 8 -7Z" fill="#34261e" stroke="#bcb4ae" stroke-width="1.1"/>
+                  <path d="M-37 -17 9 -7 13 34 -40 22Z" fill="url(#pg-cream)" stroke="#fff1de" stroke-width="1.25"/>
+                  <path d="M9 -7 34 -20 38 19 13 34Z" fill="url(#pg-steel)" stroke="#bdb9b5" stroke-width="1.2"/>
+                  <path d="M-26 -7v-10q0 -24 12 -22q12 2 12 25v12" fill="none" stroke="#de6030" stroke-width="3.3" stroke-linecap="round"/>
+                  <path d="M-12 -22q0 -24 12 -22 12 2 12 22v5" fill="none" stroke="#ff915a" stroke-width="2.9"/>
+                  <g transform="translate(23 9) rotate(-16)">
+                    <path d="M-18 -10 0 -24 18 -10V22Q18 26 14 26H-14Q-18 26 -18 22Z" fill="url(#pg-coral)" stroke="#ffb281" stroke-width="1.3"/>
+                    <circle cy="-13" r="3" fill="#411c10" stroke="#ffe5da"/>
+                    <path d="M-12 0v17m4 -17v17m3 -17v17m6 -17v17m4 -17v17m6 -17v17" stroke="#fff1d9" stroke-width="1.7"/>
+                  </g>
+                </g>
+              </g>
+              <text class="pg-topic pg-rec" x="-57" y="-6">生成式推荐</text>
+              <text class="pg-rec pg-action" x="-57" y="26">另一种应用 · <tspan class="pg-extra">按喜好</tspan>选商品</text>
+            </g>
+            <g data-layer="F" transform="translate(380 267)" tabindex="0" role="button" aria-label="算子，在昇腾上加速训练和推理的基础计算，查看介绍" aria-controls="cover-focus" aria-pressed="false">
+              <rect x="-143" y="-100" width="286" height="228" rx="20" class="pg-hit"/>
+              <g class="pg-object">
+                <ellipse cy="25" rx="161" ry="76" fill="url(#pg-shadow)" class="pg-shadow"/>
+                <g transform="translate(0 7)">
+                  <path d="M-129 -5 -10 -64.5 Q0 -69.5 10 -64.5L129 -5Q134.0 0 134.0 0v10Q134.0 12.5 129 15L10 74.5Q0 79.5 -10 74.5L-129 15Q-134.0 12.5 -134.0 10V0Q-134.0 0 -129 -5Z" fill="url(#pg-edge)" stroke="#272727" stroke-width=".9"/>
+                  <path d="M-129 -5 -10 -64.5 Q0 -69.5 10 -64.5 L129 -5 Q139 0 129 5 L10 64.5 Q0 69.5 -10 64.5 L-129 5 Q-139 0 -129 -5Z" fill="url(#pg-face)" stroke="#686865" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(0 3)">
+                  <path d="M-128 -4.5 -9 -64 Q0 -68.5 9 -64L128 -4.5Q132.5 0 132.5 0v5Q132.5 7.25 128 9.5L9 69Q0 73.5 -9 69L-128 9.5Q-132.5 7.25 -132.5 5V0Q-132.5 0 -128 -4.5Z" fill="url(#pg-alight)" stroke="#841d0e" stroke-width=".9"/>
+                  <path d="M-128 -4.5 -9 -64 Q0 -68.5 9 -64 L128 -4.5 Q137 0 128 4.5 L9 64 Q0 68.5 -9 64 L-128 4.5 Q-137 0 -128 -4.5Z" fill="url(#pg-face)" stroke="#fc642f" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(0 -4)">
+                  <path d="M-134 -4.5 -9 -67 Q0 -71.5 9 -67L134 -4.5Q138.5 0 138.5 0v8Q138.5 10.25 134 12.5L9 75Q0 79.5 -9 75L-134 12.5Q-138.5 10.25 -138.5 8V0Q-138.5 0 -134 -4.5Z" fill="url(#pg-silver)" stroke="#1a1a1b" stroke-width=".9"/>
+                  <path d="M-134 -4.5 -9 -67 Q0 -71.5 9 -67 L134 -4.5 Q143 0 134 4.5 L9 67 Q0 71.5 -9 67 L-134 4.5 Q-143 0 -134 -4.5Z" fill="url(#pg-face)" stroke="#97979a" stroke-width="1.2"/>
+                </g>
+                <use href="#pg-lugs" transform="translate(-17 49.5) scale(1 1)"/>
+                <g transform="translate(-123 -5) scale(1 1)">
+                  <path d="M10 -13l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M15 -15.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M20 -18l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M25 -20.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M30 -23l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M35 -25.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M40 -28l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M45 -30.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M50 -33l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M55 -35.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M60 -38l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M65 -40.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M70 -43l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M75 -45.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M80 -48l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M85 -50.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M90 -53l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M95 -55.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                </g>
+                <use href="#pg-lugs" transform="translate(17 49.5) scale(-1 1)"/>
+                <g transform="translate(123 -5) scale(-1 1)">
+                  <path d="M10 -13l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M15 -15.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M20 -18l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M25 -20.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M30 -23l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M35 -25.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M40 -28l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M45 -30.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M50 -33l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M55 -35.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M60 -38l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M65 -40.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M70 -43l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M75 -45.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M80 -48l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M85 -50.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M90 -53l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                  <path d="M95 -55.5l9 -4.5" stroke="#f6c390" stroke-width="2.3"/>
+                </g>
+                <g transform="translate(0 -16)">
+                  <path d="M-114 -4 -8 -57 Q0 -61 8 -57L114 -4Q118.0 0 118.0 0v13Q118.0 15 114 17L8 70Q0 74 -8 70L-114 17Q-118.0 15 -118.0 13V0Q-118.0 0 -114 -4Z" fill="url(#pg-edge)" stroke="#181818" stroke-width=".9"/>
+                  <path d="M-114 -4 -8 -57 Q0 -61 8 -57 L114 -4 Q122 0 114 4 L8 57 Q0 61 -8 57 L-114 4 Q-122 0 -114 -4Z" fill="url(#pg-carbon)" stroke="#8d8b8e" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(0 -18)">
+                  <path d="M-110 -2.5 -5 -55 Q0 -57.5 5 -55 L110 -2.5 Q115 0 110 2.5 L5 55 Q0 57.5 -5 55 L-110 2.5 Q-115 0 -110 -2.5Z" stroke="#ffa474" fill="#491c13" stroke-width="1.5"/>
+                </g>
+                <ellipse cy="-16" rx="140" ry="79" opacity=".86" fill="url(#pg-pulse)"/>
+                <g transform="translate(0 -24)">
+                  <path d="M-104 -3 -6 -52 Q0 -55 6 -52L104 -3Q107.0 0 107.0 0v7Q107.0 8.5 104 10L6 59Q0 62 -6 59L-104 10Q-107.0 8.5 -107.0 7V0Q-107.0 0 -104 -3Z" fill="url(#pg-darkcopper)" stroke="#b93912" stroke-width=".9"/>
+                  <path d="M-104 -3 -6 -52 Q0 -55 6 -52 L104 -3 Q110 0 104 3 L6 52 Q0 55 -6 52 L-104 3 Q-110 0 -104 -3Z" fill="url(#pg-red)" stroke="#ffac69" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(0 -33)">
+                  <path d="M-99 -3 -6 -49.5 Q0 -52.5 6 -49.5L99 -3Q102.0 0 102.0 0v9Q102.0 10.5 99 12L6 58.5Q0 61.5 -6 58.5L-99 12Q-102.0 10.5 -102.0 9V0Q-102.0 0 -99 -3Z" fill="url(#pg-alight)" stroke="#ff7a32" stroke-width=".9"/>
+                  <path d="M-99 -3 -6 -49.5 Q0 -52.5 6 -49.5 L99 -3 Q105 0 99 3 L6 49.5 Q0 52.5 -6 49.5 L-99 3 Q-105 0 -99 -3Z" fill="url(#pg-coral)" stroke="#fff5c9" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(0 -33)">
+                  <path d="M-94 -2 -4 -47 Q0 -49 4 -47 L94 -2 Q98 0 94 2 L4 47 Q0 49 -4 47 L-94 2 Q-98 0 -94 -2Z" fill="url(#pg-tiles)" opacity=".7"/>
+                </g>
+                <g transform="translate(0 -33)">
+                  <path d="M-81 -2 -4 -40.5 Q0 -42.5 4 -40.5 L81 -2 Q85 0 81 2 L4 40.5 Q0 42.5 -4 40.5 L-81 2 Q-85 0 -81 -2Z" stroke="#ffc990" fill="none" stroke-width="1.05"/>
+                </g>
+                <g transform="translate(0 -37)">
+                  <path d="M-72 -2 -4 -36 Q0 -38 4 -36L72 -2Q74.0 0 74.0 0v4Q74.0 5 72 6L4 40Q0 42 -4 40L-72 6Q-74.0 5 -74.0 4V0Q-74.0 0 -72 -2Z" fill="url(#pg-darkcopper)" stroke="#fa661c" stroke-width=".9"/>
+                  <path d="M-72 -2 -4 -36 Q0 -38 4 -36 L72 -2 Q76 0 72 2 L4 36 Q0 38 -4 36 L-72 2 Q-76 0 -72 -2Z" fill="url(#pg-red)" stroke="#ffdfae" stroke-width="1.2"/>
+                </g>
+                <g transform="translate(0 -37)">
+                  <path d="M-69 -1.5 -3 -34.5 Q0 -36 3 -34.5 L69 -1.5 Q72 0 69 1.5 L3 34.5 Q0 36 -3 34.5 L-69 1.5 Q-72 0 -69 -1.5Z" fill="url(#pg-coral)"/>
+                </g>
+                <g transform="matrix(.87 -.435 .7 .45 0 -37)">
+                  <text text-anchor="middle" fill="#fff4e9" font-size="30" font-weight="700" letter-spacing="1" y="10" style="font-family:Arial,sans-serif">NPU</text>
+                </g>
+                <g transform="scale(1 1)">
+                  <path d="M-110 10l40 20m5 2.5 5 2.5" stroke="#ff723e" stroke-width="2.25"/>
+                  <use href="#pg-led" transform="translate(-110 10) scale(0.78)"/>
+                  <use href="#pg-led" transform="translate(-25 52) scale(0.9)"/>
+                </g>
+                <g transform="scale(-1 1)">
+                  <path d="M-110 10l40 20m5 2.5 5 2.5" stroke="#ff723e" stroke-width="2.25"/>
+                  <use href="#pg-led" transform="translate(-110 10) scale(0.78)"/>
+                  <use href="#pg-led" transform="translate(-25 52) scale(0.9)"/>
+                </g>
+              </g>
+              <text class="pg-topic" x="0" y="109">算子<tspan class="pg-sub" dx="11">加速基础计算</tspan></text>
+            </g>
           </svg>
-          <button type="button" id="ribbon-toggle" aria-label="暂停封面动效" aria-controls="wirework" data-paused="false" hidden>
+          <button type="button" id="flow-toggle" aria-label="暂停封面动效" aria-controls="model-flow" data-paused="false" hidden>
             <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
               <path class="pause" d="M5.4 4.4h3.2v11.2H5.4zM11.4 4.4h3.2v11.2h-3.2z"/>
               <path class="play" d="M6 3.5 16.2 10 6 16.5Z"/>
@@ -3643,151 +4238,121 @@ html[data-theme=light] #cover-chip:before{opacity:.28}
   applyTheme(savedTheme === 'light' ? 'light' : 'dark');
   themeBtns.forEach(btn => btn.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light')));
 
-  const layerMeta = {"E":{"title":"01　训练","body":"有些计算可以用更短的数字，有些需要保留精度。换成低精度训练后，速度和准确性都要单独检验。","link":"#training","action":"看训练怎样提速"},"D":{"title":"02　推理","body":"读问题和写答案是两个阶段。复用读过的内容能更早开始回答，后续生成速度还要分开看。","link":"#inference","action":"比较两种等待"},"B":{"title":"03　强化学习","body":"模型要从练习结果中学习。计算奖励前，先分清代码写错、环境超时和模型版本过旧这几种情况。","link":"#rl","action":"看反馈如何打分"},"A":{"title":"04　沙箱","body":"把 AI 写的代码放进隔离环境，运行测试，再把测试结果交回给它。任务结束后，环境可以释放。","link":"#sandbox","action":"看沙箱怎样验证"},"C":{"title":"05　生成式推荐","body":"模型逐段生成商品编号。每走一步，都先用商品目录排除不可能的组合，减少无效候选。","link":"#genrec","action":"试着推荐商品"},"F":{"title":"06　算子","body":"一次回答需要许多计算。即使其中一项快了三倍，整个任务能快多少，还取决于它原来花了多少时间。","link":"#operators","action":"估算整体提速"}};
-  // A closed ribbon, sampled in 3D. Each cross section twists around its own tangent.
-  // Reuse the local bases and paint in depth order. The six HTML/SVG hit targets stay put.
-  function mountRibbon(leaveTopic){
-    const canvas=$('#wirework'), ctx=canvas.getContext('2d'), button=$('#ribbon-toggle');
-    if(!ctx)return ()=>{};
-    const {sin,cos,min,max,hypot}=Math,tau=Math.PI*2;
-    const palette=[[27,17,22],[71,20,25],[161,27,14],[245,54,32],[255,113,76],[255,212,150],[255,245,222]];
-    function ramp(alpha){
-      return Array.from({length:512},(_,i)=>{
-        const n=(palette.length-1)*i/511, k=Math.min(palette.length-2,Math.floor(n)), w=n-k;
-        const rgb=palette[k].map((v,j)=>Math.round(v+(palette[k+1][j]-v)*w));
-        return 'rgba('+rgb.join(',')+','+alpha+')';
+  const layerMeta = {"E":{"title":"01　训练","body":"在你提问前，模型已经看过许多代码和结果，从中学会了用加号做加法。训练仓研究怎样让这一步更快、更省显存。","link":"#training","action":"看训练怎样提速"},"D":{"title":"02　推理","body":"看到加法题，模型建议把 a − b 改成 a + b。读懂问题和逐字写出答案是两个阶段，提速的方法也不同。","link":"#inference","action":"比较两种等待"},"B":{"title":"03　强化学习","body":"在专门的训练任务里，系统给多次尝试打分，用一批练习的结果改进模型。日常提问通常不会更新模型。","link":"#rl","action":"看反馈如何打分"},"A":{"title":"04　沙箱","body":"把修改后的程序放进隔离环境，试算 2 + 3，得到 5。还要多试几组输入，才能发现其他错误。","link":"#sandbox","action":"看沙箱怎样验证"},"C":{"title":"05　生成式推荐","body":"推荐是另一个应用。模型根据偏好逐段生成商品编号，每走一步都对照真实目录，排除不存在的组合。","link":"#genrec","action":"试着推荐商品"},"F":{"title":"06　算子","body":"训练和推理都需要大量基础计算。算子是执行这些计算的小程序，昇腾 NPU 是运行它们的芯片。","link":"#operators","action":"估算整体提速"}};
+  // One clock for the model, the correction, the sandbox and the optional training loop.
+  // The diagram is complete without JavaScript, in print and with reduced motion.
+  function mountFlow(leaveTopic){
+    const map=$('#model-flow'), button=$('#flow-toggle'), reader=$('#reader');
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const schedule=[
+      ['weights','E',0,2600], ['test','D',3400,5560], ['result','A',6470,7900],
+      ['traces','A',8360,10900], ['learn','B',11900,14100]
+    ];
+    const paths=schedule.map(([name,source,start,end])=>{
+      const lane=$('[data-flow='+name+']',map), track=$('.pg-track',lane);
+      return {lane,track,start,end,name,length:track.getTotalLength(),topic:$('[data-layer='+source+']',map),
+        packet:$('.pg-packet',lane),travel:$('.pg-travel',lane)};
+    });
+    const nodes=$$('.pg-synapse',map), bars=$$('.pg-bar',map);
+    const fix=$('.pg-fix',map), caret=$('.pg-cursor',map), check=$('.pg-check',map), flash=$('.pg-success',map);
+    const cycle=14500;
+    let paused=reduced.matches, visible=false, printing=false, inspecting=null, pinned=false;
+    let frame=0, last=0, elapsed=0, current=null;
+    const clamp=n=>Math.max(0,Math.min(1,n));
+    function highlight(path){
+      if(current===path)return;
+      if(current){
+        current.topic.classList.remove('pg-active');
+        current.travel.style.opacity=current.packet.style.opacity=0;
+      }
+      current=path;
+      if(current)current.topic.classList.add('pg-active');
+    }
+    function draw(t){
+      const section=paths.find(path=>t<path.end)||paths[0];
+      highlight(section);
+      const {start,end,length,track,packet,travel}=section;
+      const progress=clamp((t-start)/(end-start));
+      const point=track.getPointAtLength(progress*length);
+      packet.setAttribute('transform','translate('+point.x.toFixed(2)+' '+point.y.toFixed(2)+')');
+      travel.setAttribute('stroke-dashoffset',(10-100*progress).toFixed(2));
+      travel.style.opacity=packet.style.opacity=clamp(10*Math.min(progress,1-progress)).toFixed(2);
+      // Keep the full example readable. Accentuate each operation as the signal arrives.
+      if(t<2670)nodes.forEach((g,i)=>{g.style.opacity=.78+.22*Math.cos(t*.007-i*2)});
+      else if(t<3500)nodes.forEach(g=>{g.style.opacity=1});
+      if(t>=2380&&t<3470){
+        const u=clamp((t-2530)/790);
+        fix.style.opacity=.38+.62*u;
+        caret.setAttribute('transform','translate('+Math.round(-86*(1-u))+' 0)');
+      }else if(t>=3470&&t<3720){
+        fix.style.opacity=1;caret.removeAttribute('transform');
+      }
+      if(t>=5450&&t<6700){
+        const u=clamp((t-5570)/820);
+        check.setAttribute('stroke-dashoffset',1-u);
+        flash.setAttribute('transform','translate(0 -43) scale('+(1+.13*Math.sin(Math.PI*u))+') translate(0 43)');
+      }else if(t>=6700&&t<8000){
+        check.removeAttribute('stroke-dashoffset');flash.removeAttribute('transform');
+      }
+      if(t>=10600&&t<12500)bars.forEach((bar,i)=>{
+        const u=clamp((t-10600-i*280)/840);
+        bar.style.opacity=1-.67*Math.sin(Math.PI*u);
       });
     }
-    const rimColors=ramp(1),bodyColors=ramp(.63);
-    const index=v=>Math.round(511*max(0,min(1,v)));
-    const profile=x=>Math.sign(x)*Math.abs(x)**.35;
-    const sections=216, segments=56;
-    const outline=Array.from({length:segments},(_,i)=>{
-      const a=tau*i/segments;
-      return [97*profile(cos(a)),31*profile(sin(a))];
-    });
-    const ca=cos(-.25),sa=sin(-.25),cb=cos(-.39),sb=sin(-.39),cc=cos(-.43),sc=sin(-.43);
-    function camera(x,y,z){
-      const yy=y*ca-z*sa,zz=y*sa+z*ca,xx=x*cb+zz*sb;
-      return [xx*cc-yy*sc,yy*cc+xx*sc,zz*cb-x*sb];
+    function still(){
+      highlight(null);
+      [...nodes,...bars,fix].forEach(el=>el.style.removeProperty('opacity'));
+      caret.removeAttribute('transform');flash.removeAttribute('transform');check.removeAttribute('stroke-dashoffset');
     }
-    const stops=[0,.18,.38,.62,.82,1];
-    const mesh=Array.from({length:sections},(_,i)=>{
-      const t=tau*i/sections,r=168+21*cos(2*t),dr=-42*sin(2*t),ct=cos(t),st=sin(t);
-      const dx=dr*ct-r*st,dy=dr*st+r*ct,dz=144*cos(2*t+.55);
-      const len=hypot(dx,dy,dz),plane=hypot(dx,dy);
-      const [x,y,z]=camera(r*ct,r*st,72*sin(2*t+.55));
-      const u=camera(dy/plane,-dx/plane,0),v=camera(-dx*dz/(plane*len),-dy*dz/(plane*len),plane/len);
-      const shade=stops.map(p=>.36+.28*(z+220)/450+.19*cos(t*2+p*4)+.175*cos(3*t+.75)+.13*sin(p*6+.8));
-      return {x,y,z,t,u,v,shade};
-    }).sort((a,b)=>a.z-b.z);
-    let scale=0,cx=0,cy=0;
-    function render(phase){
-      const s=sin(phase),s2=sin(2*phase);
-      let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
-      for(const shape of mesh){
-        const {x,y,z,t,u,v}=shape;
-        const twist=t*1.5+.3+.26*s+.14*(sin(2*t-phase)-sin(2*t))+.075*sin(3*t)*s2;
-        const ct=cos(twist),st=sin(twist);
-        const ax=u[0]*ct+v[0]*st,bx=v[0]*ct-u[0]*st;
-        const ay=u[1]*ct+v[1]*st,by=v[1]*ct-u[1]*st;
-        const az=u[2]*ct+v[2]*st,bz=v[2]*ct-u[2]*st;
-        const path=new Path2D();
-        const px0=x+4*(sin(3*t-phase)-sin(3*t)),py0=y+4*(cos(2*t-phase)-cos(2*t));
-        for(let j=0;j<outline.length;j++){
-          const a=outline[j][0],b=outline[j][1];
-          const perspective=1400/(1400-z-a*az-b*bz);
-          const px=(px0+ax*a+bx*b)*perspective,py=(py0+ay*a+by*b)*perspective;
-          if(!scale){left=min(left,px);right=max(right,px);top=min(top,py);bottom=max(bottom,py)}
-          path.lineTo(px,py);
-        }
-        path.closePath();
-        shape.path=path;
+    function step(now){
+      if(!last||now-last>=31){
+        if(last)elapsed=(elapsed+Math.min(now-last,90))%cycle;
+        last=now;draw(elapsed);
       }
-      if(!scale){scale=min(592/(right-left),514/(bottom-top));cx=(left+right)/2;cy=(top+bottom)/2}
-      const resolution=canvas.width/760;
-      ctx.setTransform(resolution,0,0,resolution,0,0);ctx.clearRect(0,0,760,614);
-      ctx.translate(380,307);ctx.rotate(.055*s);ctx.scale(scale,scale);ctx.translate(-cx,-cy);
-      ctx.lineWidth=1.5/scale;ctx.lineJoin='round';
-      for(const {x,y,t,path,shade} of mesh){
-        const rim=ctx.createLinearGradient(x-68,y-68,x+68,y+68);
-        const wave=.07*(cos(t-phase*2)-cos(t))+.048*(sin(4*t-phase*3)-sin(4*t));
-        for(let j=0;j<stops.length;j++){
-          const level=shade[j]+wave;
-          rim.addColorStop(stops[j],rimColors[index(level+.06)]);
-        }
-        // Each sheet casts one translucent shadow. Only the rim needs a moving gradient.
-        ctx.fillStyle=bodyColors[index((.53*shade[2]+.47*shade[4]+wave)*.425)];
-        ctx.strokeStyle=rim;ctx.fill(path);ctx.stroke(path);
-      }
-    }
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    let paused=reduced.matches,locked=false,reading=false,onscreen=false,printing=false,modal=false;
-    let frame=0,last=0,elapsed=0;
-    const cycle=15400;
-    let maxWidth=1360, slowFrames=0;
-    function fit(){
-      const target=canvas.clientWidth*min(2,window.devicePixelRatio+.38);
-      const w=printing||(reduced.matches&&paused)?1520:Math.round(min(maxWidth,max(800,target)));
-      if(canvas.width===w)return false;
-      canvas.width=w;canvas.height=Math.round(w*614/760);
-      return true;
-    }
-    function animate(now){
-      if(!last)last=now;
-      const dt=now-last;
-      if(dt>=1000/30-1){
-        if(dt>48&&canvas.width>920){
-          if(++slowFrames>=12){maxWidth=max(916,Math.round(canvas.width*.78));slowFrames=0;fit()}
-        }else slowFrames=0;
-        last=now;
-        elapsed=(elapsed+Math.min(dt,85))%cycle;
-        render(elapsed*tau/cycle);
-      }
-      frame=requestAnimationFrame(animate);
+      frame=requestAnimationFrame(step);
     }
     function sync(){
-      const run=onscreen&&!paused&&!reading&&!printing&&!modal&&!document.hidden;
-      if(run&&!frame)frame=requestAnimationFrame(animate);
-      if(!run&&frame){cancelAnimationFrame(frame);frame=0;last=0}
+      const running=visible&&!document.hidden&&!reader.open&&!printing&&!paused&&!inspecting;
+      if(running&&!frame)frame=requestAnimationFrame(step);
+      if(!running&&frame){cancelAnimationFrame(frame);frame=last=0}
+      const label=paused||pinned?'播放流程演示':'暂停流程演示';
+      button.dataset.paused=String(paused||pinned);
+      button.setAttribute('aria-label',label);
+      button.title=label;
     }
-    function setPaused(value){
-      paused=value;
-      const label=paused||locked?'播放封面动效':'暂停封面动效';
-      button.setAttribute('aria-label',label);button.title=label;
-      button.dataset.paused=String(paused||locked);
-      sync();
-    }
-    fit();render(0);
-    setPaused(paused);
     button.hidden=false;
     button.addEventListener('click',()=>{
-      const play=paused||locked;
-      if(locked)leaveTopic();
-      setPaused(!play);
-      if(fit())render(elapsed*tau/cycle);
+      const play=paused||pinned;
+      if(pinned)leaveTopic();
+      paused=!play;sync();
     });
-    reduced.addEventListener('change',()=>{setPaused(reduced.matches);if(fit())render(elapsed*tau/cycle)});
-    new ResizeObserver(()=>{if(fit())render(elapsed*tau/cycle)}).observe(canvas);
+    reduced.addEventListener('change',()=>{paused=reduced.matches;elapsed=0;still();sync()});
+    new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;sync()}).observe(map);
+    new MutationObserver(sync).observe(reader,{attributes:true,attributeFilter:['open']});
     document.addEventListener('visibilitychange',sync);
-    const reader=$('#reader');
-    new MutationObserver(()=>{modal=reader.open;sync()}).observe(reader,{attributes:true,attributeFilter:['open']});
-    new IntersectionObserver(entries=>{onscreen=entries[entries.length-1].isIntersecting;sync()}).observe(canvas);
-    addEventListener('beforeprint',()=>{printing=true;sync();fit();render(0)});
-    addEventListener('afterprint',()=>{printing=false;fit();render(elapsed*tau/cycle);sync()});
-    return (inspecting,selected)=>{
-      reading=inspecting;
-      if(locked!==selected){locked=selected;setPaused(paused)}else sync();
+    addEventListener('beforeprint',()=>{printing=true;still();sync()});
+    addEventListener('afterprint',()=>{printing=false;sync()});
+    sync();
+    return (key,selected)=>{
+      if(key)still();
+      inspecting=key;pinned=selected;
+      if(key)map.dataset.inspect=key;
+      else delete map.dataset.inspect;
+      paths.forEach(({lane})=>{
+        const link=!!key&&lane.dataset.endpoints.includes(key);
+        lane.classList.toggle('related',link);
+        lane.classList.toggle('unrelated',!!key&&!link);
+      });
+      sync();
     };
   }
-  const inspectRibbon=mountRibbon(()=>{pinnedLayer=null;updateCoverHighlight(null)});
-
+  const inspectFlow=mountFlow(()=>{pinnedLayer=null;updateCoverHighlight(null)});
 
   const coverStage=$('#cover-stage'), spots=$$('#cover-chip [data-layer]'), chapterCards=$$('#cover-captions [data-part]');
   let pinnedLayer=null;
   function updateCoverHighlight(previewKey){
     const active=previewKey||pinnedLayer, brief=layerMeta[active];
-    inspectRibbon(!!brief,!!pinnedLayer);
+    inspectFlow(active,!!pinnedLayer);
     for(const node of [...spots,...chapterCards]){
       const k=node.dataset.layer||node.dataset.part;
       node.classList.toggle('lit',k===active);
