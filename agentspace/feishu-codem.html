@@ -441,16 +441,23 @@ thead th{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em
 .svgwrap rect{shape-rendering:geometricPrecision}
 
 
-/* Compact Centered vs Full-Width Spread View Toggle */
+/* Compact Centered vs Wide Reading View Toggle (Ultrawide-Safe) */
 main{transition:width .22s ease,max-width .22s ease,margin .22s ease,padding .22s ease}
-:root.wide main{width:calc(100% - 32px);max-width:none;padding-inline:44px}
-@media(min-width:1180px){
-  :root.wide .side{left:24px;width:212px}
-  :root.wide main{width:calc(100% - 284px);max-width:1480px;margin-left:256px;margin-right:28px;padding-inline:56px}
-  :root.wide .iso-stage{grid-template-columns:180px 1fr 220px}
-  :root.wide .shot img{max-height:600px}
+.side{transition:left .22s ease,width .22s ease}
+:root.wide main{width:min(1140px,calc(100% - 48px));max-width:1140px;margin-inline:auto;padding-inline:48px}
+:root.wide .unit>p,:root.wide .opening .lead{max-width:82ch}
+@media(min-width:1180px) and (max-width:1639px){
+  :root.wide .side{left:24px;width:208px}
+  :root.wide main{width:min(1140px,calc(100% - 276px));margin-left:252px;margin-right:24px;padding-inline:48px}
 }
-
+@media(min-width:1640px){
+  :root.wide main{width:1140px;margin-inline:auto;padding-inline:52px}
+  :root.wide .side{left:calc(50% - 570px - 236px);width:208px}
+}
+@media(min-width:1180px){
+  :root.wide .iso-stage{grid-template-columns:172px 1fr 210px}
+  :root.wide .shot img{max-height:560px}
+}
 </style>
 </head>
 <body>
@@ -548,7 +555,7 @@ main{transition:width .22s ease,max-width .22s ease,margin .22s ease,padding .22
   <div class="readtools">
     <label><span>深色模式</span><input type="checkbox" id="dark"></label>
     <label><span>大字号阅读</span><input type="checkbox" id="large"></label>
-    <label><span>全宽视图</span><input type="checkbox" id="wide"></label>
+    <label><span>宽屏视图</span><input type="checkbox" id="wide"></label>
   </div>
 </aside>
 

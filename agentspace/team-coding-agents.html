@@ -245,14 +245,14 @@ dialog::backdrop{background:#0e1015e6}
   .lines>div,.ux-step{grid-template-columns:1fr;gap:5px}
 }
 
-/* Compact Centered vs Full-Width Spread View Toggle */
+/* Compact Centered vs Wide Reading View Toggle (Ultrawide-Safe) */
 .topbar-inner,main{transition:width .22s ease,max-width .22s ease,padding .22s ease}
-:root.wide .topbar-inner{width:min(1440px,100% - 36px)}
-:root.wide main{width:min(1440px,100% - 36px);padding-inline:52px}
-:root.wide .shot img{max-height:600px}
-:root.wide .mod-grid{gap:20px}
-@media(max-width:920px){:root.wide main{width:100%;padding-inline:18px}}
-
+:root.wide .topbar-inner{width:min(1180px,calc(100% - 64px))}
+:root.wide main{width:min(1180px,calc(100% - 64px));padding-inline:52px}
+:root.wide .lead,:root.wide .sec>p{max-width:82ch}
+:root.wide .shot img{max-height:560px}
+:root.wide .mod-grid{gap:18px}
+@media(max-width:920px){:root.wide .topbar-inner{width:calc(100% - 28px)}:root.wide main{width:100%;padding-inline:18px}}
 </style>
 </head>
 <body>
@@ -269,7 +269,7 @@ dialog::backdrop{background:#0e1015e6}
       <button type="button" class="tab-btn" role="tab" data-tab="vibekanban" aria-selected="false"><img class="tab-logo" src="data:image/webp;base64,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" alt="">Vibe Kanban</button>
     </nav>
     <div class="top-tools">
-      <button type="button" class="icon-btn" id="btn-wide" aria-pressed="false" title="切换紧凑居中 / 平铺全宽视图">全宽</button>
+      <button type="button" class="icon-btn" id="btn-wide" aria-pressed="false" title="切换紧凑居中 / 宽屏阅读视图">宽屏</button>
       <button type="button" class="icon-btn" id="btn-large" aria-pressed="false">A+</button>
       <button type="button" class="icon-btn" id="btn-dark" aria-pressed="false">深色</button>
     </div>
@@ -1106,7 +1106,7 @@ document.addEventListener('keydown',e=>{
 
 /* Dark mode & Large font toggles */
 const darkBtn=by('btn-dark'), largeBtn=by('btn-large'), wideBtn=by('btn-wide');
-const setWide=on=>{root.classList.toggle('wide',on);wideBtn.setAttribute('aria-pressed',String(on));wideBtn.textContent=on?'居中':'全宽';try{localStorage.setItem('agents_wide',on?'1':'0')}catch(e){}};
+const setWide=on=>{root.classList.toggle('wide',on);wideBtn.setAttribute('aria-pressed',String(on));wideBtn.textContent=on?'居中':'宽屏';try{localStorage.setItem('agents_wide',on?'1':'0')}catch(e){}};
 wideBtn.onclick=()=>setWide(!root.classList.contains('wide'));
 try{if(localStorage.getItem('agents_wide')==='1')setWide(true)}catch(e){}
 darkBtn.onclick=()=>{
