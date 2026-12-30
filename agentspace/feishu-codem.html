@@ -441,23 +441,28 @@ thead th{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em
 .svgwrap rect{shape-rendering:geometricPrecision}
 
 
-/* Compact Centered vs Wide Reading View Toggle (Ultrawide-Safe) */
-main{transition:width .22s ease,max-width .22s ease,margin .22s ease,padding .22s ease}
-.side{transition:left .22s ease,width .22s ease}
-:root.wide main{width:min(1140px,calc(100% - 48px));max-width:1140px;margin-inline:auto;padding-inline:48px}
-:root.wide .unit>p,:root.wide .opening .lead{max-width:82ch}
-@media(min-width:1180px) and (max-width:1639px){
-  :root.wide .side{left:24px;width:208px}
-  :root.wide main{width:min(1140px,calc(100% - 276px));margin-left:252px;margin-right:24px;padding-inline:48px}
-}
-@media(min-width:1640px){
-  :root.wide main{width:1140px;margin-inline:auto;padding-inline:52px}
-  :root.wide .side{left:calc(50% - 570px - 236px);width:208px}
-}
+/* Live Width Slider (Ultrawide-Safe, Continuous --main-w) */
+:root{--main-w:788px}
+main{width:min(var(--main-w),calc(100% - 32px));margin-inline:auto;transition:width .08s linear}
+.side{transition:left .08s linear}
 @media(min-width:1180px){
-  :root.wide .iso-stage{grid-template-columns:172px 1fr 210px}
-  :root.wide .shot img{max-height:560px}
+  main{
+    width:min(var(--main-w),calc(100% - 276px));
+    margin-left:max(248px,calc(50% - min(var(--main-w),calc(100% - 276px)) / 2));
+    margin-right:auto;
+  }
+  .side{
+    left:max(24px,calc(50% - min(var(--main-w),calc(100% - 276px)) / 2 - 232px));
+    width:204px;
+  }
 }
+.width-ctrl{padding:10px 0 4px;border-top:1px solid var(--hair);margin-top:6px}
+.width-ctrl-top{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.width-ctrl-top output{font:500 11px var(--mono);color:var(--ac);cursor:pointer}
+.width-ctrl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:var(--line);border-radius:2px;outline:none;margin:4px 0}
+.width-ctrl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:var(--ac);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ac);cursor:ew-resize}
+.width-ctrl input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--ac);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ac);cursor:ew-resize}
+.width-ticks{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--soft);margin-top:2px}
 </style>
 </head>
 <body>
@@ -555,7 +560,7 @@ main{transition:width .22s ease,max-width .22s ease,margin .22s ease,padding .22
   <div class="readtools">
     <label><span>深色模式</span><input type="checkbox" id="dark"></label>
     <label><span>大字号阅读</span><input type="checkbox" id="large"></label>
-    <label><span>宽屏视图</span><input type="checkbox" id="wide"></label>
+    <div class="width-ctrl"><div class="width-ctrl-top"><span>内容宽度</span><output id="width-val" title="双击重置默认宽度">788px</output></div><input type="range" id="width-slider" min="700" max="1200" step="12" value="788" aria-label="调整内容区宽度"><div class="width-ticks"><span>紧凑</span><span>宽屏</span></div></div>
   </div>
 </aside>
 
@@ -1855,8 +1860,11 @@ const root=document.documentElement;
 /* Theme & Large Font & Print */
 by('dark').onchange=()=>root.classList.toggle('dark',by('dark').checked);
 by('large').onchange=()=>root.classList.toggle('large',by('large').checked);
-by('wide').onchange=()=>{const on=by('wide').checked;root.classList.toggle('wide',on);try{localStorage.setItem('codem_wide',on?'1':'0')}catch(e){}};
-try{if(localStorage.getItem('codem_wide')==='1'){by('wide').checked=true;root.classList.add('wide')}}catch(e){}
+const wSlider=by('width-slider'), wVal=by('width-val');
+const applyWidth=v=>{const px=Math.max(700,Math.min(1200,Number(v)||788));root.style.setProperty('--main-w',px+'px');wSlider.value=String(px);wVal.textContent=px+'px';try{localStorage.setItem('codem_main_w',String(px))}catch(e){}};
+wSlider.oninput=()=>applyWidth(wSlider.value);
+wVal.ondblclick=()=>applyWidth(788);
+try{const savedW=localStorage.getItem('codem_main_w');if(savedW)applyWidth(savedW)}catch(e){}
 
 /* Mobile Pop TOC Clone */
 const mobilePop=by('mobile-pop');

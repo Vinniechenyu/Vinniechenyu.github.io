@@ -245,14 +245,21 @@ dialog::backdrop{background:#0e1015e6}
   .lines>div,.ux-step{grid-template-columns:1fr;gap:5px}
 }
 
-/* Compact Centered vs Wide Reading View Toggle (Ultrawide-Safe) */
-.topbar-inner,main{transition:width .22s ease,max-width .22s ease,padding .22s ease}
-:root.wide .topbar-inner{width:min(1180px,calc(100% - 64px))}
-:root.wide main{width:min(1180px,calc(100% - 64px));padding-inline:52px}
-:root.wide .lead,:root.wide .sec>p{max-width:82ch}
-:root.wide .shot img{max-height:560px}
-:root.wide .mod-grid{gap:18px}
-@media(max-width:920px){:root.wide .topbar-inner{width:calc(100% - 28px)}:root.wide main{width:100%;padding-inline:18px}}
+/* Live Width Slider Popover (Ultrawide-Safe, Continuous --main-w) */
+:root{--main-w:860px}
+.topbar-inner{width:min(var(--main-w),calc(100% - 36px))}
+main{width:min(var(--main-w),calc(100% - 36px))}
+.top-tools{position:relative;overflow:visible}
+.width-pop{position:absolute;top:calc(100% + 10px);right:0;width:236px;padding:12px 14px 13px;background:var(--bg);border:1px solid var(--strongline);border-radius:6px;box-shadow:0 12px 32px -12px rgba(20,22,26,.18);z-index:80}
+.width-pop-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--fg);font-weight:560;margin-bottom:8px}
+.width-pop-head output{font:500 11px var(--mono);color:var(--ac)}
+.width-pop input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;background:var(--line);border-radius:2px;outline:none;margin:6px 0}
+.width-pop input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:13px;height:13px;border-radius:50%;background:var(--ac);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ac);cursor:ew-resize}
+.width-pop input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--ac);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--ac);cursor:ew-resize}
+.width-presets{display:flex;gap:6px;margin-top:8px}
+.width-presets button{flex:1;height:24px;border-radius:4px;border:1px solid var(--line);font:500 10.5px var(--mono);color:var(--muted);background:var(--surface)}
+.width-presets button:hover{border-color:var(--ac);color:var(--ac);background:var(--tint)}
+@media(max-width:920px){.topbar-inner{width:calc(100% - 24px)}main{width:100%}}
 </style>
 </head>
 <body>
@@ -269,7 +276,7 @@ dialog::backdrop{background:#0e1015e6}
       <button type="button" class="tab-btn" role="tab" data-tab="vibekanban" aria-selected="false"><img class="tab-logo" src="data:image/webp;base64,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" alt="">Vibe Kanban</button>
     </nav>
     <div class="top-tools">
-      <button type="button" class="icon-btn" id="btn-wide" aria-pressed="false" title="切换紧凑居中 / 宽屏阅读视图">宽屏</button>
+      <button type="button" class="icon-btn" id="btn-width" aria-expanded="false" aria-controls="width-pop" title="拖动滑杆调整内容区宽度">宽度</button><div class="width-pop" id="width-pop" hidden><div class="width-pop-head"><span>内容区宽度</span><output id="width-val">860px</output></div><input type="range" id="width-slider" min="740" max="1240" step="12" value="860" aria-label="调整内容区宽度"><div class="width-presets"><button type="button" data-w="860">紧凑 860</button><button type="button" data-w="1040">标准 1040</button><button type="button" data-w="1200">宽屏 1200</button></div></div>
       <button type="button" class="icon-btn" id="btn-large" aria-pressed="false">A+</button>
       <button type="button" class="icon-btn" id="btn-dark" aria-pressed="false">深色</button>
     </div>
@@ -1105,10 +1112,13 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Dark mode & Large font toggles */
-const darkBtn=by('btn-dark'), largeBtn=by('btn-large'), wideBtn=by('btn-wide');
-const setWide=on=>{root.classList.toggle('wide',on);wideBtn.setAttribute('aria-pressed',String(on));wideBtn.textContent=on?'居中':'宽屏';try{localStorage.setItem('agents_wide',on?'1':'0')}catch(e){}};
-wideBtn.onclick=()=>setWide(!root.classList.contains('wide'));
-try{if(localStorage.getItem('agents_wide')==='1')setWide(true)}catch(e){}
+const darkBtn=by('btn-dark'), largeBtn=by('btn-large'), widthBtn=by('btn-width'), widthPop=by('width-pop'), wSlider=by('width-slider'), wVal=by('width-val');
+const applyWidth=v=>{const px=Math.max(740,Math.min(1240,Number(v)||860));root.style.setProperty('--main-w',px+'px');wSlider.value=String(px);wVal.textContent=px+'px';try{localStorage.setItem('agents_main_w',String(px))}catch(e){}};
+widthBtn.onclick=e=>{e.stopPropagation();const open=widthPop.hidden;widthPop.hidden=!open;widthBtn.setAttribute('aria-expanded',String(open));widthBtn.setAttribute('aria-pressed',String(open))};
+wSlider.oninput=()=>applyWidth(wSlider.value);
+all('.width-presets button').forEach(b=>b.onclick=()=>applyWidth(b.dataset.w));
+document.addEventListener('click',e=>{if(!widthPop.hidden&&!e.target.closest('#width-pop')&&!e.target.closest('#btn-width')){widthPop.hidden=true;widthBtn.setAttribute('aria-expanded','false');widthBtn.setAttribute('aria-pressed','false')}});
+try{const savedW=localStorage.getItem('agents_main_w');if(savedW)applyWidth(savedW)}catch(e){}
 darkBtn.onclick=()=>{
   const on=root.classList.toggle('dark');
   darkBtn.setAttribute('aria-pressed',String(on));
