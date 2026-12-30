@@ -441,19 +441,19 @@ thead th{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em
 .svgwrap rect{shape-rendering:geometricPrecision}
 
 
-/* Live Width Slider (Ultrawide-Safe, Continuous --main-w) */
-:root{--main-w:788px}
+/* Live Width Slider (Ultrawide-Safe, Zero Sidebar Collision >=1020px) */
+:root{--main-w:790px}
 main{width:min(var(--main-w),calc(100% - 32px));margin-inline:auto;transition:width .08s linear}
 .side{transition:left .08s linear}
-@media(min-width:1180px){
+@media(min-width:1020px){
   main{
-    width:min(var(--main-w),calc(100% - 276px));
-    margin-left:max(248px,calc(50% - min(var(--main-w),calc(100% - 276px)) / 2));
+    width:min(var(--main-w),calc(100% - 256px));
+    margin-left:max(232px,calc(50% - min(var(--main-w),calc(100% - 256px)) / 2));
     margin-right:auto;
   }
   .side{
-    left:max(24px,calc(50% - min(var(--main-w),calc(100% - 276px)) / 2 - 232px));
-    width:204px;
+    left:max(18px,calc(50% - min(var(--main-w),calc(100% - 256px)) / 2 - 216px));
+    width:196px;
   }
 }
 .width-ctrl{padding:10px 0 4px;border-top:1px solid var(--hair);margin-top:6px}
@@ -560,7 +560,7 @@ main{width:min(var(--main-w),calc(100% - 32px));margin-inline:auto;transition:wi
   <div class="readtools">
     <label><span>深色模式</span><input type="checkbox" id="dark"></label>
     <label><span>大字号阅读</span><input type="checkbox" id="large"></label>
-    <div class="width-ctrl"><div class="width-ctrl-top"><span>内容宽度</span><output id="width-val" title="双击重置默认宽度">788px</output></div><input type="range" id="width-slider" min="700" max="1200" step="12" value="788" aria-label="调整内容区宽度"><div class="width-ticks"><span>紧凑</span><span>宽屏</span></div></div>
+    <div class="width-ctrl"><div class="width-ctrl-top"><span>内容宽度</span><output id="width-val" title="双击重置默认宽度">790px</output></div><input type="range" id="width-slider" min="700" max="1200" step="10" value="790" aria-label="调整内容区宽度"><div class="width-ticks"><span>紧凑</span><span>宽屏</span></div></div>
   </div>
 </aside>
 
@@ -1861,9 +1861,9 @@ const root=document.documentElement;
 by('dark').onchange=()=>root.classList.toggle('dark',by('dark').checked);
 by('large').onchange=()=>root.classList.toggle('large',by('large').checked);
 const wSlider=by('width-slider'), wVal=by('width-val');
-const applyWidth=v=>{const px=Math.max(700,Math.min(1200,Number(v)||788));root.style.setProperty('--main-w',px+'px');wSlider.value=String(px);wVal.textContent=px+'px';try{localStorage.setItem('codem_main_w',String(px))}catch(e){}};
+const applyWidth=v=>{const px=Math.max(700,Math.min(1200,Number(v)||790));root.style.setProperty('--main-w',px+'px');wSlider.value=String(px);wVal.textContent=px+'px';try{localStorage.setItem('codem_main_w',String(px))}catch(e){}};
 wSlider.oninput=()=>applyWidth(wSlider.value);
-wVal.ondblclick=()=>applyWidth(788);
+wVal.ondblclick=()=>applyWidth(790);
 try{const savedW=localStorage.getItem('codem_main_w');if(savedW)applyWidth(savedW)}catch(e){}
 
 /* Mobile Pop TOC Clone */
